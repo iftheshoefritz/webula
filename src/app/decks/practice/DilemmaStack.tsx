@@ -139,6 +139,7 @@ export function DilemmaStackPile({
   resolveByHand = null,
   resolved = false,
   resolvePending = false,
+  resolveHeldBy = null,
   onResolve,
   onChoose,
   selectAgain = null,
@@ -170,6 +171,9 @@ export function DilemmaStackPile({
   resolved?: boolean;
   // The player's choice is not made yet (#1593): the preview reads the task, and the button is disabled.
   resolvePending?: boolean;
+  // A mandatory response holds the Resolve (#3138): the words of the turn button, "Resolve <card> first", show beside
+  // the preview and name the disabled button. An optional one never holds it: the press declines it.
+  resolveHeldBy?: string | null;
   onResolve?: () => void;
   // A tap on the preview of a Resolve that waits for the choice (#2250): the page passes it in the leaned
   // attempt, where no personnel row shows, to open the eligible personnel in the carousel. Left out, the
@@ -328,6 +332,18 @@ export function DilemmaStackPile({
                   {resolvePreview}
                 </span>
               )}
+              {resolveHeldBy && !resolved && (
+                <span
+                  data-testid="dilemma-resolve-held"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  className="rounded-md bg-black/90 ring-1 ring-amber-400/70 px-1 py-0.5 text-[9px] leading-tight text-text-primary"
+                  style={NO_CALLOUT_STYLE}
+                >
+                  {resolveHeldBy}
+                </span>
+              )}
               <button
                 type="button"
                 data-testid="dilemma-resolve"
@@ -335,8 +351,8 @@ export function DilemmaStackPile({
                 onPointerDown={(e) => e.stopPropagation()}
                 onTouchStart={(e) => e.stopPropagation()}
                 onMouseDown={(e) => e.stopPropagation()}
-                disabled={resolved || resolvePending}
-                aria-label={resolved ? 'Resolved' : `Resolve: ${resolvePreview}`}
+                disabled={resolved || resolvePending || !!resolveHeldBy}
+                aria-label={resolved ? 'Resolved' : (resolveHeldBy ?? `Resolve: ${resolvePreview}`)}
                 className="rounded-md bg-accent ring-1 ring-white/70 shadow-md px-1.5 py-0.5 text-[9px] font-semibold leading-tight text-white disabled:bg-black/80 disabled:text-text-muted focus:outline-hidden"
                 style={NO_CALLOUT_STYLE}
               >

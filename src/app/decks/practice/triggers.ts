@@ -660,11 +660,12 @@ export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' 
   );
 }
 
-// The records of the offers taken, skipped or passed in `after`.
+// The records of the offers taken, skipped or passed in `after`, and those a step declined (#3138).
 const recordsIn = (after: RecordEntry[]): (TriggerTarget | undefined)[] =>
-  after.flatMap((e) =>
-    e.kind === 'triggerUsed' || e.kind === 'triggerSkipped' ? [e.target] : e.kind === 'triggersPassed' ? e.targets : [],
-  );
+  after.flatMap((e) => [
+    ...(e.kind === 'triggerUsed' || e.kind === 'triggerSkipped' ? [e.target] : e.kind === 'triggersPassed' ? e.targets : []),
+    ...(Array.isArray(e.declined?.targets) ? e.declined.targets : []),
+  ]);
 
 // The index of the entry that opened the discard segment of the table's turn (#1946), whose end-of-turn offers stand
 // through that segment, or -1 while the table is in another segment.
@@ -901,8 +902,8 @@ export function playAnswered(state: { table: TableState; log: RecordEntry[] }): 
  * The "When … about to face … dilemma" offers of step 3.g (#2185), `aboutToFaceEventOf`, whatever 3.d offers stand:
  * `pendingTriggersOf` lists them once those are gone. The step has no log entry of its own, so its offers stand at the
  * flip that revealed the dilemma, as the event after that entry's own events, and the uses, skips and effect steps
- * follow that entry. The first action of the dilemma's Resolve ends them, and the page holds the Resolve while one
- * stands. None for a dilemma that is never faced: prevented whole at 3.d (`revealedPreventionOf`), returned to the
+ * follow that entry. The first action of the dilemma's Resolve ends them: it declines the optional ones (#3138), and
+ * waits while a mandatory one stands (`stepHeldBy`). None for a dilemma that is never faced: prevented whole at 3.d (`revealedPreventionOf`), returned to the
  * dilemma pile (`revealedDilemmaReturnOf`), or overcome by the cost check of 3.f. Empty with no 3.g row, which reads
  * nothing.
  */
@@ -1028,7 +1029,7 @@ function aboutToRevealBanned(log: RecordEntry[], dilemmaId: string): boolean {
 /**
  * The "When … about to fail a mission attempt" offers of the failing attempt (#2196), `aboutToFailEventOf`: the rows
  * opened at step `'attempt.aboutToFail'`, before the stop of 5.c. They stand at the `attemptFailing` entry that began
- * the fail, and the next Attempt done, once none stands, applies the fail. The response window puts a prevent first.
+ * the fail, and the next Attempt done applies the fail, declining the optional ones (#3138); a mandatory one holds it. The response window puts a prevent first.
  */
 export function aboutToFailTriggersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
   if (!triggerRowsAtStep('attempt.aboutToFail', 'aboutToFail').length) return [];
@@ -1091,7 +1092,8 @@ export function drawnDilemmasTriggersOf(state: { table: TableState; log: RecordE
 /**
  * Whether the bot's Start splits (#2151): the table that the attempt's start alone would leave has a 2.a offer, or
  * (#2560) an offer of its start, 1.b. With none, the page dispatches today's single `botAttempt`. With one, it dispatches `start`, marked `botSplit`, and the
- * bot draws once the window is empty (`botDrawWaiting`).
+ * bot draws once the window is empty (`botDrawWaiting`), or when the player presses Bot draws, which declines the
+ * optional offers that stand (#3138).
  */
 export function botStartSplits(state: GameState, start: Extract<TableAction, { type: 'startAttempt' }>): boolean {
   // An offer of step 1.b (#2560, Alvera Tree Ritual's shuffle of the bot's pile) splits it too, so it resolves before
@@ -1106,13 +1108,23 @@ export function botStartSplits(state: GameState, start: Extract<TableAction, { t
 /**
  * Whether a bot game's attempt waits for the bot's draw (#2151): it is in the choice with nothing drawn, and no offer
  * of its start (1.b) or of step 2.a stands, nothing resolves and no effect is pending. The bot then draws
- * `attempt.draw` and searches with `attempt.spend`.
+ * `attempt.draw` and searches with `attempt.spend`. With `declining` (#3138), an optional offer of those moments does not
+ * hold it: the draw declines them, and only a mandatory one holds it (`stepHeldBy`).
  */
-export function botDrawWaiting(state: { table: TableState; log: RecordEntry[] }): boolean {
+export function botDrawWaiting(state: { table: TableState; log: RecordEntry[] }, declining = false): boolean {
+  if (!botDrawMoment(state)) return false;
+  return declining ? !stepHeldBy(state, botDrawOffersOf) : !botDrawOffersOf(state).length;
+}
+
+/** The mandatory offer that holds the bot's draw (#3138), whose card the strip names, or null. */
+export const botDrawHeldBy = (state: { table: TableState; log: RecordEntry[] }): TriggerOffer | null =>
+  botDrawMoment(state) ? stepHeldBy(state, botDrawOffersOf) : null;
+
+// A bot game's attempt in the choice with nothing drawn, while nothing resolves and no effect is pending.
+function botDrawMoment(state: { table: TableState; log: RecordEntry[] }): boolean {
   const { attempt } = state.table;
   if (!attempt || attempt.botSpend === undefined || attempt.phase !== 'choose' || attempt.drawn !== 0) return false;
-  if (state.table.resolving.length || effectSubjectOf(state)) return false;
-  return !pendingTriggersOf(state).some((o) => o.event.kind === 'attemptStarted' || o.event.kind === 'aboutToDrawDilemmas');
+  return !state.table.resolving.length && !effectSubjectOf(state);
 }
 
 /**
@@ -1258,6 +1270,32 @@ export function facingDilemmaTriggersOf(state: { table: TableState; log: RecordE
 /** The response window of the standing offers (#2006, `responseWindow.ts`): the offers the player may take now. */
 export const triggerWindowOf = (state: { table: TableState; log: RecordEntry[] }): ResponseWindow | null =>
   responseWindowOf(pendingTriggersOf(state));
+
+/**
+ * The mandatory offer that holds a step while the offers `offersOf` reads stand (#3138), or null. An optional offer never
+ * holds the next step: the step declines the optional offers of the window, as Pass does (`declinedStepState`). A
+ * mandatory one does, the first of a window with no Pass, and the page names it: "Resolve <card> first".
+ */
+export function stepHeldBy(
+  state: { table: TableState; log: RecordEntry[] },
+  offersOf: (state: { table: TableState; log: RecordEntry[] }) => TriggerOffer[],
+): TriggerOffer | null {
+  if (!offersOf(state).length) return null;
+  const window = triggerWindowOf(state);
+  return window && !window.pass.length ? (window.offers[0] ?? null) : null;
+}
+
+/** The offers of the moment before the bot draws (#2151): its start's (1.b) and step 2.a's. */
+export const botDrawOffersOf = (state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] =>
+  pendingTriggersOf(state).filter((o) => o.event.kind === 'attemptStarted' || o.event.kind === 'aboutToDrawDilemmas');
+
+/** The offers that stand before the next action of the revealed dilemma's Resolve (#3138): 3.g, or an "about to" one. */
+export const botResolveOffersOf = (state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] => [
+  ...aboutToFaceTriggersOf(state),
+  ...aboutToTriggersOf(state),
+  ...aboutToOvercomeTriggersOf(state),
+  ...aboutToReturnTriggersOf(state),
+];
 
 /** Whether the offer at `target` is in the window now, the one offer a use or a skip may address. */
 export const offerInWindow = (state: { table: TableState; log: RecordEntry[] }, target: TriggerTarget): TriggerOffer | undefined =>

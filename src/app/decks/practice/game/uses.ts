@@ -43,6 +43,8 @@ import {
   triggerRandomCandidatesOf,
   triggerWindowOf,
   attemptRandomCandidatesOf,
+  stepHeldBy,
+  type TriggerOffer,
 } from '../triggers';
 import { showsOnItsCard } from '../startOfTurnUses';
 import {
@@ -819,6 +821,44 @@ export function triggersPassState(state: GameState): GameState {
     segment: state.table.segment,
   };
   return { table: state.table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
+}
+
+/**
+ * A step that declines the optional offers of its moment (#3138): "An optional offer never blocks the player's next
+ * step." With no offer of the moment (`offersOf`), the step applies as before. While a mandatory one stands
+ * (`stepHeldBy`), it is refused. Otherwise the step declines the optional offers of the window, as Pass does
+ * (`triggersPassState`), and applies on the table the Pass leaves. The Pass is not an entry of its own: its targets go
+ * on the step's first entry, as `declined`, so one undo takes back the decline and the step, and the offers stand
+ * again. A press declines one stage only: when the decline leaves a later stage of the moment, the press is the Pass
+ * alone, and the next press goes on. `step` must apply on a state with no offer of the moment.
+ */
+export function declinedStepState(
+  state: GameState,
+  offersOf: (state: GameState) => TriggerOffer[],
+  step: (state: GameState) => GameState,
+): GameState {
+  if (!offersOf(state).length) return step(state);
+  if (stepHeldBy(state, offersOf)) return state;
+  const passed = triggersPassState(state);
+  if (passed === state) return state;
+  if (offersOf(passed).length) return passed;
+  const next = step(passed);
+  if (next === passed) return state;
+  const pass = passed.log[passed.log.length - 1];
+  const added = next.log.slice(passed.log.length);
+  if (pass.kind !== 'triggersPassed' || !added.length || next.log[passed.log.length - 1] !== pass) return next;
+  // The step's entries follow the Pass, which leaves the log: no entry of the step points at an entry after its own.
+  const [first, ...rest] = added;
+  const declined = {
+    targets: [...(first.declined?.targets ?? []), ...pass.targets],
+    cards: [...(first.declined?.cards ?? []), ...pass.cards],
+  };
+  return {
+    table: next.table,
+    log: [...state.log, { ...first, declined }, ...rest],
+    undo: [...state.undo, ...next.undo.slice(passed.undo.length)],
+    redo: next.redo,
+  };
 }
 
 // The use of an attempt ability (#1835): its change goes on `Attempt.timed`, for the rest of the attempt, in one

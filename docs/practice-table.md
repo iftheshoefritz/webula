@@ -963,6 +963,8 @@ game the Start splits only when the start alone would leave a 2.a offer (`botSta
 dispatches `startAttempt` with `botSplit` (an `attemptStarted` entry with `bot`), and once no 1.b or 2.a
 offer stands (`botDrawWaiting`) the bot draws `attempt.draw`, searches with `attempt.spend`, and one
 `botDrawDilemmas` action logs `botDrew`. An undo back into the window waits for the strip's Bot draws.
+While only optional 1.b or 2.a offers stand, the strip's Bot draws goes on, and its draw declines them
+(#3138, `declinedStepState`); a mandatory one holds it, and the button names it.
 With no 2.a offer, the Start is one `botAttempt`, as before.
 
 The 2.a cards (#2152) are Damar Useful Adjutant (the attempting side, solo or bot: the draw only, as his text
@@ -1133,7 +1135,8 @@ snapshot and no action of its Resolve has applied, and the cost check did not ov
 the unstopped attempting personnel and `faced`, the dilemma's place among those the attempt faced (a
 dilemma prevented, returned or overcome at its reveal does not count). Its offers
 (`aboutToFaceTriggersOf`) stand at the flip that revealed the dilemma, after that flip's 3.d offers,
-once per dilemma, and the page holds the Resolve while one stands. A 3.g use that stops or kills
+once per dilemma. A press of Resolve declines the optional ones (#3138), and a mandatory one holds it
+(`stepHeldBy`), with "Resolve <card> first" beside the preview. A 3.g use that stops or kills
 personnel takes the snapshot's group again, and the page rolls the kept roll again over the group
 left (`withFaceRolls`), so the label, the row marks and the Resolve read the table after 3.g.
 
