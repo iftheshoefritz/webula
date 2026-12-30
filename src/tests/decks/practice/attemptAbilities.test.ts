@@ -54,7 +54,7 @@ const weaponsOf = (s: GameState) => attributesOnTableOf(s.table, true).ship?.wea
 
 describe('the attempt ability registry (#1835)', () => {
   it('holds Storil and the two shipped-deck rows, each with a delayed kill row, and Security Drills (#1959)', () => {
-    // In definition order since #1999, the order of the set files; every reader looks the abilities up by title.
+    // In definition order since #1999, the order of the sets and of each set's index; every reader looks the abilities up by title.
     // The interrupts of the hand of #2401: A Day Long Remembered, Comfort Women, I Need A Little Counseling, Standard
     // Punishment. The interrupts of #2399: Common Enemy, Driven, Infinite Combinations, Natural Instincts, Relative
     // Dimensions, Strength for Our Struggle, Stricken Dumb. The interrupts of #2400: Ascertain, Rule of Acquisition #33.

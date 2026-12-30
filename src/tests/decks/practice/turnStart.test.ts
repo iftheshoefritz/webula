@@ -18,7 +18,7 @@ import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 
 // The invented cards of this file, beside the real definitions: the trigger registry reads `CARD_DEFINITIONS` and the
 // default definitions of `indexOf`, `abilityRowsOf` and `abilitiesOpenedBy` once, at load. A proxy, not a spread: the
-// module is still loading when a set file's import reaches this mock again (as in `gains.test.ts`).
+// module is still loading when a card file's import reaches this mock again (as in `gains.test.ts`).
 jest.mock('../../../lib/cards', () => {
   const actual = jest.requireActual('../../../lib/cards');
   let all: readonly CardDefinition[] | undefined;

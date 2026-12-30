@@ -48,7 +48,7 @@ export interface OrderModel {
   /**
    * The order acts on the player's own dilemma pile (#2553, Optimism's "Shuffle your dilemma pile."): never offered in a
    * bot game, where the table's dilemma pile is the bot's, as Temporal Delineation's trigger excludes the bot's draw
-   * (`event.bot !== true`, `bg.ts`). Unlike `condition`, this is enforced.
+   * (`event.bot !== true`, `cards/bg/temporal-delineation.ts`). Unlike `condition`, this is enforced.
    */
   needsOwnDilemmaPile?: true;
   /**

@@ -3,7 +3,7 @@
 // such a clause of the model backlog (`clausesOf` in `modelCoverage.ts`) and writes a draft of its row in the
 // shared vocabulary: the effect steps of `effectSteps.ts`, as a `PlayModel` or an `OrderModel` reads them. The review
 // file writes each draft as a `defineCard` block with its `is` and `opens` tags (#2003), ready to paste into the
-// card's set file in `src/lib/cards/`. The script never adds one: a person, or an agent working one issue, checks it
+// card's file in its set folder of `src/lib/cards/`. The script never adds one: a person, or an agent working one issue, checks it
 // against the card and moves it in with a test, so a reviewed draft needs no change to the engine.
 //
 // `CARD_DRAFTS=<path>.md yarn test modelBacklog` writes the review file over the shipped decks, and with
@@ -419,7 +419,7 @@ export function draftAbility(draft: CardDraft): Record<string, unknown> {
   }
 }
 
-/** The source of a draft, a `defineCard` block of its one ability, to paste into the card's set file once reviewed. */
+/** The source of a draft, a `defineCard` block of its one ability, to paste into the card's file once reviewed. */
 export function draftSource(draft: CardDraft): string {
   const ability = JSON.stringify(draftAbility(draft), null, 2).replace(/\n/g, '\n    ');
   const lines = [`defineCard(${JSON.stringify(draft.title)}, [`];
@@ -437,7 +437,7 @@ export function draftMarkdown(report: DraftReport): string {
   const lines = [
     '# Card drafts',
     '',
-    "Drafts from game text (#1869). Check each against the card, then paste its `defineCard` block into the card's set file in `src/lib/cards/`, or its ability into the card's definition when it has one, with a test.",
+    "Drafts from game text (#1869). Check each against the card, then create the card's file in its set folder of `src/lib/cards/` with its `defineCard` block and add it to the set's index, or paste its ability into the card's definition when it has one, with a test.",
     '',
     '| Concern | Matched | Unmatched |',
     '| --- | --- | --- |',
