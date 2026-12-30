@@ -79,7 +79,25 @@ export function isEditCall(call) {
 const CHECKOUT = /^\/home\/runner\/work\/[^/]+\/[^/]+(?:\/|$)/;
 
 /**
- * The folder a path counts under, or null for a path outside the repository. A path under `src/`
+ * The folders at the top of the repository. A word of a command that holds a `/`, such as
+ * `origin/main`, `repos/<owner>` or `undo/redo`, is a path only when it starts with one of them.
+ */
+export const TOP_FOLDERS = new Set([
+  '.claude',
+  '.github',
+  'championship-decks',
+  'changelog',
+  'data',
+  'docs',
+  'public',
+  'scripts',
+  'src',
+  'stats',
+]);
+
+/**
+ * The folder a path counts under, or null for a path outside the repository or in a folder that git
+ * does not track, such as `node_modules`. A path under `src/`
  * keeps two levels below `src/` (`src/app/decks`, `src/lib/cards`), any other two levels
  * (`docs/rulebook`, `scripts/stats`). A file in a shallower folder counts under that folder
  * (`src/lib/effectSteps.ts` → `src/lib`), and a file at the top under its own name (`AGENTS.md`).
@@ -103,7 +121,7 @@ export function folderOf(rawPath) {
     if (segments.length === 1) return segments[0];
     dirs = segments.slice(0, -1);
   } else dirs = segments;
-  if (dirs.length === 0) return null;
+  if (dirs.length === 0 || !TOP_FOLDERS.has(dirs[0])) return null;
   return dirs.slice(0, dirs[0] === 'src' ? 3 : 2).join('/');
 }
 
@@ -157,8 +175,9 @@ const add = (counts, key, n = 1) => {
 
 /**
  * The `tool_calls` of a run from its main-thread assistant messages, in log order, or undefined
- * when there is none. Each `tool_use` item of a message's `content` is one call. `per_message`
- * counts the messages by the calls they hold, a message with none left out. A call counts once
+ * when there is none. Each `tool_use` item of a message's `content` is one call. The log prints one
+ * message as several records with one `message.id`, a content block each, so `per_message` groups
+ * the calls by that id: it counts the messages by the calls they hold, a message with none left out. A call counts once
  * under each distinct folder it names. `first_edit` is the 1-based index of the first call that
  * edits (`isEditCall`), null for a run with none. Every map has its keys sorted, so a second run of
  * the collector writes the same bytes.
@@ -166,7 +185,7 @@ const add = (counts, key, n = 1) => {
 export function toolCallsFromMessages(messages) {
   if (!messages || messages.length === 0) return undefined;
   const byTool = {};
-  const perMessage = {};
+  const callsOfMessage = new Map();
   const bashKinds = {};
   const folderCounts = {};
   let total = 0;
@@ -174,7 +193,10 @@ export function toolCallsFromMessages(messages) {
   for (const message of messages) {
     const content = Array.isArray(message?.message?.content) ? message.message.content : [];
     const calls = content.filter((item) => item && item.type === 'tool_use' && typeof item.name === 'string');
-    if (calls.length > 0) add(perMessage, String(calls.length));
+    if (calls.length > 0) {
+      const id = message.message.id ?? message;
+      callsOfMessage.set(id, (callsOfMessage.get(id) ?? 0) + calls.length);
+    }
     for (const call of calls) {
       total++;
       add(byTool, call.name);
@@ -183,6 +205,8 @@ export function toolCallsFromMessages(messages) {
       if (firstEdit === null && isEditCall(call)) firstEdit = total;
     }
   }
+  const perMessage = {};
+  for (const n of callsOfMessage.values()) add(perMessage, String(n));
   const folders = {};
   for (const [folder, n] of Object.entries(folderCounts)) {
     if (n >= FOLDER_MIN_SHARE * total) add(folders, folder, n);

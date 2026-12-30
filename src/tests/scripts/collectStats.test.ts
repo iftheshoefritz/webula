@@ -1,3 +1,4 @@
+import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 
@@ -17,7 +18,7 @@ import {
   withoutSessionTotals,
 } from '../../../scripts/stats/resultRecord.mjs';
 import { needsPrLookup, prForRun } from '../../../scripts/stats/runPr.mjs';
-import { bashKind, callFolders, folderOf, toolCallsFromMessages } from '../../../scripts/stats/toolCalls.mjs';
+import { TOP_FOLDERS, bashKind, callFolders, folderOf, toolCallsFromMessages } from '../../../scripts/stats/toolCalls.mjs';
 
 const fixtures = path.join(__dirname, 'fixtures');
 const log = (name: string) => fs.readFileSync(path.join(fixtures, name), 'utf8');
@@ -265,8 +266,33 @@ describe('the tool calls of a run (#3162)', () => {
     ['/tmp/out.log', null],
     ['/home/runner/.claude/x.json', null],
     [R, null],
+    ['origin/main', null],
+    ['repos/iftheshoefritz/webula', null],
+    ['node_modules/typescript/bin/tsc', null],
   ])('the path %p counts under %p', (p, folder) => {
     expect(folderOf(p)).toBe(folder);
+  });
+
+  it('names every tracked folder at the top of the repository', () => {
+    const root = path.join(__dirname, '../../..');
+    const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 })
+      .split('\0')
+      .filter((file) => file.includes('/'))
+      .map((file) => file.split('/')[0]);
+    expect([...TOP_FOLDERS].sort()).toEqual([...new Set(tracked)].sort());
+  });
+
+  it('counts the calls of one message that the log prints as several records', () => {
+    const record = (id: string, command: string) => ({
+      message: { id, content: [{ type: 'tool_use', name: 'Bash', input: { command } }] },
+    });
+    const messages = [
+      { message: { id: 'a', content: [{ type: 'text', text: 'Both.' }] } },
+      record('a', 'ls docs'),
+      record('a', 'git diff origin/main'),
+      record('b', 'yarn test'),
+    ];
+    expect(toolCallsFromMessages(messages)).toMatchObject({ total: 3, per_message: { '1': 1, '2': 1 }, folders: {} });
   });
 
   it('counts a call once per folder it names', () => {

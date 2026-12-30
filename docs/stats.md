@@ -60,13 +60,14 @@ run over the same window changes no byte.
   says what the run's tool calls did. It counts the `tool_use` items of the assistant messages of the
   main thread (`parent_tool_use_id` null, so no subagent) of the session the result records combine,
   in log order. `by_tool` counts the calls per tool; `per_message` counts the messages by the calls
-  they hold (`{"1": n, "2": n}`), a message with none left out; `bash_kinds` gives each `Bash` call
+  they hold (`{"1": n, "2": n}`), a message with none left out and the records of
+  one `message.id` taken as one message; `bash_kinds` gives each `Bash` call
   one kind of `edit`, `check`, `git`, `gh`, `browser`, `read` and `other`, the first rule that
   matches in that order, so a compound command that reads and writes is an edit; `folders` counts a
   call once under each folder it names, two levels below `src/` (`src/lib/cards`, `src/app/decks`)
   and two elsewhere (`docs/rulebook`), a file in a shallower folder under that folder
   (`src/lib/effectSteps.ts` → `src/lib`) and a top-level file under its name (`AGENTS.md`); a path
-  outside the checkout is ignored, and the folders under 1% of the run's calls sum under `other`.
+  outside the checkout, or not under a tracked top-level folder (`TOP_FOLDERS`), is ignored, and the folders under 1% of the run's calls sum under `other`.
   `first_edit` is the 1-based index of the first call that edits (an `Edit`, `MultiEdit`, `Write`
   or `NotebookEdit`, or a `Bash` call of kind `edit`), null when none does. The rules are in
   `scripts/stats/toolCalls.mjs`. A run whose log holds no main-thread assistant message, such as a
