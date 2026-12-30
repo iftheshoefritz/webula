@@ -49,6 +49,7 @@ import { TABLE_CARD_ART_HEIGHT, TABLE_CARD_WIDTH, TableCardImage } from './Table
 import type { PersonnelCandidate } from './personnelChoice';
 import { PersonnelChoiceCarousel } from './PersonnelChoicePanel';
 import { TOUCH_CONTROLS_COLUMN } from './tableScale';
+import ChoiceOption from '../../../components/ChoiceOption';
 import IconText from '../../../components/IconText';
 
 /** The steps that resolve in place, on the prompt or in the carousel (#1870, #2463, #2464). */
@@ -385,17 +386,17 @@ function CandidateCard({
   const hold = useCardHold(candidate.id);
   const cost = printedCost(candidate.card.card);
   return (
-    <button
-      type="button"
+    <ChoiceOption
+      variant="image"
+      selected={picked}
       data-testid="resolve-candidate"
       data-card-id={candidate.id}
       data-place={place}
-      aria-pressed={picked}
       aria-label={`${candidate.name}, ${place}, cost ${cost}`}
       onClick={onPick}
       {...hold}
       style={{ ...NO_CALLOUT_STYLE, width: TABLE_CARD_WIDTH }}
-      className={`flex shrink-0 flex-col rounded-md border-2 text-left ${picked ? 'border-blue-400 bg-blue-500/20' : 'border-transparent'}`}
+      className="flex flex-col text-left"
     >
       <TableCardImage instance={candidate.card} width={TABLE_CARD_WIDTH} height={TABLE_CARD_ART_HEIGHT} showFace />
       <span className="flex w-full items-baseline gap-1 px-0.5 text-[9px] leading-3 text-text-secondary" style={{ height: LABEL_HEIGHT }}>
@@ -406,7 +407,7 @@ function CandidateCard({
           {cost}
         </span>
       </span>
-    </button>
+    </ChoiceOption>
   );
 }
 

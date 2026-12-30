@@ -42,6 +42,7 @@ import { LAYER_RESOLVE_PROMPT, LAYER_RESOLVING_MINI, LAYER_RESOLVING_PANEL } fro
 import { cardDisplayName } from '../../../lib/cardCount';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
 import CardImage from '../../../components/CardImage';
+import ChoiceOption from '../../../components/ChoiceOption';
 import { panelDraggableId } from './panelDragId';
 import { CardInstance } from './tableReducer';
 import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH } from './viewerCardSize';
@@ -103,13 +104,6 @@ const PANEL_CARD_HEIGHT = `min(${PREVIEW_MAX_HEIGHT}px, calc(100dvh - 48px - ${S
 const STEP_CARD_HEIGHT = `min(${PANEL_CARD_HEIGHT}, calc(26vw * ${CARD_IMAGE_HEIGHT} / ${CARD_IMAGE_WIDTH}))`;
 // The width of a card of the step's hand row.
 const STEP_THUMB_WIDTH = 52; // px
-
-// The chip of a step's choice: a cost option, a skill, an affiliation or a title to name. It has the corners
-// and the height of the panel's secondary buttons and of the search input, not a pill's (#2362). Every chip
-// picker of the panel uses it, so the choices look the same.
-export function choiceChipClassName(chosen: boolean): string {
-  return `min-h-11 rounded border px-2 text-sm ${chosen ? 'border-accent bg-accent text-white' : 'border-white/10 text-text-primary'}`;
-}
 
 /**
  * A step of the resolving event's resolve model (#1739), which the page derives from the log
@@ -506,26 +500,23 @@ function PersonnelOption({
   const hold = useCardHold(candidate.id);
   const cost = printedCost(candidate.card.card);
   return (
-    <button
-      type="button"
+    <ChoiceOption
+      variant="row"
+      selected={selected}
       data-testid="resolve-personnel"
       data-card-choice={candidate.id}
       data-available={disabled ? 'false' : undefined}
-      aria-pressed={selected}
       disabled={disabled}
       onClick={onSelect}
       {...hold}
       style={NO_CALLOUT_STYLE}
-      className={`flex min-h-9 items-center gap-2 rounded border px-2 text-left text-sm disabled:cursor-default disabled:opacity-50 ${
-        selected ? 'border-blue-400 bg-blue-500/20 text-text-primary' : 'border-white/10 text-text-primary'
-      }`}
     >
       <span className="min-w-0 flex-1 truncate">
         {candidate.name}
         {candidate.card.stopped ? <span className="text-text-muted"> (stopped)</span> : null}
       </span>
       <span className="shrink-0 text-xs text-text-muted">{note ?? `cost ${cost}`}</span>
-    </button>
+    </ChoiceOption>
   );
 }
 
@@ -551,18 +542,18 @@ function HandOption({
   const hold = useCardHold(instance.id);
   const name = cardDisplayName(instance.card);
   return (
-    <button
-      type="button"
+    <ChoiceOption
+      variant="image"
+      selected={order !== null}
+      badge={order !== null && badge ? order + 1 : undefined}
       data-testid={testId}
       data-card-choice={instance.id}
       data-available={disabled ? 'false' : undefined}
       disabled={disabled}
-      aria-pressed={order !== null}
       aria-label={order !== null ? `${name}, ${pickedLabel ?? `${order + 1} of the cards to put on the bottom`}` : name}
       onClick={onToggle}
       {...hold}
       style={NO_CALLOUT_STYLE}
-      className={`relative shrink-0 rounded-md border-2 disabled:cursor-default disabled:opacity-40 ${order !== null ? 'border-blue-400' : 'border-transparent'}`}
     >
       <CardImage
         row={instance.card}
@@ -576,12 +567,7 @@ function HandOption({
           height: Math.round((STEP_THUMB_WIDTH * CARD_IMAGE_HEIGHT) / CARD_IMAGE_WIDTH),
         }}
       />
-      {order !== null && badge && (
-        <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-blue-500 text-[11px] font-semibold text-white">
-          {order + 1}
-        </span>
-      )}
-    </button>
+    </ChoiceOption>
   );
 }
 
@@ -1311,16 +1297,9 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
         <div className="flex flex-wrap gap-1">
           {/* By place, since two copies of one ship give one text (#2881). */}
           {step.options.map((o, i) => (
-            <button
-              key={i}
-              type="button"
-              data-testid="resolve-cost-option"
-              aria-pressed={o.chosen}
-              className={choiceChipClassName(o.chosen)}
-              onClick={o.onChoose}
-            >
+            <ChoiceOption key={i} variant="chip" selected={o.chosen} data-testid="resolve-cost-option" onClick={o.onChoose}>
               <IconText text={o.text} />
-            </button>
+            </ChoiceOption>
           ))}
         </div>
       )}
@@ -1595,17 +1574,16 @@ function ChooseSkillStep({ step }: { step: Extract<ResolveStep, { step: 'chooseS
       </p>
       <div className="flex flex-wrap gap-1">
         {step.skills.map((skill) => (
-          <button
+          <ChoiceOption
             key={skill}
-            type="button"
+            variant="chip"
+            selected={chosen === skill}
             data-testid="resolve-skill"
             data-skill={skill}
-            aria-pressed={chosen === skill}
-            className={choiceChipClassName(chosen === skill)}
             onClick={() => setPicked(skill)}
           >
             {labelOf(skill)}
-          </button>
+          </ChoiceOption>
         ))}
       </div>
       {step.skills.length > 0 && (
@@ -1639,17 +1617,16 @@ function ChooseAffiliationStep({ step }: { step: Extract<ResolveStep, { step: 'c
       </p>
       <div className="flex flex-wrap gap-1">
         {step.affiliations.map((affiliation) => (
-          <button
+          <ChoiceOption
             key={affiliation}
-            type="button"
+            variant="chip"
+            selected={chosen === affiliation}
             data-testid="resolve-affiliation"
             data-affiliation={affiliation}
-            aria-pressed={chosen === affiliation}
-            className={choiceChipClassName(chosen === affiliation)}
             onClick={() => setPicked(affiliation)}
           >
             {affiliationLabel(affiliation)}
-          </button>
+          </ChoiceOption>
         ))}
       </div>
       <button
@@ -1809,17 +1786,16 @@ function NameChips({
       )}
       <div className="flex max-h-48 flex-wrap gap-1 overflow-y-auto">
         {matches.slice(0, NAMES_SHOWN).map((title) => (
-          <button
+          <ChoiceOption
             key={title}
-            type="button"
+            variant="chip"
+            selected={chosen === title}
             data-testid="resolve-name"
             data-name={title}
-            aria-pressed={chosen === title}
-            className={choiceChipClassName(chosen === title)}
             onClick={() => onPick(title)}
           >
             {title}
-          </button>
+          </ChoiceOption>
         ))}
       </div>
       {matches.length > NAMES_SHOWN && (
@@ -2801,19 +2777,16 @@ function DownloadCardsStep({ step, carousel }: { step: Extract<ResolveStep, { st
           {ships && ships.length > 1 && (
             <div data-testid="resolve-download-ships" className="flex flex-wrap gap-1">
               {ships.map((s) => (
-                <button
+                <ChoiceOption
                   key={s.id}
-                  type="button"
+                  variant="chip"
+                  selected={s.id === ship?.id}
                   data-testid="resolve-download-ship"
                   data-ship-id={s.id}
-                  aria-pressed={s.id === ship?.id}
-                  className={`min-h-11 rounded border px-2 text-sm text-text-primary ${
-                    s.id === ship?.id ? 'border-blue-400 bg-blue-500/20' : 'border-white/10'
-                  }`}
                   onClick={() => setChosenShip(s.id)}
                 >
                   {s.card ? cardDisplayName(s.card) : 'Ship'}
-                </button>
+                </ChoiceOption>
               ))}
             </div>
           )}

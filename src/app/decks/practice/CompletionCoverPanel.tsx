@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { cardDisplayName } from '../../../lib/cardCount';
+import ChoiceOption from '../../../components/ChoiceOption';
 import Dialog from '../../../components/Dialog';
 import type { CoverChoice } from './attempt';
 import { panelScrollClassName, useScrollsVertically } from './CardListPanel';
@@ -100,18 +101,17 @@ export function CompletionCoverPanel({
               const on = picked.includes(p.id);
               const skills = coverSkillsOf(choice, p.id);
               return (
-                <button
+                <ChoiceOption
                   key={p.id}
-                  type="button"
+                  variant="row"
+                  selected={on}
                   data-testid="completion-cover-personnel"
                   data-card-choice={p.id}
-                  aria-pressed={on}
                   onClick={() => toggle(p.id)}
-                  className={`flex min-h-11 items-center gap-2 rounded border px-2 text-left text-sm ${on ? 'border-blue-400 bg-blue-500/20' : 'border-white/10'} text-text-primary`}
                 >
                   <span className="min-w-0 flex-1 truncate">{cardDisplayName(findInstanceAnywhere(table, p.id)?.instance.card)}</span>
                   <span className="shrink-0 text-xs text-text-muted">{skills.length ? skills.join(', ') : 'no skill needed'}</span>
-                </button>
+                </ChoiceOption>
               );
             })}
           </div>

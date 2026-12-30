@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import ChoiceOption from '../../../components/ChoiceOption';
 import Dialog from '../../../components/Dialog';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { panelScrollClassName, useScrollsVertically } from './CardListPanel';
@@ -22,22 +23,19 @@ export function DownloadOption({
 }) {
   const hold = useCardHold(card.id);
   return (
-    <button
-      type="button"
+    <ChoiceOption
+      variant="row"
+      selected={on}
       data-testid="download-choice-card"
       data-card-choice={card.id}
-      aria-pressed={on}
       disabled={disabled}
       onClick={onToggle}
       {...hold}
       style={NO_CALLOUT_STYLE}
-      className={`flex min-h-11 items-center gap-2 rounded border px-2 text-left text-sm disabled:cursor-default disabled:opacity-50 ${
-        on ? 'border-blue-400 bg-blue-500/20 text-text-primary' : 'border-white/10 text-text-primary'
-      }`}
     >
       <span className="min-w-0 flex-1 truncate">{cardDisplayName(card.card)}</span>
       <span className="shrink-0 text-xs text-text-muted">cost {printedCost(card.card)}</span>
-    </button>
+    </ChoiceOption>
   );
 }
 
