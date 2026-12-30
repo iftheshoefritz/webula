@@ -56,13 +56,13 @@ import { costAction } from './costAbilities';
 import { forEachHere } from '../costModels/titles/ownCostPlace';
 import { own, withRows } from '../costModels/rows';
 
-// A Long Road's play requirement (#2603): an unstopped personnel with the skill Navigation.
 // Kes Curious Ocampa's condition (#3099): a completed planet mission, which on the solo table the player commands.
 const COMMANDS_COMPLETED_PLANET: Condition = completedMissions({
   query: { type: 'p' },
   text: 'you command a completed planet mission',
 });
 
+// A Long Road's play requirement (#2603): an unstopped personnel with the skill Navigation.
 const A_LONG_ROAD_REQUIREMENT: Condition = commands(commandedPersonnel({ skill: 'navigation' }), 'a Navigation personnel', {
   text: 'you must command a Navigation personnel',
 });

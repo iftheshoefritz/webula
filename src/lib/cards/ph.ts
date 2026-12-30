@@ -43,7 +43,7 @@ import { costRule } from './costAbilities';
 import { completedMissions, count, personnel } from '../tableView';
 import { firstVidiianPersonnel, isVidiianPersonnel, minusFor, missionRuleModel } from '../costModels/titles/missionRule';
 import { missionsShareSkill } from '../costModels/titles/counterLimit';
-import { printedHeadquartersRule } from './placeAbilities';
+import { noOtherHeadquartersRule, printedHeadquartersRule } from './placeAbilities';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import { wonAtThisMission, wonInvolvingThis } from '../triggers/titles/combat';
@@ -212,6 +212,7 @@ export const Ph: CardDefinition[] = [
   ]),
   defineCard('Vidiia Locus of Infection', [
     printedHeadquartersRule('You may play [Vid] cards, [NA] cards, and equipment at this mission.'),
+    noOtherHeadquartersRule('You cannot command another headquarters mission or {Terrasphere 8}.'),
     standingCost(
       'Vidiia',
       'While you command fewer than seven personnel, the first [Vid] personnel you play each turn is cost -2.',

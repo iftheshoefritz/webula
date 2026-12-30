@@ -39,7 +39,7 @@ import { shipOf } from '../costModels/titles/ownCostPlace';
 import { rowCardTitleOf } from '../cardTitle';
 import { headquartersSlots } from '../playPlaces/headquarters';
 import { hasIcon, titleMatches } from '../playPlaces/words';
-import { printedHeadquartersRule } from './placeAbilities';
+import { noOtherHeadquartersRule, printedHeadquartersRule } from './placeAbilities';
 import { coverUserPasses } from '../triggers/titles/completion';
 import { presentWithSource, preventAboutTo, preventRevealed, stoppableFacingDilemma, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { copyOvercomeAtYourMission, facingPasses } from '../triggers/titles/reveal';
@@ -343,7 +343,10 @@ export const CA: CardDefinition[] = [
   defineCard('Mouth of the Wormhole Terok Nor', [
     printedHeadquartersRule('You may play [TN] cards, [NA] cards, and equipment at this mission.'),
   ]),
-  defineCard('Unicomplex Root of the Hive Mind', [printedHeadquartersRule('You may play [Bor] cards and equipment at this mission.')]),
+  defineCard('Unicomplex Root of the Hive Mind', [
+    printedHeadquartersRule('You may play [Bor] cards and equipment at this mission.'),
+    noOtherHeadquartersRule('You cannot command another Headquarters mission.'),
+  ]),
   defineCard('Regeneration Alcoves', [
     // "Plays in your core." (#2481) The place: while it is in the core, a [Bor] personnel that the player's Unicomplex
     // admits ("You may play [Bor] cards and equipment at this mission.") may be played into the crew of any [Bor] ship

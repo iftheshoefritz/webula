@@ -31,12 +31,13 @@ const inPlayIds = (table: TableState): string[] => commandedCardsOf(table).map((
  */
 export function withStateEffects(before: GameState, action: GameAction, after: GameState): GameState {
   if (after.table === before.table || SKIPS.has(action.type)) return after;
+  const candidates = commandedCardsOf(after.table).flatMap(({ id, card }) =>
+    stateEffectRowsOf(String(card.name ?? '')).map((row) => ({ id, row })),
+  );
+  // Most tables hold no such card, and this runs after every action: read the views only when one is in play.
+  if (!candidates.length) return after;
   const prior = tableViewOf(before.table);
   const wasInPlay = new Set(inPlayIds(before.table));
-  const candidates = inPlayIds(after.table).flatMap((id) => {
-    const card = commandedCardsOf(after.table).find((c) => c.id === id)?.card;
-    return stateEffectRowsOf(String(card?.name ?? '')).map((row) => ({ id, row }));
-  });
   let state = after;
   for (const { id, row } of candidates) {
     if (!inPlayIds(state.table).includes(id)) continue;

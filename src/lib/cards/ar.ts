@@ -5,10 +5,13 @@ import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { ritualDraw } from './effectAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { printedHeadquartersRule } from './placeAbilities';
+import { noOtherHeadquartersRule, printedHeadquartersRule } from './placeAbilities';
 
 export const AR: CardDefinition[] = [
-  defineCard('Cardassia Prime Subjugated Planet', [printedHeadquartersRule('You may play [Dom] cards and equipment at this mission.')]),
+  defineCard('Cardassia Prime Subjugated Planet', [
+    printedHeadquartersRule('You may play [Dom] cards and equipment at this mission.'),
+    noOtherHeadquartersRule('You cannot command another headquarters mission.'),
+  ]),
   defineCard('Playing by the Rules', [
     ritualDraw(),
     // "Plays in your core." (#2491, part A of #2484) The return the row answers: Facing Dilemmas (p. 11), "Sometimes a

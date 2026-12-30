@@ -9,7 +9,7 @@ import { resolvedAs, whenPlayed } from './effectAbilities';
 import { bottomFromHand, draw } from '../effectSteps';
 import { costAction } from './costAbilities';
 import { minusFor, missionRuleModel } from '../costModels/titles/missionRule';
-import { printedHeadquartersRule } from './placeAbilities';
+import { noOtherHeadquartersRule, printedHeadquartersRule } from './placeAbilities';
 import { triggered } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import { PERSONNEL_PLUS, usedInAttempt } from './actionAbilities';
@@ -60,6 +60,7 @@ export const FotE: CardDefinition[] = [
   ]),
   defineCard('Romulus Patient Stronghold', [
     printedHeadquartersRule('You may play [Rom] cards and equipment at this mission.'),
+    noOtherHeadquartersRule('You cannot command another headquarters mission.'),
     standingCost('Romulus', "When you play a {D'deridex-class ship}, it is cost -1.", COST_RELATED),
     costAction(
       "When you play a {D'deridex-class ship}, it is cost -1.",

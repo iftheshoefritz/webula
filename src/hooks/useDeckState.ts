@@ -4,6 +4,7 @@ import useLocalStorage, { useHydrated } from './useLocalStorage';
 import {
   aboveMinimumCount,
   belowMaximumCount,
+  brokenMissionRules,
   MAX_COPIES_PER_TITLE,
   deckFromTsv,
   deckFromTsvWithMissing,
@@ -126,6 +127,9 @@ export function useDeckState({ data, dataComplete = true, isFixture, onFullLoad 
   // the flag clears when the user removes copies (#1972). A deck over the limit still loads.
   const overLimitTitles = useMemo(() => titlesOverLimit(currentDeck, data), [currentDeck, data]);
 
+  // The missions' own deck rules that the mission pile breaks (#3098), derived the same way.
+  const brokenRules = useMemo(() => brokenMissionRules(currentDeck), [currentDeck]);
+
   const incrementIncluded = useCallback(
     (row: CardDef) => {
       if (!belowMaximumCount({ count: titleCountFor(currentDeck, row, data) }, MAX_COPIES_PER_TITLE)) {
@@ -197,6 +201,7 @@ export function useDeckState({ data, dataComplete = true, isFixture, onFullLoad 
     titleLimitNotice,
     dismissTitleLimitNotice: () => setTitleLimitNotice(null),
     overLimitTitles,
+    brokenRules,
   };
 }
 
