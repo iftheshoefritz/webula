@@ -3,7 +3,7 @@ import { PressGeometry, pressGeometryFrom, isReleaseInCancelRadius } from './rel
 import { CardInstance, findInstanceAnywhere, TableZone, TableState, TableAction, tableReducer, MoveTarget } from './tableReducer';
 import { LandedZones, LANDED_CUE_MS } from './LandedZoneContext';
 import { PlaceOnHold, NO_PLACE_ON_HOLD } from './PlaceOnHoldContext';
-import { DragOverEvent, DragStartEvent, DragMoveEvent, DragEndEvent, CollisionDetection } from '@dnd-kit/core';
+import { DragOverEvent, DragStartEvent, DragMoveEvent, DragEndEvent, CollisionDetection, UniqueIdentifier } from '@dnd-kit/core';
 import { VIEW_FULL_TABLE_HOLD_ID } from './AttemptLayout';
 import { PLACE_ON_HOLD_MS } from './useCardHold';
 import { targetIdFromOnDropId } from './FlatCardRow';
@@ -18,6 +18,7 @@ import { resolvesThenCore } from '../../../lib/playCost';
 import { landedZoneKey } from './landedZoneKey';
 import { collisionDetection } from './collisionDetection';
 import { GameAction } from './game/state';
+import { dropCharges } from './game/withShuffleOrders';
 import { PLAY_TARGET_ID } from './playTargetRules';
 import { Zone } from './tableReducer';
 import { costFactsOf } from './costFacts';
@@ -51,7 +52,7 @@ const FLAT_DROP_ZONES: readonly Zone[] = [DISCARD_DROPPABLE_ID, 'core', 'brig', 
 // Returns null for a card the drop target does not accept (matching the old early-return-less
 // fallthrough): that card stays where it was.
 function computeMoveTargetForInstance(
-  over: DragEndEvent['over'],
+  over: DropOver,
   instance: CardInstance,
   table: TableState,
   armedTargetId: string | null = null,
@@ -152,6 +153,75 @@ function computeMoveTargetForInstance(
   return null;
 }
 
+// The `over` of a drop: only its id routes the drop.
+type DropOver = { id: UniqueIdentifier } | null;
+
+// The moves a drop of `group` on `over` dispatches, and the reorders after them (#1839): the routing of
+// `handleDragEnd`, pulled out so the expected cost of the drag (`dropCharges`) prices the very moves the drop
+// would make, the core → resolving turn and the armed place-on included. A drop of a card of the stack on the
+// face-up row of the dilemma choice reorders the stack instead; `handleDragEnd` handles it before this runs.
+export function dropMovesOf({
+  over,
+  id,
+  group,
+  table,
+  armedTargetId,
+  playEligible,
+}: {
+  over: DropOver;
+  // The card the pointer touched.
+  id: string;
+  group: CardInstance[];
+  table: TableState;
+  armedTargetId: string | null;
+  playEligible: boolean;
+}): { actions: Extract<TableAction, { type: 'move' }>[]; reorders: TableAction[] } {
+  const { dilemmaStack } = table;
+  // A drop on a card of the face-up row of the dilemma choice (#1204), or on its end: a card from anywhere
+  // but the stack enters the stack at the marked place, through the plain move to `dilemmaStack` and a
+  // reorder after it.
+  const rowTarget = over ? dilemmaStackRowTarget(String(over.id)) : null;
+  const rowInsert = rowTarget
+    ? dilemmaStackRowInsertPoint(
+        dilemmaStack.map((c) => c.id),
+        id,
+        String(over!.id),
+      )
+    : null;
+
+  // A drop on the dilemma pile's or the draw pile's top half (#607, #743) puts the group first
+  // in the pile, in front of its existing cards; the bottom half (the default, `position`
+  // undefined) puts it last. This branch does not depend on a dragged card's type
+  // (`computeMoveTargetForInstance`), so it resolves the same way for every card in the group.
+  // Dispatching one `move` per card, in the group's own order, keeps that order in the
+  // destination for the default, appending case: each dispatch adds its card after the ones
+  // already there. A 'top' drop reverses the dispatch order instead, since a repeated prepend
+  // would otherwise reverse the group (#677).
+  const position = over ? (dilemmaPileHalfFromDropId(String(over.id)) ?? drawPileHalfFromDropId(String(over.id)) ?? undefined) : undefined;
+  const orderedGroup = position === 'top' ? [...group].reverse() : group;
+
+  // Each card in the group resolves its own target and, per #677's spec, a card the drop
+  // target does not accept is simply left out here — it stays in its panel, same as a lone
+  // card dropped somewhere it does not fit already did.
+  const actions: Extract<TableAction, { type: 'move' }>[] = [];
+  const targetOver = rowTarget ? { ...over!, id: 'dilemmaStack' } : over;
+  orderedGroup.forEach((instance) => {
+    const routed = computeMoveTargetForInstance(targetOver, instance, table, armedTargetId);
+    // A drop on the core of a core event with a "When you play this event" clause (#1796) plays it into
+    // the resolving zone, as a drop on the Play target does, whenever that target may show.
+    const target = routed === 'core' && playEligible && resolvesThenCore(instance.card) ? 'resolving' : routed;
+    if (target) actions.push({ type: 'move', id: instance.id, to: target, position });
+  });
+  // Each move appends its card to the stack. A reorder onto the card that sat at the marked place
+  // then puts it right before that card, so the group keeps its order there (#1204).
+  const beforeId = rowInsert ? dilemmaStack[rowInsert.boundary]?.id : undefined;
+  const reorders: TableAction[] = beforeId
+    ? actions.map((action) => ({ type: 'reorder', zone: 'dilemmaStack', id: action.id, overId: beforeId }))
+    : [];
+
+  return { actions, reorders };
+}
+
 // The drag and drop of the practice table (#2224): the drag state, the drop routing, the drag handlers, the landed
 // cue, the hold that places a card on a core or brig card, and the collision detection of an ordered panel. It
 // holds page state and calls the game model; the panels it closes after a drag are `usePracticePanels`'.
@@ -233,6 +303,9 @@ export function usePracticeDrag({
   // unchanged from before — while this array drives `handleDragEnd`'s per-card move dispatch and
   // the overlay's card count.
   const [draggingGroup, setDraggingGroup] = useState<CardInstance[]>([]);
+  // The id of the drop target under the pointer (#1839), for the expected cost of the drop. dnd-kit reports a
+  // change of target only, so the cost is priced when the target changes, not on every pointer move.
+  const [overId, setOverId] = useState<string | null>(null);
   // The zones the last drop moved a card into (#778), each of which plays the landed cue until a
   // timer clears them. A newer drop replaces them at once, with a new nonce to restart the cue.
   const [landedZones, setLandedZones] = useState<LandedZones | null>(null);
@@ -273,6 +346,7 @@ export function usePracticeDrag({
   // than the dragged card, a timer starts, and after `PLACE_ON_HOLD_MS` it arms that card. Any
   // change of target clears the timer and the armed card, so a drop then goes to the zone again.
   const handleDragOver = (event: DragOverEvent) => {
+    setOverId(event.over ? String(event.over.id) : null);
     // Over the eye button (#1342), a timer of `PLACE_ON_HOLD_MS` switches to the full table and
     // parks the attempt layout; any other target clears it. The button unmounts with the switch,
     // and the new target that dnd-kit then reports clears nothing that still runs.
@@ -375,6 +449,25 @@ export function usePracticeDrag({
     if (draggingGroup.length > 1 || !table.hand.some((c) => c.id === draggingInstance.id)) return null;
     return dragPlayPlaces(playPlacesOf(draggingInstance.card, table));
   }, [draggingInstance, draggingGroup, table]);
+
+  // The expected cost of a drop where the pointer now is (#1839): the sum of the charges of the plays the drop would
+  // make, by the drop's own routing (`dropMovesOf`) and the dispatch's own pricing (`dropCharges`), so it is the cost
+  // the charge chip then shows. Null when the drop makes no play: a draw, a pile, a refused drop, no target, any
+  // segment but play and draw. An interrupt dropped on the Play target uses its order, which prices it, so it shows
+  // none. Priced again when the target changes or the place-on hold arms, since the armed card changes the route.
+  const armedTargetId = placeOnHold.armedTargetId;
+  const dragCost = useMemo(() => {
+    if (!draggingInstance || !overId || table.segment !== 'playAndDraw') return null;
+    const group = draggingGroup.length > 0 ? draggingGroup : [draggingInstance];
+    if (overId === PLAY_TARGET_ID && group.length === 1 && orderPlayableIds?.has(group[0].id)) return null;
+    const { actions } = dropMovesOf({ over: { id: overId }, id: draggingInstance.id, group, table, armedTargetId, playEligible });
+    const charges = dropCharges(table, actions, game.log);
+    if (charges.length === 0) return null;
+    return {
+      cost: charges.reduce((sum, c) => sum + c.cost, 0),
+      sources: charges.flatMap((c) => (c.source ? [c.source] : [])),
+    };
+  }, [draggingInstance, draggingGroup, overId, armedTargetId, playEligible, table, game.log, orderPlayableIds]);
 
   // The pointer is the press point plus the drag's delta. The line is the higher of the bottom row's
   // top and the closed hand fan's top, less `PLAY_TARGET_MARGIN`, read on each move: the fan shows
@@ -528,6 +621,7 @@ export function usePracticeDrag({
     const group = draggingGroup.length > 0 ? draggingGroup : dragOrigin ? [dragOrigin.instance] : [];
     setDraggingInstance(null);
     setPlayTargetAt(null);
+    setOverId(null);
     draggingRef.current = false;
     setDraggingGroup([]);
     // An interrupt dropped on the Play target uses its order (#2659), never a plain move into the zone: the use pays the
@@ -576,37 +670,7 @@ export function usePracticeDrag({
       return;
     }
 
-    // A drop on the dilemma pile's or the draw pile's top half (#607, #743) puts the group first
-    // in the pile, in front of its existing cards; the bottom half (the default, `position`
-    // undefined) puts it last. This branch does not depend on a dragged card's type
-    // (`computeMoveTargetForInstance`), so it resolves the same way for every card in the group.
-    // Dispatching one `move` per card, in the group's own order, keeps that order in the
-    // destination for the default, appending case: each dispatch adds its card after the ones
-    // already there. A 'top' drop reverses the dispatch order instead, since a repeated prepend
-    // would otherwise reverse the group (#677).
-    const position = over
-      ? (dilemmaPileHalfFromDropId(String(over.id)) ?? drawPileHalfFromDropId(String(over.id)) ?? undefined)
-      : undefined;
-    const orderedGroup = position === 'top' ? [...group].reverse() : group;
-
-    // Each card in the group resolves its own target and, per #677's spec, a card the drop
-    // target does not accept is simply left out here — it stays in its panel, same as a lone
-    // card dropped somewhere it does not fit already did.
-    const actions: Extract<TableAction, { type: 'move' }>[] = [];
-    const targetOver = rowTarget ? { ...over!, id: 'dilemmaStack' } : over;
-    orderedGroup.forEach((instance) => {
-      const routed = computeMoveTargetForInstance(targetOver, instance, table, armedTargetId);
-      // A drop on the core of a core event with a "When you play this event" clause (#1796) plays it into
-      // the resolving zone, as a drop on the Play target does, whenever that target may show.
-      const target = routed === 'core' && playEligible && resolvesThenCore(instance.card) ? 'resolving' : routed;
-      if (target) actions.push({ type: 'move', id: instance.id, to: target, position });
-    });
-    // Each move appends its card to the stack. A reorder onto the card that sat at the marked place
-    // then puts it right before that card, so the group keeps its order there (#1204).
-    const beforeId = rowInsert ? dilemmaStack[rowInsert.boundary]?.id : undefined;
-    const reorders: TableAction[] = beforeId
-      ? actions.map((action) => ({ type: 'reorder', zone: 'dilemmaStack', id: action.id, overId: beforeId }))
-      : [];
+    const { actions, reorders } = dropMovesOf({ over, id, group, table, armedTargetId, playEligible });
 
     // One batch applies every card's own action through `tableReducer` in order, so it reaches
     // the same end state `tableReducer`, replayed below, predicts, and makes one log entry
@@ -669,6 +733,7 @@ export function usePracticeDrag({
   const cancelDrag = (dragOrigin: { instance: CardInstance; zone: TableZone } | null) => {
     setDraggingInstance(null);
     setPlayTargetAt(null);
+    setOverId(null);
     draggingRef.current = false;
     setDraggingGroup([]);
     closePanelsAfterDrag(dragOrigin, table);
@@ -729,6 +794,7 @@ export function usePracticeDrag({
     resolvingIsRecalled,
     playEligible,
     dragPlaces,
+    dragCost,
     handleDragMove,
     closePanelsAfterDrag,
     handleDragEnd,

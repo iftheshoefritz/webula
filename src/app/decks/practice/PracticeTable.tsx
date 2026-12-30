@@ -136,6 +136,7 @@ import { PlaceOnHoldProvider } from './PlaceOnHoldContext';
 import { flatRowMaxOffset } from './flatRowWidths';
 import { useTableSensors } from './panelScrollSensor';
 import CountBadge from './CountBadge';
+import DragCostBadge from './DragCostBadge';
 import CardListPanel from './CardListPanel';
 import PileCarousel from './PileCarousel';
 import FlatCardRow from './FlatCardRow';
@@ -1279,6 +1280,7 @@ function PracticeDrawContent() {
     handleDragCancel,
     dragFromOrderedPanel,
     orderedPanelCollisionDetection,
+    dragCost,
   } = usePracticeDrag({
     table,
     game,
@@ -2957,6 +2959,8 @@ function PracticeDrawContent() {
                   />
                   {/* Shows how many cards this drag carries (#677), for a multi-select drag. */}
                   {draggingGroup.length > 1 && <CountBadge count={draggingGroup.length} />}
+                  {/* #1839: the expected cost of a drop here that plays. */}
+                  {dragCost && <DragCostBadge cost={dragCost.cost} sources={dragCost.sources} counters={currentCounters} />}
                   {/* #2998: a hand card that cannot be played now says why. The drop still lands. */}
                   {draggingGroup.length <= 1 &&
                     (() => {

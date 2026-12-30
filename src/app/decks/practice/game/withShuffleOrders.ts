@@ -33,7 +33,7 @@ import { stepIsRandom, stepNeedsPick } from '../../../../lib/costSteps';
 import { attemptAbilitiesOfTitle } from '../../../../lib/attemptAbilities';
 import { cardDisplayName } from '../../../../lib/cardCount';
 import { downloadCopyOf } from '../personnelChoice';
-import type { CostTurnPlay, PendingDiscount } from '../../../../lib/costModels/model';
+import type { CostSource, CostTurnPlay, PendingDiscount } from '../../../../lib/costModels/model';
 import { costFactsOf, slotQuadrantOf, turnPlayOf } from '../costFacts';
 import { type RecordEntry, sameTarget } from './record/entries';
 import { completionOf, costDestination, tableZoneKey } from './record/entryFor';
@@ -152,6 +152,28 @@ function withCharge(table: TableState, action: TableAction, turnFacts: TurnFacts
     if (charge) return [{ ...action, cost: charge.cost, ...uses, ...reveal }, ...toBottom];
   }
   return [action];
+}
+
+// The charges of the plays a drop of `moves` would make (#1839), as `withShuffleOrders` stamps them on the drop's
+// batch: the same reduce-then-price path, since a cost model reads where the card lands, with the turn's facts read
+// fresh from `log`, so nothing the page keeps changes. A shuffle order changes no cost, so none is chosen. A later
+// move sees the discount an earlier one used. A move `withCharge` stamps a cost on is a play: `moveCharge` prices
+// no draw.
+export function dropCharges(
+  table: TableState,
+  moves: Extract<TableAction, { type: 'move' }>[],
+  log: RecordEntry[],
+): { id: string; cost: number; source?: CostSource }[] {
+  const turnFacts = turnFactsOf(log, table.turn);
+  let state = table;
+  return moves.flatMap((move) => {
+    const chosen = withCharge(state, move, turnFacts);
+    state = chosen.reduce(tableReducer, state);
+    const [stamped] = chosen;
+    return stamped.type === 'move' && typeof stamped.cost === 'number'
+      ? [{ id: stamped.id, cost: stamped.cost, source: stamped.costSource }]
+      : [];
+  });
 }
 
 // The play rules each action of `actions` breaks (#1821), stamped on it as `ruleWarnings`, while the setting
