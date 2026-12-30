@@ -50,6 +50,13 @@ const CROP_PAD = 16;
 const FIXTURE_PILES = '/decks/practice?fixture=piles&reset=1&menu=0';
 const FIXTURE_FRESH = '/decks/practice?fixture=1&reset=1&menu=0';
 
+// A crew and an away team open in the carousel by default (#2259, #2489). The gestures of `select`
+// and `drag-out-of-panel` need the grid, so they turn the setting off and load the page again.
+async function openInGrid(ctx) {
+  await ctx.evaluate(`localStorage.setItem('practice-pile-carousel', 'false'); location.reload(); 'ok'`);
+  await sleep(3500);
+}
+
 // The gesture of each clip, keyed by the row `id` of `controls.ts`.
 //
 // - `fixture`: the page the clip starts from.
@@ -119,20 +126,21 @@ const GESTURES = {
       if (zone !== 'ship-row-2') throw new Error(`the ship went to ${zone}, so the release did not cancel the drag`);
     },
   },
-  // #1089 calls this row `place-on-hold`. A personnel of the brig is dragged onto the last card of
-  // the core and rests there past PLACE_ON_HOLD_MS (800 ms), so the ring shows and the release
-  // places the personnel on that card. One `cdp_input.sh` run times the hold.
+  // #1089 calls this row `place-on-hold`. The first personnel of the brig is dragged onto the last
+  // one and rests there past PLACE_ON_HOLD_MS (800 ms), so the ring shows and the release places it
+  // on that card. One `cdp_input.sh` run times the hold. Both cards are in the brig, so the clip
+  // shows the brig alone, large enough to read, not a strip of the whole bottom row.
   'place-on-card': {
     fixture: FIXTURE_PILES,
     modes: ['touch', 'mouse'],
-    crop: ['[data-zone="hand"]', '[data-zone="core"]', '[data-zone="brig"]'],
+    crop: ['[data-zone="brig"]'],
     async run(ctx, mode) {
       const points = JSON.parse(
         await ctx.evaluate(`(() => {
-          const from = document.querySelector('[data-zone="brig"] [data-card-id]');
-          const cards = document.querySelectorAll('[data-zone="core"] [data-card-id]');
+          const cards = document.querySelectorAll('[data-zone="brig"] [data-card-id]');
+          const from = cards[0];
           const onto = cards[cards.length - 1];
-          if (!from || !onto) return 'null';
+          if (cards.length < 2) return 'null';
           const a = from.getBoundingClientRect();
           const b = onto.getBoundingClientRect();
           return JSON.stringify({
@@ -142,11 +150,11 @@ const GESTURES = {
           });
         })()`),
       );
-      if (!points) throw new Error('the fixture has no card in the brig or the core');
+      if (!points) throw new Error('the fixture has fewer than 2 cards in the brig');
       const { ontoId, x, y, tx, ty } = points;
       await ctx.input(mode === 'touch' ? 'touch-path' : 'mouse-path', x, y, `${tx},${ty},1200`);
-      // The counter of the cards on a card sits in the core, out of the card's own button.
-      const placed = await ctx.evaluate(`!!document.querySelector('[data-zone="core"] [aria-label$=", 1 card on it"]')`);
+      // The counter of the cards on a card sits in the brig, out of the card's own button.
+      const placed = await ctx.evaluate(`!!document.querySelector('[data-zone="brig"] [aria-label$=", 1 card on it"]')`);
       if (!placed) throw new Error(`the personnel was not placed on ${ontoId}`);
     },
   },
@@ -159,6 +167,7 @@ const GESTURES = {
     modes: ['mouse'],
     crop: ['[data-testid="card-list-panel-awayTeam"]'],
     async setup(ctx) {
+      await openInGrid(ctx);
       await ctx.evaluate(`document.querySelector('[data-testid="mission-pile-awayTeam-0"]')?.click()`);
       await sleep(1000);
     },
@@ -196,6 +205,7 @@ const GESTURES = {
     modes: ['touch'],
     crop: ['[data-testid="card-list-panel-awayTeam"]', '[data-zone="core"]'],
     async setup(ctx) {
+      await openInGrid(ctx);
       await ctx.input('tap', '[data-testid="mission-pile-awayTeam-0"]');
       await sleep(1000);
     },
@@ -378,7 +388,10 @@ async function record(rowId, gesture, mode, outDir) {
   };
   if (gesture.setup) await gesture.setup(ctx, mode);
 
-  const { crop, missing } = await evaluate(`(() => {
+  // The box is read again after the gesture and the clip shows both: on the 3D table a pile can
+  // grow out of its zone, such as the dilemmas under a mission, which stack up above the card.
+  const readCrop = () =>
+    evaluate(`(() => {
     const selectors = ${JSON.stringify(gesture.crop)};
     const missing = selectors.filter((s) => !document.querySelector(s));
     const rects = selectors.map((s) => document.querySelector(s)).filter(Boolean).map((e) => e.getBoundingClientRect());
@@ -390,8 +403,9 @@ async function record(rowId, gesture, mode, outDir) {
     const bottom = Math.min(innerHeight, Math.max(...rects.map((r) => r.bottom)) + pad);
     return { crop: { x, y, w: right - x, h: bottom - y, vw: innerWidth, vh: innerHeight }, missing };
   })()`);
+  const { crop: before, missing } = await readCrop();
   for (const selector of missing) console.warn(`warning: ${rowId} (${mode}): crop selector ${selector} matches nothing`);
-  if (!crop) throw new Error(`none of ${gesture.crop.join(', ')} is on the page`);
+  if (!before) throw new Error(`none of ${gesture.crop.join(', ')} is on the page`);
 
   await evaluate(MARKER);
   const frames = [];
@@ -409,10 +423,12 @@ async function record(rowId, gesture, mode, outDir) {
   await page('Page.startScreencast', { format: 'png', everyNthFrame: 1 });
   await sleep(300);
 
+  let after = null;
   try {
     await gesture.run(ctx, mode);
     // The landed cue plays for about 450 ms after the drop.
     await sleep(800);
+    ({ crop: after } = await readCrop());
   } finally {
     await page('Page.stopScreencast').catch(() => {});
     await evaluate('window.__recordMarker && window.__recordMarker()').catch(() => {});
@@ -431,6 +447,13 @@ async function record(rowId, gesture, mode, outDir) {
   const listFile = path.join(framesDir, 'list.txt');
   await writeFile(listFile, `${list}\nfile '${frames[frames.length - 1].file}'\n`);
 
+  const crop = { ...before };
+  if (after) {
+    crop.x = Math.min(before.x, after.x);
+    crop.y = Math.min(before.y, after.y);
+    crop.w = Math.max(before.x + before.w, after.x + after.w) - crop.x;
+    crop.h = Math.max(before.y + before.h, after.y + after.h) - crop.y;
+  }
   const fx = crop.x / crop.vw;
   const fy = crop.y / crop.vh;
   const fw = crop.w / crop.vw;
