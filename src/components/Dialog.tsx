@@ -5,11 +5,12 @@ import { createPortal } from 'react-dom';
 import { LAYER_MODAL, LAYER_MODAL_BACKDROP, LAYER_NESTED_MODAL, LAYER_NESTED_MODAL_BACKDROP } from '../lib/layers';
 import { useEscapeLayer } from '../hooks/useEscapeLayer';
 import { safeModalMaxHeight, safeModalWidth } from '../hooks/useSafeAreaInsets';
-import PanelCloseButton from './PanelCloseButton';
+import { FRAME_BOX_CLASS, FrameBackdrop, FrameColumn } from './FrameParts';
 
 // The one frame of a dialog (#3129): the practice table's dialogs and the deck builder's (#3130) render through it,
 // so each closes, sizes and scrolls the same way.
 //
+// - The parts: the backdrop, the box's look and its column come from `FrameParts.tsx`, which `Popover` shares (#3155).
 // - The layers: a full-screen backdrop button on `LAYER_MODAL_BACKDROP`, `bg-black/40`, and the centred box on
 //   `LAYER_MODAL`. No other file names `LAYER_MODAL_BACKDROP` (`dialogFrame.test.ts`). A dialog opened over another
 //   dialog passes `nested`, which puts both on the two layers above `LAYER_MODAL` (#3130).
@@ -81,50 +82,32 @@ export default function Dialog({
   const dataAttributes = Object.fromEntries(Object.entries(data ?? {}).map(([key, value]) => [`data-${key}`, value]));
   const frame = (
     <>
-      <button
-        type="button"
-        className={`fixed inset-0 ${nested ? LAYER_NESTED_MODAL_BACKDROP : LAYER_MODAL_BACKDROP} bg-black/40`}
-        onClick={onClose}
-        aria-label={backdropLabel}
-      />
+      <FrameBackdrop layer={nested ? LAYER_NESTED_MODAL_BACKDROP : LAYER_MODAL_BACKDROP} dim label={backdropLabel} onClose={onClose} />
       <div
         role={role}
         aria-label={label}
         data-testid={testId}
         {...dataAttributes}
-        className={`fixed left-1/2 top-1/2 ${nested ? LAYER_NESTED_MODAL : LAYER_MODAL} flex -translate-x-1/2 -translate-y-1/2 flex-col rounded-sm border border-white/10 bg-bg-secondary shadow-lg ${
+        className={`fixed left-1/2 top-1/2 ${nested ? LAYER_NESTED_MODAL : LAYER_MODAL} ${FRAME_BOX_CLASS} -translate-x-1/2 -translate-y-1/2 ${
           compact ? 'gap-1 p-2' : 'gap-2 p-3'
         }`}
         style={{ maxHeight: safeModalMaxHeight(maxHeightVh), width: safeModalWidth(maxWidth) }}
       >
-        <div
-          data-testid="dialog-header"
-          className={`flex shrink-0 items-center gap-2 ${title === undefined ? 'justify-end' : 'justify-between'}`}
-        >
-          {title !== undefined && (
-            <h2 className={compact ? 'px-1 text-3xs font-semibold text-text-primary' : 'text-2xs font-semibold text-text-primary'}>
-              {title}
-            </h2>
-          )}
-          <div className="flex shrink-0 items-center gap-2">
-            {headerExtra}
-            <PanelCloseButton onClose={onClose} />
-          </div>
-        </div>
-        {top !== undefined && <div className="shrink-0">{top}</div>}
-        <div
-          ref={bodyRef}
-          onScroll={onBodyScroll}
-          data-testid={bodyTestId ?? 'dialog-body'}
-          className={`min-h-0 ${scroll ? 'overflow-y-auto overscroll-contain' : 'flex flex-col'} ${bodyClassName}`}
+        <FrameColumn
+          onClose={onClose}
+          title={title}
+          titleClassName={compact ? 'px-1 text-3xs font-semibold text-text-primary' : undefined}
+          headerExtra={headerExtra}
+          top={top}
+          footer={footer}
+          scroll={scroll}
+          bodyRef={bodyRef}
+          bodyTestId={bodyTestId}
+          onBodyScroll={onBodyScroll}
+          bodyClassName={bodyClassName}
         >
           {children}
-        </div>
-        {footer !== undefined && (
-          <div data-testid="dialog-footer" className="shrink-0">
-            {footer}
-          </div>
-        )}
+        </FrameColumn>
       </div>
     </>
   );

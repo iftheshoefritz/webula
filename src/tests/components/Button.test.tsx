@@ -33,6 +33,19 @@ describe('Button (#3128)', () => {
     expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('btn-icon', 'btn-icon-sm');
   });
 
+  it('makes a primary small with size="sm", and leaves the default primary as it was (#3155)', () => {
+    render(
+      <>
+        <Button variant="primary" size="sm">
+          Small
+        </Button>
+        <Button variant="primary">Default</Button>
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Small' })).toHaveClass('btn-primary', 'px-2', 'py-1', 'text-3xs');
+    expect(screen.getByRole('button', { name: 'Default' }).className).toBe('btn-primary disabled:opacity-50');
+  });
+
   it('passes onClick and disabled through', () => {
     const onClick = jest.fn();
     render(

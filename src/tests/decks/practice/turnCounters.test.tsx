@@ -159,7 +159,7 @@ describe("the counter of the turn's counters (#1607)", () => {
       fireEvent.click(within(chip).getByTestId('charge-chip-line'));
     });
     await act(async () => {
-      fireEvent.click(within(screen.getByTestId('charge-chip')).getByTestId('charge-free'));
+      fireEvent.click(within(screen.getByTestId('charge-chip-open')).getByTestId('charge-free'));
     });
     expect(counter).toHaveTextContent('0/7');
     expect(screen.getByTestId('undo-button')).toHaveAttribute('aria-label', 'Undo: Charged a draw 0 counters (was 1)');

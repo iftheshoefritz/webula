@@ -6,8 +6,9 @@
 //
 // A tap opens the offers: each card at a readable size, side by side, with its trigger text, Use and Skip; the player
 // takes them in any order, and the table never forces one. A tap outside, the close button and Escape close it; that
-// skips nothing. A set of offers with a mandatory response opens by itself, marked as mandatory, since the game
-// waits for an answer. The offers are derived from the log (`pendingTriggersOf`), so an undo and a reload agree.
+// skips nothing. A set of offers with a mandatory response opens by itself, marked as mandatory, since the game waits
+// for an answer. The open view is the shared `Popover` (#3155), which dims the table only for that mandatory response.
+// The offers are derived from the log (`pendingTriggersOf`), so an undo and a reload agree.
 //
 // Since #2006 the offers are those of the response window (`responseWindow.ts`): the mandatory responses first, then
 // the optional ones, with Pass, which skips them all at once. A line counts the offers that wait for a later stage.
@@ -22,11 +23,11 @@ import { LAYER_TRIGGER_OFFERS } from '../../../lib/layers';
 // The registry first: `./triggers` entered first meets a cycle of its imports.
 import { responseOfRow } from '../../../lib/triggers';
 import { offerCardOf, offerSkippable, type TriggerOffer } from './triggers';
-import { useEscapeLayer } from '../../../hooks/useEscapeLayer';
 import { STACK_WIDTH, useAnchorAbovePile } from './useAnchorAbovePile';
 import { SAFE_INSET_CSS } from '../../../hooks/useSafeAreaInsets';
 import IconText from '../../../components/IconText';
 import Button from '../../../components/Button';
+import Popover from '../../../components/Popover';
 import CardImage from '../../../components/CardImage';
 import CountBadge from './CountBadge';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
@@ -113,12 +114,6 @@ export function TriggerOffers({
     setPrevKey(key);
     setOpen(mandatory);
   }
-  useEscapeLayer(
-    () => {
-      if (!hidden) setOpen(false);
-    },
-    escapeActive && offers.length > 0 && open,
-  );
   const anchor = useAnchorAbovePile(offers.length > 0);
   if (!offers.length) return null;
   const right = anchor ? `${anchor.right}px` : `calc(0.5rem + ${SAFE_INSET_CSS.right})`;
@@ -173,85 +168,32 @@ export function TriggerOffers({
         </button>
       </div>
       {open && (
-        <>
-          {/* A tap outside closes the view; it skips nothing. */}
-          <div
-            data-testid="trigger-offers-backdrop"
-            className={`fixed inset-0 ${LAYER_TRIGGER_OFFERS} bg-black/30`}
-            style={hiddenStyle}
-            onClick={() => setOpen(false)}
-          />
-          <div
-            role="dialog"
-            aria-label={mandatory ? 'Mandatory response' : 'Abilities'}
-            data-testid="trigger-offers"
-            data-mandatory={mandatory || undefined}
-            className={`fixed ${LAYER_TRIGGER_OFFERS} flex flex-col gap-1 rounded-sm border border-amber-400/40 bg-bg-secondary/95 p-2 shadow-lg animate-fade-in`}
-            style={{
-              right,
-              bottom: `calc(0.5rem + ${SAFE_INSET_CSS.bottom})`,
-              maxWidth: `calc(100vw - 1rem - ${SAFE_INSET_CSS.left} - ${SAFE_INSET_CSS.right})`,
-              maxHeight: `calc(100dvh - 1rem - ${SAFE_INSET_CSS.top} - ${SAFE_INSET_CSS.bottom})`,
-              ...hiddenStyle,
-            }}
-          >
-            <div className="flex items-center gap-2">
-              <p className="flex-1 truncate text-3xs leading-[inherit] font-semibold uppercase tracking-[0.08em] text-amber-300">
-                {mandatory ? <span data-testid="trigger-offers-mandatory">Mandatory response</span> : 'Available'}
-              </p>
-              <Button variant="icon" size="sm" data-testid="trigger-offers-close" aria-label="Close" onClick={() => setOpen(false)}>
-                ×
-              </Button>
-            </div>
-            {playing.length > 0 && (
+        // A tap outside closes the view; it skips nothing. Only a mandatory response dims the table (#3155).
+        <Popover
+          onClose={() => setOpen(false)}
+          label={mandatory ? 'Mandatory response' : 'Abilities'}
+          backdropLabel="Close the abilities"
+          title={mandatory ? <span data-testid="trigger-offers-mandatory">Mandatory response</span> : 'Available'}
+          titleClassName="min-w-0 flex-1 truncate text-3xs font-semibold uppercase tracking-[0.08em] text-amber-300"
+          layer={LAYER_TRIGGER_OFFERS}
+          right={right}
+          bottom={`calc(0.5rem + ${SAFE_INSET_CSS.bottom})`}
+          dim={mandatory}
+          hidden={hidden}
+          escapeActive={escapeActive}
+          testId="trigger-offers"
+          backdropTestId="trigger-offers-backdrop"
+          data={{ mandatory: mandatory ? 'true' : undefined }}
+          scroll={false}
+          top={
+            playing.length > 0 ? (
               <p data-testid="trigger-offers-playing" className="truncate px-1 text-3xs leading-[inherit] font-semibold text-amber-300">
                 Playing {playing.join(', ')}
               </p>
-            )}
-            <div className="flex min-h-0 gap-2 overflow-auto">
-              {offers.map((offer) => (
-                <div
-                  key={offerKey(offer)}
-                  data-testid="trigger-offer"
-                  data-trigger-title={offer.row.title}
-                  className="flex shrink-0 flex-col gap-1"
-                  style={{ width: OFFER_WIDTH }}
-                >
-                  <div className="self-center">
-                    <OfferImage offer={offer} width={OPEN_WIDTH} height={OPEN_HEIGHT} />
-                  </div>
-                  <p data-testid="trigger-offer-name" className="truncate text-3xs font-semibold text-text-primary">
-                    {offer.name}
-                  </p>
-                  <p data-testid="trigger-offer-text" className="text-3xs leading-3 text-text-secondary">
-                    <IconText text={offer.row.text} />
-                  </p>
-                  <div className="mt-auto flex gap-1">
-                    <Button
-                      variant="primary"
-                      data-testid="trigger-offer-use"
-                      className="h-7 flex-1 px-2 text-3xs"
-                      onClick={() => onUse(offer)}
-                    >
-                      Use
-                    </Button>
-                    {/* A mandatory clause of the end of the turn has no Skip (#2189, `offerSkippable`). */}
-                    {offerSkippable(offer) && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        data-testid="trigger-offer-skip"
-                        className="h-7 flex-1"
-                        onClick={() => onSkip(offer)}
-                      >
-                        Skip
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-            {(waiting > 0 || (passable && onPass)) && (
+            ) : undefined
+          }
+          footer={
+            waiting > 0 || (passable && onPass) ? (
               <div className="flex items-center justify-end gap-2 px-1">
                 {waiting > 0 && (
                   <p data-testid="trigger-offers-waiting" className="flex-1 text-3xs leading-[inherit] text-text-secondary">
@@ -264,9 +206,48 @@ export function TriggerOffers({
                   </Button>
                 )}
               </div>
-            )}
+            ) : undefined
+          }
+        >
+          <div className="flex min-h-0 gap-2 overflow-auto">
+            {offers.map((offer) => (
+              <div
+                key={offerKey(offer)}
+                data-testid="trigger-offer"
+                data-trigger-title={offer.row.title}
+                className="flex shrink-0 flex-col gap-1"
+                style={{ width: OFFER_WIDTH }}
+              >
+                <div className="self-center">
+                  <OfferImage offer={offer} width={OPEN_WIDTH} height={OPEN_HEIGHT} />
+                </div>
+                <p data-testid="trigger-offer-name" className="truncate text-3xs font-semibold text-text-primary">
+                  {offer.name}
+                </p>
+                <p data-testid="trigger-offer-text" className="text-3xs leading-3 text-text-secondary">
+                  <IconText text={offer.row.text} />
+                </p>
+                <div className="mt-auto flex gap-1">
+                  <Button variant="primary" size="sm" data-testid="trigger-offer-use" className="h-7 flex-1" onClick={() => onUse(offer)}>
+                    Use
+                  </Button>
+                  {/* A mandatory clause of the end of the turn has no Skip (#2189, `offerSkippable`). */}
+                  {offerSkippable(offer) && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      data-testid="trigger-offer-skip"
+                      className="h-7 flex-1"
+                      onClick={() => onSkip(offer)}
+                    >
+                      Skip
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
-        </>
+        </Popover>
       )}
     </>
   );
