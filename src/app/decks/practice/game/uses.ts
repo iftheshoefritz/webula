@@ -196,7 +196,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
   // A moved kind (#3217) answers from its game half (`game/instructions/`).
   if (isMovedInstruction(step)) return runnerOf(step).leadsWithoutInput(step);
   switch (step.kind) {
-    case 'score':
     case 'flipMission':
     // The engagement in progress prevented (#3069).
     case 'preventEngagement':
@@ -248,24 +247,12 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
           !step.byPickedCost &&
           Object.keys(step.changes).length > 0)
       );
-    case 'return':
-      // The personnel the use named back to the hand (#2880, Phlox Damaged Doctor).
-      return step.of.kind === 'eventSubject';
     case 'forbid':
       // The personnel the use named marked (#2685, Leap of Faith).
       return !(step.verb === 'stop' && step.of.kind === 'pickedPersonnel');
     case 'lose':
       // The named personnel marked (#2483, Deal With the Count Man).
       return step.of !== 'requirementSkill';
-    case 'removeFromGame':
-      return (
-        // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).
-        step.of.kind === 'dilemmaPileTop' ||
-        // The dilemma of the trigger's `aboutToReturn` event removed from the game (#2637, Ambitious Intellect).
-        step.of.kind === 'eventDilemma' ||
-        // The trigger's own card removed from the game (#2457, Annexation Drone).
-        step.of.kind === 'sourceCard'
-      );
     case 'changeDraw':
       return !step.upTo;
     case 'changeSpend':

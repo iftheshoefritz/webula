@@ -844,10 +844,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [s.cards.length ? `revealed the top of the draw deck: ${cardsText(s.cards)}` : 'revealed no card: the draw deck is empty'];
       case 'shuffle':
         return isIndex(s.hand) ? [`shuffled ${cardsCountText(s.hand)} of the hand into the draw deck`] : [];
-      case 'score': {
-        const n = Math.abs(s.points);
-        return [`${s.points < 0 ? 'lost' : 'scored'} ${n} ${n === 1 ? 'point' : 'points'}`];
-      }
       // Combat (#2649): "began combat at Moab IV, involving Lupaza", "won the combat, 12 to 9", "stopped Lupaza". A win
       // with a part done by hand (#2676): "won the combat, 12 to 9: by hand, randomly kill an opponent's personnel involved".
       // An engagement (#2650): "began an engagement at Moab IV with I.K.S. Lukara (Weapons +1), involving Worf", "won the
@@ -1081,42 +1077,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'modify':
         // Preeminent Precision, Face Off (#2557): "made U.S.S. Defiant Range +2", "made Joret Dal attributes +1".
         return [modifiedText(s)];
-      case 'return':
-        // Rule of Acquisition #76 (#2553): "returned Rule of Acquisition #76 to hand".
-        return [s.cards.length ? `returned ${cardsText(s.cards)} to hand` : s.atRandom ? 'returned no personnel' : 'returned no event'];
-      case 'remove':
-        // The event's own removal (#2545): the entry's end says it, "and Common Purpose was removed from the game".
-        if ('thisEvent' in s) return [];
-        // Bajoran Gratitude Festival (#2543): "removed Tricorder and Phaser of the discard pile from the game".
-        // Frantic Probe (#2657): "removed Invented Wall of the dilemmas drawn from the game".
-        if ('fromDiscard' in s && s.drawn)
-          return [
-            s.fromDiscard.length
-              ? `removed ${cardsText(s.fromDiscard)} of the dilemmas drawn from the game`
-              : 'removed no dilemma drawn from the game',
-          ];
-        // Warrior's Resolve (#2689): "removed Kurn at random of the discard pile from the game".
-        if ('fromDiscard' in s && s.atRandom)
-          return [
-            s.fromDiscard.length
-              ? `removed ${cardsText(s.fromDiscard)} at random of the discard pile from the game`
-              : 'removed no card of the discard pile from the game',
-          ];
-        if ('fromDiscard' in s)
-          return [
-            s.fromDiscard.length
-              ? `removed ${cardsText(s.fromDiscard)} of the discard pile from the game`
-              : 'removed no card of the discard pile from the game',
-          ];
-        // Annexation Drone (#2457): "removed Annexation Drone from the game".
-        if ('ownCard' in s) return [s.ownCard.length ? `removed ${cardsText(s.ownCard)} from the game` : 'removed no card from the game'];
-        if ('cards' in s)
-          return [
-            s.cards.length
-              ? `removed ${cardsText(s.cards)}, the top of the dilemma pile, from the game`
-              : 'removed no dilemma from the game',
-          ];
-        return [`removed ${s.removed} from the game`];
       case 'place':
         return s.ship
           ? [
