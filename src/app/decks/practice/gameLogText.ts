@@ -779,45 +779,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           ...each,
         ];
       }
-      // Combat (#2649): "began combat at Moab IV, involving Lupaza", "won the combat, 12 to 9", "stopped Lupaza". A win
-      // with a part done by hand (#2676): "won the combat, 12 to 9: by hand, randomly kill an opponent's personnel involved".
-      // An engagement (#2650): "began an engagement at Moab IV with I.K.S. Lukara (Weapons +1), involving Worf", "won the
-      // engagement, 9 to 7", "engagement ended: stopped I.K.S. Lukara and Worf".
-      case 'combat':
-        return [
-          s.ships
-            ? `began an engagement at ${s.mission} with ${s.ship ?? 'a ship'}${s.weapons ? ` (Weapons +${s.weapons})` : ''}${
-                s.cards.length ? `, involving ${cardsText(s.cards)}` : ''
-              }`
-            : `began combat at ${s.mission}${s.ship ? ` with the crew of ${s.ship}` : ''}, involving ${cardsText(s.cards)}`,
-        ];
-      case 'combatResult': {
-        const what = s.engagement ? 'engagement' : 'combat';
-        const byHandText = s.byHand ? `: by hand, ${s.byHand}` : '';
-        // The additions to the total (#2655): "won the combat, 11 to 9 (6 added to the total)".
-        const addedText = s.added ? ` (${s.added} added to the total)` : '';
-        return [
-          s.result === 'prevented' && s.by
-            ? `${s.by} prevented the ${what}`
-            : s.result === 'prevented'
-              ? `the opponent prevented the ${what}, ${s.total} to ${s.opponent}${addedText}: no winner${
-                  s.returned?.length ? `; returned ${cardsText(s.returned)} to hand` : ''
-                }`
-              : s.result === 'tied'
-                ? `tied the ${what}, ${s.total} to ${s.opponent}${addedText}: no winner${byHandText}`
-                : `${s.result === 'won' ? 'won' : 'lost'} the ${what}, ${s.total} to ${s.opponent}${addedText}${byHandText}`,
-        ];
-      }
-      case 'combatEnd': {
-        const what = s.engagement ? 'engagement' : 'combat';
-        return [s.cards.length ? `${what} ended: stopped ${cardsText(s.cards)}` : `${what} ended: stopped no one`];
-      }
-      // The engagement in progress prevented by the player's own card (#3069).
-      case 'preventEngagement':
-        return [`prevented the engagement at ${s.mission}`];
-      // A join (#2726): "I.K.S. Hegh'ta joined the engagement at Moab IV, with Kurn and Worf aboard".
-      case 'join':
-        return [`${s.ship} joined the engagement at ${s.mission}${s.cards.length ? `, with ${cardsText(s.cards)} aboard` : ''}`];
       case 'fromBotBrig':
         return [
           s.cards.length && s.ship

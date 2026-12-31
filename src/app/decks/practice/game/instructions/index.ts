@@ -25,6 +25,9 @@ import { revealRunner, type RevealRecord } from './reveal';
 import { examineRunner, type ExamineRecord } from './examine';
 import { shuffleRunner, type ShuffleRecord } from './shuffle';
 import type { EffectStepAction, InstructionRunner, RecordSpec, RollStage } from './stage';
+import { combatRunner, type CombatRecord } from './combat';
+import { joinRunner, type JoinRecord } from './join';
+import { preventEngagementRunner, type PreventEngagementRecord } from './preventEngagement';
 
 /** The records of the stages each moved kind leads, by kind: a moved kind with no entry is a type error here. */
 type MovedRecordOf = {
@@ -42,6 +45,9 @@ type MovedRecordOf = {
   reveal: RevealRecord;
   examine: ExamineRecord;
   shuffle: ShuffleRecord;
+  combat: CombatRecord;
+  join: JoinRecord;
+  preventEngagement: PreventEngagementRecord;
 };
 
 /** The record of a stage that a moved kind leads, one member for each name. */
@@ -71,6 +77,9 @@ const runners = (): InstructionRunners => ({
   reveal: revealRunner,
   examine: examineRunner,
   shuffle: shuffleRunner,
+  combat: combatRunner,
+  join: joinRunner,
+  preventEngagement: preventEngagementRunner,
 });
 
 // The record specs, each moved record name owned by exactly one runner: a missing name is a type error here.
@@ -89,6 +98,9 @@ const recordSpecs = (): RecordSpecs => ({
   ...revealRunner.records,
   ...examineRunner.records,
   ...shuffleRunner.records,
+  ...combatRunner.records,
+  ...joinRunner.records,
+  ...preventEngagementRunner.records,
 });
 
 /** The game half of a moved instruction's kind. */

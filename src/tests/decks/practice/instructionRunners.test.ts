@@ -6,6 +6,8 @@ import { playEffectText } from '../../../app/decks/practice/gameLogText';
 import { recordStepName, runStage } from '../../../app/decks/practice/game/runStage';
 import { isMovedRecordName, movedRollOf, movedRolls } from '../../../app/decks/practice/game/instructions';
 import {
+  beginCombat,
+  beginEngagement,
   cannotAttemptEventMissionThisTurn,
   cannotBeginCombatThisTurn,
   destroyThis,
@@ -13,10 +15,12 @@ import {
   draw,
   examineCards,
   examineReplace,
+  joinEngagement,
   killRandom,
   killThis,
   losePoints,
   namedCannotUseUntilTurnEnd,
+  preventEngagement,
   removeDilemmaFromGame,
   removeFromDiscardUpTo,
   returnEvent,
@@ -32,11 +36,12 @@ import {
   stopThis,
   subtractRequirementSkill,
   unstop,
+  type CombatInstruction,
   type Instruction,
   type RemoveFromGameInstruction,
 } from '../../../lib/effectSteps';
 import { initialGameState } from '../../../app/decks/practice/game/state';
-import { initialTableState, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
+import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 
 const text = (s: EffectStepRecord) => playEffectText({ steps: [s] });
 
@@ -383,6 +388,151 @@ describe('the roll of a moved shuffle (#3225)', () => {
   it('keeps the order an action holds', () => {
     expect(movedRollOf([shuffle()], table, { ...action, order: ['d3', 'd1', 'd2'] })).toBeUndefined();
     expect(movedRollOf([shuffleDilemmaPile()], table, { ...action, order: ['p2', 'p1'] })).toBeUndefined();
+  });
+});
+
+describe('the records of a moved combat, join and preventEngagement (#3226)', () => {
+  const begin: EffectStepRecord = {
+    step: 'combat',
+    missionIndex: 0,
+    mission: 'Invented Nebula',
+    involved: ['ac'],
+    cards: ['Invented Officer'],
+  };
+  const engagement: EffectStepRecord = {
+    step: 'combat',
+    missionIndex: 0,
+    mission: 'Invented Nebula',
+    ship: 'Invented Ship',
+    involved: ['ac', 'as'],
+    cards: ['Invented Officer', 'Invented Medic'],
+    ships: ['k1'],
+    weapons: 1,
+  };
+
+  it.each<[EffectStepRecord, string]>([
+    [begin, 'Began combat at Invented Nebula, involving Invented Officer'],
+    [
+      { ...begin, ship: 'Invented Ship', compare: 'cost' },
+      'Began combat at Invented Nebula with the crew of Invented Ship, involving Invented Officer',
+    ],
+    [engagement, 'Began an engagement at Invented Nebula with Invented Ship (Weapons +1), involving Invented Officer and Invented Medic'],
+    [{ step: 'combatResult', missionIndex: 0, total: 12, opponent: 9, result: 'won' }, 'Won the combat, 12 to 9'],
+    [
+      { step: 'combatResult', missionIndex: 0, total: 11, opponent: 9, result: 'won', added: 6, byHand: 'kill one' },
+      'Won the combat, 11 to 9 (6 added to the total): by hand, kill one',
+    ],
+    [
+      { step: 'combatResult', engagement: true, missionIndex: 0, total: 7, opponent: 7, result: 'tied' },
+      'Tied the engagement, 7 to 7: no winner',
+    ],
+    [
+      { step: 'combatResult', engagement: true, missionIndex: 0, total: 9, opponent: 0, result: 'prevented', by: 'Invented Guard' },
+      'Invented Guard prevented the engagement',
+    ],
+    [
+      { step: 'combatResult', missionIndex: 0, total: 9, opponent: 3, result: 'prevented', returned: ['Invented Officer'] },
+      'The opponent prevented the combat, 9 to 3: no winner; returned Invented Officer to hand',
+    ],
+    [{ step: 'combatEnd', missionIndex: 0, cards: ['Invented Officer'] }, 'Combat ended: stopped Invented Officer'],
+    [{ step: 'combatEnd', engagement: true, missionIndex: 0, cards: [] }, 'Engagement ended: stopped no one'],
+    [
+      { step: 'join', missionIndex: 0, mission: 'Invented Nebula', ship: 'Invented Ship', cards: ['Invented Officer'] },
+      'Invented Ship joined the engagement at Invented Nebula, with Invented Officer aboard',
+    ],
+    [
+      { step: 'join', missionIndex: 0, mission: 'Invented Nebula', ship: 'Invented Ship', cards: [] },
+      'Invented Ship joined the engagement at Invented Nebula',
+    ],
+    [{ step: 'preventEngagement', missionIndex: 0, mission: 'Invented Nebula' }, 'Prevented the engagement at Invented Nebula'],
+  ])('loads %j and reads it as before', (record, words) => {
+    expect(isEffectStepRecord(JSON.parse(JSON.stringify(record)))).toBe(true);
+    expect(text(record).toLowerCase()).toContain(words.toLowerCase());
+  });
+
+  it.each([
+    { ...begin, missionIndex: -1 },
+    { ...begin, involved: [1] },
+    { ...begin, compare: 'strength' },
+    { ...engagement, weapons: 'one' },
+    { step: 'combatResult', missionIndex: 0, total: 1, opponent: 0, result: 'draw' },
+    { step: 'combatResult', missionIndex: 0, total: -1, opponent: 0, result: 'won' },
+    { step: 'combatResult', engagement: false, missionIndex: 0, total: 1, opponent: 0, result: 'won' },
+    { step: 'combatEnd', missionIndex: 0, cards: [1] },
+    { step: 'join', missionIndex: 0, mission: 'Invented Nebula', ship: 'Invented Ship', cards: [1] },
+    { step: 'join', missionIndex: 0, mission: 'Invented Nebula', cards: [] },
+    { step: 'preventEngagement', missionIndex: -1, mission: 'Invented Nebula' },
+    { step: 'preventEngagement', missionIndex: 0 },
+  ])('refuses %j', (record) => {
+    expect(isEffectStepRecord(record)).toBe(false);
+  });
+
+  it('names the stage of each kind as before', () => {
+    const combat = beginCombat('personnel', [], []);
+    expect(recordStepName(combat)).toBe('combat');
+    expect(recordStepName({ ...combat, stage: 'result' } as CombatInstruction)).toBe('combatResult');
+    expect(recordStepName({ ...combat, stage: 'end' } as CombatInstruction)).toBe('combatEnd');
+    expect(recordStepName(beginEngagement('ship', [], []))).toBe('combat');
+    expect(recordStepName(joinEngagement('another'))).toBe('join');
+    expect(recordStepName(preventEngagement())).toBe('preventEngagement');
+  });
+
+  // Each of the three leads its stage, as it did below the guard of `runStage` before the move: a stage that holds one
+  // after another instruction is refused whole. The table has an engagement in progress in the order, with a second
+  // staffed ship at its mission, so each runs as the lead.
+  const person = (id: string, icons: string): CardInstance => ({
+    id,
+    card: {
+      type: 'personnel',
+      name: `invented ${id}`,
+      originalName: `Invented ${id}`,
+      affiliation: 'klingon',
+      icons,
+      strength: '5',
+    } as CardInstance['card'],
+    face: 'up',
+  });
+  const ship = (id: string): CardInstance => ({
+    id,
+    card: {
+      type: 'ship',
+      name: `invented ${id}`,
+      originalName: `Invented ${id}`,
+      staff: '[Cmd][Stf]',
+      affiliation: 'klingon',
+      weapons: '6',
+    } as CardInstance['card'],
+    face: 'up',
+    crew: [person(`${id}c`, '[Cmd]'), person(`${id}s`, '[Stf]')],
+  });
+  const inProgress = {
+    ...initialTableState,
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission:
+        i === 0
+          ? ({ id: 'm0', card: { type: 'mission', name: 'invented nebula', originalName: 'Invented Nebula' }, face: 'up' } as CardInstance)
+          : null,
+      ships: i === 0 ? [ship('k1'), ship('k2')] : [],
+      awayTeam: [],
+      underMission: [],
+    })),
+    effect: { order: { steps: [{ ...engagement, involved: ['k1c', 'k1s'] }] } },
+  } as unknown as TableState;
+
+  it.each<[string, Instruction, Record<string, unknown>]>([
+    ['combat', { ...beginCombat('personnel', [], []), stage: 'end' } as CombatInstruction, {}],
+    ['join', joinEngagement('another'), { shipId: 'k2' }],
+    ['preventEngagement', preventEngagement(), {}],
+  ])('refuses a %s that does not lead its stage', (_, step, input) => {
+    const run = (steps: Instruction[]) => {
+      const stage = { index: 0, lead: steps[0], steps, may: false };
+      const pending = { entry: 0, name: 'src', target: { source: 'src', index: 0 }, stage, steps: [begin] };
+      const subject = { kind: 'trigger', pending, stage };
+      return runStage(initialGameState(inProgress), subject as unknown as Parameters<typeof runStage>[1], input);
+    };
+    expect(run([step])).not.toBeNull();
+    expect(run([draw(1)])).not.toBeNull();
+    expect(run([draw(1), step])).toBeNull();
   });
 });
 
