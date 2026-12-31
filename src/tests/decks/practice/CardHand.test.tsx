@@ -21,6 +21,7 @@ import {
   handArcLayout,
 } from '../../../app/decks/practice/handArc';
 import { flatCardWidth } from '../../../app/decks/practice/flatRowWidths';
+import { PREVIEW_CARD_ID_ATTRIBUTE } from '../../../app/decks/practice/useCardHold';
 
 const makeInstances = (n: number): CardInstance[] =>
   Array.from({ length: n }, (_, i) => ({
@@ -692,5 +693,58 @@ describe('CardHand closed fan card size', () => {
     expect(shown).toBeGreaterThanOrEqual(Math.max(Math.round(CLOSED_FAN_VISIBLE * height), floor) - 1);
     expect(shown).toBeLessThanOrEqual(Math.max(Math.round(CLOSED_FAN_VISIBLE * height), floor) + 1);
     expect((button.querySelector('img') as HTMLImageElement).style.width).toBe(`${width}px`);
+  });
+
+  // #3233: during a drag out of the hand, the closed fan shows the hand as it will be after the drop: it
+  // leaves out the dragged cards and closes their gap. The hidden open fan keeps the dragged card mounted,
+  // the source node of the drag (the WebKit comment at the top of `CardHand.tsx`).
+  describe.each([
+    ['hand', 'hand'],
+    ['dilemmaHand', 'dilemma hand'],
+  ] as const)('the closed fan during a drag out of the %s (#3233)', (zone, label) => {
+    const renderHand = (instances: CardInstance[], draggedIds: string[], dragging = true) => (
+      <CardHand
+        instances={instances}
+        open={false}
+        dragging={dragging}
+        draggedIds={draggedIds}
+        zone={zone}
+        label={label}
+        onOpen={() => {}}
+        onClose={() => {}}
+      />
+    );
+    const closedIds = () =>
+      Array.from(screen.getByTestId(`${zone}-closed-fan`).querySelectorAll(`[${PREVIEW_CARD_ID_ATTRIBUTE}]`)).map((el) =>
+        el.getAttribute(PREVIEW_CARD_ID_ATTRIBUTE),
+      );
+
+    it('leaves out the dragged card, counts one less, and keeps it mounted in the open fan', () => {
+      render(renderHand(makeInstances(4), ['c2']));
+      expect(closedIds()).toEqual(['c0', 'c1', 'c3']);
+      const closed = screen.getByRole('button', { name: new RegExp(`^${label}, 3 cards, tap to open$`) });
+      expect(closed).toHaveTextContent('3');
+      expect(document.body.querySelector('[data-card-id="c2"]')).not.toBeNull();
+    });
+
+    it('leaves out every card of a multi-select drag, and ignores the ids of other zones', () => {
+      render(renderHand(makeInstances(4), ['c0', 'c3', 'elsewhere']));
+      expect(closedIds()).toEqual(['c1', 'c2']);
+      expect(screen.getByRole('button', { name: new RegExp(`^${label}, 2 cards, tap to open$`) })).toBeInTheDocument();
+    });
+
+    it('shows the empty marker when the drag carries the only card', () => {
+      render(renderHand(makeInstances(1), ['c0']));
+      expect(closedIds()).toEqual([]);
+      expect(screen.getByRole('button', { name: new RegExp(`^${label}, 0 cards, tap to open$`) })).toHaveTextContent('Empty');
+    });
+
+    it('shows every card again, in its order, once the drag ends', () => {
+      const instances = makeInstances(3);
+      const { rerender } = render(renderHand(instances, ['c1']));
+      expect(closedIds()).toEqual(['c0', 'c2']);
+      rerender(renderHand(instances, [], false));
+      expect(closedIds()).toEqual(['c0', 'c1', 'c2']);
+    });
   });
 });

@@ -1304,6 +1304,8 @@ function PracticeDrawContent() {
     orderPlayableIds,
     onPlayOrder: playInterruptOrder,
   });
+  // The ids of the cards the drag carries, which the closed fan of their hand leaves out (#3233).
+  const draggingIds = useMemo(() => draggingGroup.map((instance) => instance.id), [draggingGroup]);
 
   const isEmpty = deckEmpty !== false;
   // No deck on the table (#949): the splash holds the player, with Load deck alone, and shows
@@ -2235,6 +2237,7 @@ function PracticeDrawContent() {
                                       setSelectedCardIds([]);
                                     }}
                                     dragging={draggingInstance !== null}
+                                    draggedIds={draggingIds}
                                     portalContainer={gameLayer}
                                     passthroughZone={[
                                       DRAW_PILE_TOP_DROPPABLE_ID,
@@ -2284,6 +2287,7 @@ function PracticeDrawContent() {
                                         setSelectedCardIds([]);
                                       }}
                                       dragging={draggingInstance !== null}
+                                      draggedIds={draggingIds}
                                       portalContainer={gameLayer}
                                       zone="dilemmaHand"
                                       label="dilemma hand"
