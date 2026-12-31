@@ -219,3 +219,15 @@ describe("Inequitable Exchange's Resolve", () => {
     expect(r.done).toEqual([{ op: 'join', done: 1, of: 1 }]);
   });
 });
+
+describe('another dilemma with a captive in the brig', () => {
+  // Abrasive Allies counts the affiliations of the player's personnel: a captive is not one the player commands.
+  it('does not count the affiliation of a captive for Abrasive Allies', () => {
+    const group = [person('A'), person('B')];
+    const captive = { ...person('Riker'), affiliation: 'klingon' };
+    const stopped = (brig?: PilePersonnel[]) =>
+      ksOf(played(attemptOf(group, brig, { botAffiliations: ['romulan'] }), ['Abrasive Allies']).effects, 'stop');
+    expect(stopped()).toHaveLength(1);
+    expect(stopped([captive])).toHaveLength(1);
+  });
+});

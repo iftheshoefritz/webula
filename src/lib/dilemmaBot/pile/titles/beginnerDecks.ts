@@ -36,7 +36,9 @@ dilemma(
   2,
   'bot-chooses',
   (s) => {
-    const own = new Set(s.group.map((p) => p.affiliation).filter(Boolean)).size;
+    // A captive of the bot's brig (#3189) is in the group of the play, but is not a personnel you command.
+    const captives = s.captives();
+    const own = new Set(s.group.flatMap((p, k) => (p.affiliation && !captives.includes(k) ? [p.affiliation] : []))).size;
     const bot = s.attempt.botAffiliations;
     if (bot && own > bot.length) {
       s.trace?.(`  ${own} affiliations against the bot's ${bot.length}: no effect`);
