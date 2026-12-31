@@ -4,7 +4,7 @@
 // drawn dilemmas an earlier stage of the effect removed from the game, from its records. The Temporal Thieves (#2911)
 // bound the cost by a fixed number, "costs 3 or more" or "3 or less".
 
-import type { SearchDilemmaPileStep } from '../../../../lib/effectSteps';
+import type { SearchDilemmaPileInstruction } from '../../../../lib/effectSteps';
 import { type CardInstance, tableReducer, type TableState } from '../tableReducer';
 import { moveCards } from './move';
 import type { EffectStepRecord } from './record/entries';
@@ -24,7 +24,7 @@ export function removedDrawnDilemmasOf(records: readonly (EffectStepRecord | nul
  */
 export function searchDilemmaCandidates(
   table: TableState,
-  step: SearchDilemmaPileStep,
+  step: SearchDilemmaPileInstruction,
   records: readonly (EffectStepRecord | null | undefined)[],
 ): CardInstance[] {
   if (step.costAtMost === undefined && step.costAtLeast === undefined) return table.dilemmaPile;
@@ -42,7 +42,7 @@ export function searchDilemmaCandidates(
  */
 export function runSearchDilemmaPile(
   table: TableState,
-  step: SearchDilemmaPileStep,
+  step: SearchDilemmaPileInstruction,
   ids: readonly string[],
   order: string[] | undefined,
   records: readonly (EffectStepRecord | null | undefined)[],

@@ -17,9 +17,9 @@ import {
   type BeneathPickedMissionTo,
   type ShipRowTo,
   type YourShipOf,
-  type RemoveDamageStep,
-  type ScoreStep,
-  type UnstopStep,
+  type RemoveDamageInstruction,
+  type ScoreInstruction,
+  type UnstopInstruction,
   type RemoveOf,
 } from '../../../lib/effectSteps';
 import { costFactsSource } from '../../../lib/costModels/factsSource';
@@ -613,7 +613,7 @@ export const chooseOnePayable = (table: TableState, option: ChooseOneOption, sou
  * crew, where the source stands now, or (#3052) for a source the cost took out of play, the cards `leftPresent` its cost
  * recorded. The source is never one: it is an order's card, which only an unstopped card uses.
  */
-export function unstopCandidates(table: TableState, step: UnstopStep, sourceId: string, leftPresent: string[] = []): CardInstance[] {
+export function unstopCandidates(table: TableState, step: UnstopInstruction, sourceId: string, leftPresent: string[] = []): CardInstance[] {
   const group = step.present ? orderCardsOf(table).find((o) => o.instance.id === sourceId)?.group : undefined;
   // Andro (#3052): a source the order's cost took out of play reads the cards present with him as it did (`leftPresent`).
   const present = step.present ? new Set(group ? group.map((c) => c.id) : leftPresent) : null;
@@ -643,7 +643,7 @@ function personnelAtMissions(table: TableState, at: NonNullable<ShipRowTo['at']>
  */
 export function scoreStepPoints(
   table: TableState,
-  step: Pick<ScoreStep, 'points' | 'ifCommandsMission' | 'perPersonnelOf' | 'perCompletedMission'>,
+  step: Pick<ScoreInstruction, 'points' | 'ifCommandsMission' | 'perPersonnelOf' | 'perCompletedMission'>,
   used?: RecordEntry,
 ): number {
   // Telari (#2869): for each completed mission of the player's.
@@ -673,7 +673,7 @@ export function scoreStepPoints(
  */
 export function triggerUnstopScopeOf(
   table: TableState,
-  step: UnstopStep,
+  step: UnstopInstruction,
   missionIndex: number | undefined,
   sourceId: string | undefined,
   subjects: string[] = [],
@@ -701,7 +701,7 @@ export function triggerUnstopScopeOf(
  * The stopped personnel of a trigger's `unstop` stage (#2197): those of `scope` that pass the step's tests; the stopped
  * ships too for `at: 'eventInvolved'` (#3070), "your personnel and ships involved".
  */
-export function scopedUnstopCandidates(table: TableState, step: UnstopStep, scope: string[] | undefined): CardInstance[] {
+export function scopedUnstopCandidates(table: TableState, step: UnstopInstruction, scope: string[] | undefined): CardInstance[] {
   const within = scope ? new Set(scope) : null;
   const ships = step.at === 'eventInvolved' ? table.missions.flatMap((slot) => slot.ships).filter((sh) => sh.stopped) : [];
   return [...ships, ...personnelCandidateGroups(table, true).flatMap((g) => g.cards.map((c) => c.card))].filter(
@@ -790,7 +790,7 @@ export function shipAboardOf(table: TableState, sourceId: string): CardInstance 
 export function removeDamageShipsOf(
   table: TableState,
   sourceId: string,
-  step: Pick<RemoveDamageStep, 'from' | 'ship'> = {},
+  step: Pick<RemoveDamageInstruction, 'from' | 'ship'> = {},
 ): CardInstance[] {
   if (step.from === 'yourShipsHere') return table.missions.find((slot) => slot.mission?.id === sourceId)?.ships ?? [];
   // Emergency Repairs (#2623): each ship of the selector, the player's pick.
@@ -806,7 +806,7 @@ export function removeDamageShipsOf(
 export function removeDamageCandidates(
   table: TableState,
   sourceId: string,
-  step: Pick<RemoveDamageStep, 'from' | 'ship'> = {},
+  step: Pick<RemoveDamageInstruction, 'from' | 'ship'> = {},
 ): CardInstance[] {
   return removeDamageShipsOf(table, sourceId, step).flatMap((ship) => (ship.placedOn ?? []).filter((c) => isDamageCard(c.card)));
 }

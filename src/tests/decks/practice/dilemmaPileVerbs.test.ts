@@ -13,13 +13,13 @@ import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import {
-  isAutomaticStep,
+  isAutomaticInstruction,
   removeDamage,
   removeDilemmaFromGame,
   removeRevealedDilemmasFromGame,
   removeTopDilemmasFromGame,
   type EffectStage,
-  type EffectStep,
+  type Instruction,
 } from '../../../lib/effectSteps';
 import { STEP_OF_EVENT } from '../../../lib/triggers/model';
 
@@ -81,9 +81,9 @@ const orderUsed = (record: EffectStepRecord): RecordEntry => ({
   effect: effect(record),
 });
 const kinds = (entry: RecordEntry, t: TableState) => gameEventsOf(entry, t).map((e) => e.kind);
-const stage = (step: EffectStep): EffectStage => ({ index: 0, lead: step, steps: [step], may: false });
-const spend = (step: EffectStep) => ({ kind: 'spend' as const, slot: 0, stage: stage(step) });
-const order = (step: EffectStep, id: string) => ({ kind: 'order' as const, pending: { id } as PendingOrder, stage: stage(step) });
+const stage = (step: Instruction): EffectStage => ({ index: 0, lead: step, steps: [step], may: false });
+const spend = (step: Instruction) => ({ kind: 'spend' as const, slot: 0, stage: stage(step) });
+const order = (step: Instruction, id: string) => ({ kind: 'order' as const, pending: { id } as PendingOrder, stage: stage(step) });
 
 describe('the verb remove from the game (#2297)', () => {
   it('is one verb with three selectors, and keeps the record name of the kind it replaced', () => {
@@ -93,9 +93,9 @@ describe('the verb remove from the game (#2297)', () => {
       kind: 'removeFromGame',
       of: { kind: 'revealedThisWay', withCopyBeneath: 'planet' },
     });
-    expect(isAutomaticStep(removeDilemmaFromGame())).toBe(false);
-    expect(isAutomaticStep(removeTopDilemmasFromGame(2))).toBe(true);
-    expect(isAutomaticStep(removeRevealedDilemmasFromGame('planet'))).toBe(true);
+    expect(isAutomaticInstruction(removeDilemmaFromGame())).toBe(false);
+    expect(isAutomaticInstruction(removeTopDilemmasFromGame(2))).toBe(true);
+    expect(isAutomaticInstruction(removeRevealedDilemmasFromGame('planet'))).toBe(true);
     expect(recordStepName(removeDilemmaFromGame())).toBe('remove');
     expect(recordStepName(removeTopDilemmasFromGame(2))).toBe('remove');
     expect(STEP_OF_EVENT.removedFromGame).toBe('cards.removedFromGame');

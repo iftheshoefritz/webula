@@ -21,7 +21,7 @@ import {
   exchangeKeywordTakes,
   type ExchangePlace,
   type ExchangeSide,
-  type ExchangeStep,
+  type ExchangeInstruction,
 } from '../../../../lib/effectSteps';
 import { underUnfacedOf } from '../gameEvents';
 import { exchangeCandidatesOf, exchangeMatches, presentPersonnelGroups, type PersonnelCandidateGroup } from '../personnelChoice';
@@ -36,7 +36,7 @@ import { headquartersDestinationsOf } from './place';
  * The dilemmas a `beneathMission` side may take: those beneath the attempted mission, of the step's filter: no attempt
  * faced it this turn (`underUnfacedOf`), and a dual one.
  */
-export function beneathMissionCandidatesOf(table: TableState, log: RecordEntry[], step: ExchangeStep): CardInstance[] {
+export function beneathMissionCandidatesOf(table: TableState, log: RecordEntry[], step: ExchangeInstruction): CardInstance[] {
   const attempt = table.attempt;
   if (!attempt) return [];
   const filter = step.filter ?? [];
@@ -53,7 +53,7 @@ export function beneathMissionCandidatesOf(table: TableState, log: RecordEntry[]
  * The cards a `beneathMission` side of a card title may take (#3042, Ishka Moogie's "a card beneath your {Ferenginar}"):
  * the player's own cards beneath their missions of that title (`beneathMissionCards`), of the side's test.
  */
-export function topBeneathExchangeCandidatesOf(table: TableState, step: ExchangeStep): CardInstance[] {
+export function topBeneathExchangeCandidatesOf(table: TableState, step: ExchangeInstruction): CardInstance[] {
   const place = step.replacement.place;
   if (place.kind !== 'beneathMission' || place.title === undefined) return [];
   const test = step.replacement.test;
@@ -61,7 +61,7 @@ export function topBeneathExchangeCandidatesOf(table: TableState, step: Exchange
 }
 
 /** The cards of the core a `core` side may take (#2568): those of the step's keyword filter. */
-export const coreExchangeCandidatesOf = (table: TableState, step: ExchangeStep): CardInstance[] =>
+export const coreExchangeCandidatesOf = (table: TableState, step: ExchangeInstruction): CardInstance[] =>
   table.core.filter((c) => exchangeKeywordTakes(step, c.card));
 
 // The attempting group (#2955): the crew of the attempting ship at a space mission, else the away team, with its place.
@@ -82,7 +82,12 @@ const isPersonnelCard = (c: CardInstance): boolean => String(c.card?.type ?? '')
  * (#2955): of one affiliation (`exchangeMatches`), and both playable at one headquarters mission the player commands,
  * by its play rule (`headquartersDestinationsOf`, "where they could be played").
  */
-export const discardExchangeTakes = (table: TableState, step: ExchangeStep, original: CardInstance, replacement: CardInstance): boolean =>
+export const discardExchangeTakes = (
+  table: TableState,
+  step: ExchangeInstruction,
+  original: CardInstance,
+  replacement: CardInstance,
+): boolean =>
   (step.filter ?? []).every((f) =>
     f.kind === 'sameAffiliation'
       ? exchangeMatches(replacement, original)
@@ -98,7 +103,10 @@ export const discardExchangeTakes = (table: TableState, step: ExchangeStep, orig
  * the attempting group, and the personnel of the discard pile (`discardPileCards`), each with a card of the other side
  * that passes the filters (`discardExchangeTakes`). Both empty with no attempt.
  */
-export function discardExchangeCandidatesOf(table: TableState, step: ExchangeStep): { present: CardInstance[]; discard: CardInstance[] } {
+export function discardExchangeCandidatesOf(
+  table: TableState,
+  step: ExchangeInstruction,
+): { present: CardInstance[]; discard: CardInstance[] } {
   const present = (attemptingGroupOf(table)?.cards ?? []).filter((c) => isPersonnelCard(c) && !c.stopped);
   const discard = discardPileCards(table).filter(isPersonnelCard);
   return {
@@ -114,7 +122,10 @@ const sideTakes = (side: ExchangeSide, card: CardInstance): boolean => !side.tes
  * The two sides of an exchange of a hand card with one of the discard pile (#3043, Ke Hovath The Sirah): the cards of the
  * hand and of the discard pile (`discardPileCards`) that pass their side's test, each side empty when the other is.
  */
-export function handDiscardExchangeCandidatesOf(table: TableState, step: ExchangeStep): { hand: CardInstance[]; discard: CardInstance[] } {
+export function handDiscardExchangeCandidatesOf(
+  table: TableState,
+  step: ExchangeInstruction,
+): { hand: CardInstance[]; discard: CardInstance[] } {
   const hand = table.hand.filter((c) => sideTakes(step.original, c));
   const discard = discardPileCards(table).filter((c) => sideTakes(step.replacement, c));
   return hand.length && discard.length ? { hand, discard } : { hand: [], discard: [] };
@@ -124,7 +135,11 @@ export function handDiscardExchangeCandidatesOf(table: TableState, step: Exchang
  * The cards of the discard pile an exchange of the ability's own card `source` may take (#3043, Borum Selfless Hero):
  * those that pass the replacement's test, never the source; none while the source is in no away team or crew, unstopped.
  */
-export const thisDiscardExchangeCandidatesOf = (table: TableState, step: ExchangeStep, source: string | undefined): CardInstance[] =>
+export const thisDiscardExchangeCandidatesOf = (
+  table: TableState,
+  step: ExchangeInstruction,
+  source: string | undefined,
+): CardInstance[] =>
   presentPersonnelGroups(table, source).length
     ? discardPileCards(table).filter((c) => c.id !== source && sideTakes(step.replacement, c))
     : [];
@@ -149,7 +164,7 @@ function groupMissionName(table: TableState, group: MoveTarget): string {
 const slotBeneath = (table: TableState, id: string): number => table.missions.findIndex((m) => m.underMission.some((c) => c.id === id));
 
 /** The name a record gives an exchange stage: the shape its pair of places wrote before the verb. */
-export const exchangeRecordName = (step: ExchangeStep): EffectRecordStepName =>
+export const exchangeRecordName = (step: ExchangeInstruction): EffectRecordStepName =>
   step.original.place.kind === 'sourceCard' ||
   (step.original.place.kind === 'drawDeckTop' && step.replacement.place.kind === 'beneathMission')
     ? 'exchangeBeneath'
@@ -238,7 +253,7 @@ export function runExchange(
   table: TableState,
   log: RecordEntry[],
   used: RecordEntry | undefined,
-  step: ExchangeStep,
+  step: ExchangeInstruction,
   input: EffectStepInput,
   source?: string,
 ): { table: TableState; record: EffectStepRecord } | null {

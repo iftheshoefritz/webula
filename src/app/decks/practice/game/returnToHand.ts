@@ -1,5 +1,5 @@
 // The verb return of the shared interpreter (#2553), the effect's, on the move primitive to the hand: Rule of
-// Acquisition #76's "Return a Rule to its owner's hand." The events in play the player picks (`ReturnStep`), each to its
+// Acquisition #76's "Return a Rule to its owner's hand." The events in play the player picks (`ReturnInstruction`), each to its
 // owner's hand, which in a practice game is the player's own. The cards placed on an event go to the discard pile, as
 // every move of that event sends them (`tableReducer`). The record names the cards, and `returnedEventsOf`
 // (`gameEvents.ts`) reads it back as the game event `returned`. A cost's return of the card itself is the cost step's

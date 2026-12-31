@@ -7,7 +7,7 @@ import { GameState, initialGameState } from '../../../app/decks/practice/game/st
 import { withSavedEffects } from '../../../app/decks/practice/savedEffectMigration';
 import { isRecordEntry, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { bottomFromHand, discardFromHand, draw, drawUpTo, EffectStep, stagesOf } from '../../../lib/effectSteps';
+import { bottomFromHand, discardFromHand, draw, drawUpTo, Instruction, stagesOf } from '../../../lib/effectSteps';
 import type { PlayModel } from '../../../lib/playModels';
 import type { ResolveModel } from '../../../lib/resolveModels';
 
@@ -81,7 +81,7 @@ function resolvingGame(t: TableState): GameState {
 }
 
 const lastText = (game: GameState) => logEntryText(game.log[game.log.length - 1]);
-const stageCount = (steps: EffectStep[]) => stagesOf(steps).length;
+const stageCount = (steps: Instruction[]) => stagesOf(steps).length;
 
 describe('the registries as lists of steps (#1863)', () => {
   it('gives no model a kind, and every model its steps', () => {

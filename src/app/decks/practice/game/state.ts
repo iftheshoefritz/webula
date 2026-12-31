@@ -188,7 +188,7 @@ export interface EffectStepInput {
    */
   opponentTotal?: number;
   /**
-   * Whether the opponent prevents the combat the player is about to win (#2736, `CombatStep.preventable`): typed by the
+   * Whether the opponent prevents the combat the player is about to win (#2736, `CombatInstruction.preventable`): typed by the
    * player today, supplied by a modelled opponent later, as `opponentTotal`.
    */
   opponentPrevents?: boolean;

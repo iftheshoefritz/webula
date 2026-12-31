@@ -15,7 +15,7 @@ import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { destroyEventCandidates, placeShipMissionsOf } from '../../../app/decks/practice/orders';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
-import { destroyEvent, destroyEvents, isAutomaticStep, placeShip, unstop, type ShipRowTo } from '../../../lib/effectSteps';
+import { destroyEvent, destroyEvents, isAutomaticInstruction, placeShip, unstop, type ShipRowTo } from '../../../lib/effectSteps';
 import { STEP_OF_EVENT } from '../../../lib/triggers/model';
 import { TIMING_EVENTS } from '../../../lib/cards/model';
 
@@ -74,8 +74,8 @@ describe('the verbs of the kills and the status in play (#2347)', () => {
     });
     expect(placeShip('your mission')).toEqual({ kind: 'place', of: { kind: 'costShip' }, to: { kind: 'shipRow', atText: 'your mission' } });
     // Each waits for the player's pick.
-    expect(isAutomaticStep(destroyEvent())).toBe(false);
-    expect(isAutomaticStep(placeShip('your mission'))).toBe(false);
+    expect(isAutomaticInstruction(destroyEvent())).toBe(false);
+    expect(isAutomaticInstruction(placeShip('your mission'))).toBe(false);
     expect(recordStepName(destroyEvent())).toBe('destroy');
     expect(recordStepName(placeShip('your mission'))).toBe('place');
     expect(placeRecordName(placeShip('your mission'))).toBe('place');

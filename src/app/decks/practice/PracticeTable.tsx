@@ -131,7 +131,7 @@ import { costNeedsPick } from '../../../lib/costSteps';
 import { windowOf } from '../../../lib/attemptAbilities';
 import { targetsChosenPersonnel } from './attemptAbilities';
 import { nameCardTitles, OrderCard, orderCardsOf } from './orders';
-import { handHasNoneFor, type NameCardOf, type NameCardStep } from '../../../lib/effectSteps';
+import { handHasNoneFor, type NameCardOf, type NameCardInstruction } from '../../../lib/effectSteps';
 import { CardHoldProvider, PreviewSide, previewCardSelector, swallowClickOf } from './useCardHold';
 import { PlaceOnHoldProvider } from './PlaceOnHoldContext';
 import { flatRowMaxOffset } from './flatRowWidths';
@@ -257,9 +257,9 @@ const CONTENT_PADDING = 16; // px
 
 // The `nameCard` step of a card's "when you play" effect (#1789), or undefined: a placed card with one shows its name
 // badge in a card list panel, where a tap names it again.
-const playNameStepOf = (c: CardInstance): NameCardStep | undefined => {
+const playNameStepOf = (c: CardInstance): NameCardInstruction | undefined => {
   const model = c.card ? playModelOf(cardDisplayName(c.card)) : undefined;
-  return model?.steps.find((s): s is NameCardStep => s.kind === 'nameCard');
+  return model?.steps.find((s): s is NameCardInstruction => s.kind === 'nameCard');
 };
 
 function PracticeDrawContent() {

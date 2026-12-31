@@ -5,7 +5,7 @@ import { pendingPlayEffectOf } from '../../../app/decks/practice/game/pending';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { downloadTakes, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
-import { downloadPlaceText, stepOf, type EffectStep } from '../../../lib/effectSteps';
+import { downloadPlaceText, instructionOf, type Instruction } from '../../../lib/effectSteps';
 import { cardDefinitionOf } from '../../../lib/cards';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -68,8 +68,8 @@ const play = (t: TableState, id: string, to: MoveTo = AWAY_TEAM): GameState => s
 const model = (name: string): PlayModel => playModelOf(name)!;
 const stages = (name: string, choices: number[] = []) =>
   playStagesOf(model(name), choices).map((s) => ({ step: recordStepName(s.lead), may: s.may }));
-const passingOf = (steps: EffectStep[]) => {
-  const of = stepOf(steps, 'download')?.of;
+const passingOf = (steps: Instruction[]) => {
+  const of = instructionOf(steps, 'download')?.of;
   return DECK.filter((c) => of?.kind === 'test' && downloadTakes(of, c.card)).map((c) => c.id);
 };
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
@@ -99,11 +99,11 @@ describe('the "when you play" clauses of #2878', () => {
   it('each download takes the cards its text names', () => {
     expect(passingOf(model(WHATLEY).steps)).toEqual(['e1', 'e2', 'e3']);
     expect(passingOf(model(JARESH).steps)).toEqual(['ds1', 'ds2', 'dsb']);
-    expect(passingOf(stepOf(model(LEONARDO).steps, 'chooseOne')!.options[1].steps)).toEqual(['tricorder']);
+    expect(passingOf(instructionOf(model(LEONARDO).steps, 'chooseOne')!.options[1].steps)).toEqual(['tricorder']);
   });
 
   it('the download names the headquarters of its title', () => {
-    expect(downloadPlaceText(stepOf(model(WHATLEY).steps, 'download')!)).toBe('and place it on your Mouth of the Wormhole');
+    expect(downloadPlaceText(instructionOf(model(WHATLEY).steps, 'download')!)).toBe('and place it on your Mouth of the Wormhole');
   });
 
   describe('Charles Whatley Professional Admiral', () => {

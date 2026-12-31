@@ -1,5 +1,5 @@
 // The verb begin combat of the shared interpreter (#2649, Rulebook › Other Important Rules › Combat, pp. 13–14), the
-// stages of a `combat` step (`CombatStep` in `src/lib/effectSteps.ts`). Combat is resolved by hand (#2648): the table
+// stages of a `combat` step (`CombatInstruction` in `src/lib/effectSteps.ts`). Combat is resolved by hand (#2648): the table
 // does the player's half, and the opponent's total comes in through the one input `opponentTotal`, so a modelled
 // opponent (#2242) can supply it later. "Choose one of your personnel present with one or more of an opponent's
 // personnel … The combat involves all of your unstopped personnel there" (p. 13): the opponent's personnel are not on
@@ -23,12 +23,12 @@
 // combat's records: it lives on the table's `combatTotals`, keyed to the combat by its begin (`combatKeyOf`). The result
 // adds it to the total, and the end removes it, so a second combat of the same turn starts with none.
 //
-// A join (#2726, `JoinStep`) answers the begin from another effect, a trigger: it adds a staffed ship to the `ships` of
+// A join (#2726, `JoinInstruction`) answers the begin from another effect, a trigger: it adds a staffed ship to the `ships` of
 // the begin record of the engagement in progress, and the personnel aboard to its `involved`, so the total, the end's
 // stop, the `inEngagement` span, an undo and a reload read one list. The record keeps its place among its effect's
 // records, so the stages that count them do not move.
 
-import { downloadTakes, type CombatStep, type JoinStep } from '../../../../lib/effectSteps';
+import { downloadTakes, type CombatInstruction, type JoinInstruction } from '../../../../lib/effectSteps';
 import { engagesAtHeadquartersOf } from '../../../../lib/modifiers';
 import { isHeadquarters } from '../../../../lib/playPlaces/words';
 import type { TimedChange } from '../../../../lib/modifiers/model';
@@ -60,7 +60,7 @@ const unstoppedPersonnel = (cards: CardInstance[]): CardInstance[] => cards.filt
  * The groups that may begin the combat of `step` (#2649), in slot order, the away team before the crews: at a mission
  * that is not a headquarters mission, with at least `involving.count` unstopped personnel that pass its test.
  */
-export function combatGroupsOf(table: TableState, step: Pick<CombatStep, 'involving'>): CombatGroup[] {
+export function combatGroupsOf(table: TableState, step: Pick<CombatInstruction, 'involving'>): CombatGroup[] {
   const meets = (involved: CardInstance[]) =>
     involved.filter((c) => downloadTakes({ test: step.involving.test }, c.card)).length >= step.involving.count;
   return table.missions.flatMap((slot, missionIndex): CombatGroup[] => {
@@ -78,7 +78,7 @@ export function combatGroupsOf(table: TableState, step: Pick<CombatStep, 'involv
  * A ship whose own text lifts that rule (#3068, Queen's Borg Cube's "even if it is at a headquarters mission",
  * `engagesAtHeadquartersOf`) may at a headquarters mission too; every begin on the table is by a card.
  */
-export function engagementShipsOf(table: TableState, step: Pick<CombatStep, 'involving'>): CombatGroup[] {
+export function engagementShipsOf(table: TableState, step: Pick<CombatInstruction, 'involving'>): CombatGroup[] {
   const passes = (c: CardInstance) => downloadTakes({ test: step.involving.test }, c.card);
   return table.missions.flatMap((slot, missionIndex): CombatGroup[] =>
     !slot.mission
@@ -93,11 +93,11 @@ export function engagementShipsOf(table: TableState, step: Pick<CombatStep, 'inv
 }
 
 /**
- * Whether the group `g` meets the begin's tie to its own card `sourceId` (#3068, `CombatStep.source`): at the mission of
+ * Whether the group `g` meets the begin's tie to its own card `sourceId` (#3068, `CombatInstruction.source`): at the mission of
  * the source mission card ("at this mission"), or with the source among the involved ("involving this personnel"). With
  * no source known, no group does.
  */
-const meetsSource = (table: TableState, step: Pick<CombatStep, 'source'>, g: CombatGroup, sourceId?: string): boolean =>
+const meetsSource = (table: TableState, step: Pick<CombatInstruction, 'source'>, g: CombatGroup, sourceId?: string): boolean =>
   !step.source ||
   (sourceId !== undefined &&
     (step.source === 'atMission' ? table.missions[g.missionIndex]?.mission?.id === sourceId : g.involved.some((c) => c.id === sourceId)));
@@ -115,7 +115,7 @@ const forbidsCombat = (table: TableState): boolean => (table.turnTimed ?? []).so
  */
 export const beginGroupsOf = (
   table: TableState,
-  step: Pick<CombatStep, 'involving' | 'engagement' | 'source'>,
+  step: Pick<CombatInstruction, 'involving' | 'engagement' | 'source'>,
   costShip?: string,
   records?: readonly EffectStepRecord[],
   sourceId?: string,
@@ -136,7 +136,11 @@ export const beginGroupsOf = (
  * of the placed ship (#2738) may once its place runs, so it is not asked before: the order's condition and its place
  * stand for it.
  */
-export const mayBegin = (table: TableState, step: Pick<CombatStep, 'involving' | 'engagement' | 'source'>, sourceId?: string): boolean =>
+export const mayBegin = (
+  table: TableState,
+  step: Pick<CombatInstruction, 'involving' | 'engagement' | 'source'>,
+  sourceId?: string,
+): boolean =>
   (!!step.engagement?.placedShip && !forbidsCombat(table)) || beginGroupsOf(table, step, undefined, undefined, sourceId).length > 0;
 
 /** The group's words, for the panel: "the away team at Moab IV", "the crew of U.S.S. Defiant at Bilana System". */
@@ -288,7 +292,7 @@ export function joinableEngagementOf(table: TableState): JoinableEngagement | nu
  * mission that are not involved yet ("Only staffed ships may join an engagement.", p. 14). For `aboard`, only the ship
  * `sourceId` is aboard. None with no engagement to join.
  */
-export function joinCandidatesOf(table: TableState, step: Pick<JoinStep, 'ship'>, sourceId?: string): CardInstance[] {
+export function joinCandidatesOf(table: TableState, step: Pick<JoinInstruction, 'ship'>, sourceId?: string): CardInstance[] {
   const begin = joinableEngagementOf(table)?.begin;
   if (!begin?.ships) return [];
   const involved = new Set(begin.ships);
@@ -317,7 +321,7 @@ function withEngagementRecords(
 }
 
 /**
- * Prevents the engagement in progress (#3069, `PreventEngagementStep`), by the card named `by`: its result is recorded as
+ * Prevents the engagement in progress (#3069, `PreventEngagementInstruction`), by the card named `by`: its result is recorded as
  * `prevented` with no totals compared, so the effect that began it goes on to its end, which stops each involved ship and
  * personnel, with no win. No personnel returns to the hand, as with a prevent of the opponent's (#2736). Null with no
  * engagement in progress, or one that has its result.
@@ -348,7 +352,7 @@ export function runPreventEngagement(table: TableState, by: string): { table: Ta
  */
 export function runJoin(
   table: TableState,
-  step: JoinStep,
+  step: JoinInstruction,
   input: { shipId?: string },
   sourceId?: string,
 ): { table: TableState; record: EffectStepRecord } | null {
@@ -395,7 +399,7 @@ export interface CombatInput {
  */
 export function runCombat(
   table: TableState,
-  step: CombatStep,
+  step: CombatInstruction,
   input: CombatInput,
   records: readonly EffectStepRecord[],
   by?: Pick<TimedChange, 'title' | 'sourceId'>,

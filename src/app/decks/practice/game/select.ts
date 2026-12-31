@@ -3,7 +3,13 @@
 // flow over them: Hostile Takeover's stop, Risa Shore Leave's score per species and Building a Bridge's draw per Vorta
 // all read the users of the cover here. The sources of cards (`CardSource`, #2318) are read here too.
 
-import { downloadTakes, type CardSelector, type CardSource, type DownloadTest, type PlayAsIfInHandStep } from '../../../../lib/effectSteps';
+import {
+  downloadTakes,
+  type CardSelector,
+  type CardSource,
+  type DownloadTest,
+  type PlayAsIfInHandInstruction,
+} from '../../../../lib/effectSteps';
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
 import { timedCannotUseOf } from '../../../../lib/modifiers';
 import { beneathMissionCards, destroyEventCandidates, missionOfCard } from '../orders';
@@ -30,7 +36,7 @@ export const modifyPickCandidates = (table: TableState, of: { source: CardSource
  * The cards of the discard pile a `playAsIfInHand` step lets the player play as if in hand (#2912): those of its source
  * that pass its test, in the pile's order.
  */
-export const playAsIfInHandCandidates = (table: TableState, step: PlayAsIfInHandStep): CardInstance[] =>
+export const playAsIfInHandCandidates = (table: TableState, step: PlayAsIfInHandInstruction): CardInstance[] =>
   sourceCardsOf(table, step.source).filter((c) => downloadTakes({ test: step.test }, c.card));
 
 /**

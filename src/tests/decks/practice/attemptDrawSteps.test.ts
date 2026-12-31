@@ -6,7 +6,7 @@ import { initialGameState, type GameAction, type GameState } from '../../../app/
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
-import { changeDraw, changeSpend, isAutomaticStep, stagesOf } from '../../../lib/effectSteps';
+import { changeDraw, changeSpend, isAutomaticInstruction, stagesOf } from '../../../lib/effectSteps';
 
 // Issue #2099: the change of an attempt's draw and spend as effect steps, `changeDraw` and `changeSpend`, which any
 // card's row can use. The personnel here is invented: a trigger row on `attempt.begins` whose steps are
@@ -73,8 +73,8 @@ describe('changeDraw and changeSpend (#2099)', () => {
   it('are automatic steps, so they run with the stage before them', () => {
     expect(changeDraw(-1)).toEqual({ kind: 'changeDraw', n: -1 });
     expect(changeSpend(1)).toEqual({ kind: 'changeSpend', n: 1 });
-    expect(isAutomaticStep(changeDraw(1))).toBe(true);
-    expect(isAutomaticStep(changeSpend(-1))).toBe(true);
+    expect(isAutomaticInstruction(changeDraw(1))).toBe(true);
+    expect(isAutomaticInstruction(changeSpend(-1))).toBe(true);
     expect(stagesOf([changeDraw(1), changeSpend(1)])).toHaveLength(1);
   });
 

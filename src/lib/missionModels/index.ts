@@ -28,15 +28,15 @@
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
 import type {
-  ChangeDrawStep,
-  ChangeSpendStep,
-  DownloadStep,
-  DrawStep,
-  EffectStep,
+  ChangeDrawInstruction,
+  ChangeSpendInstruction,
+  DownloadInstruction,
+  DrawInstruction,
+  Instruction,
   KillPickedOf,
-  KillStep,
-  ScoreStep,
-  ShuffleStep,
+  KillInstruction,
+  ScoreInstruction,
+  ShuffleInstruction,
 } from '../effectSteps';
 import type { AttemptingQuery, PlayTest } from '../tableView';
 import type { UseLimit } from '../useLimit';
@@ -68,15 +68,15 @@ export type CompletionCondition =
 
 /** A completion effect that has no effect step yet is kept as data; a download and a score are steps. */
 export type MissionCompletion =
-  | { kind: 'download'; steps: [DownloadStep, ShuffleStep] }
+  | { kind: 'download'; steps: [DownloadInstruction, ShuffleInstruction] }
   | { kind: 'discardToHq'; cap: number }
   | { kind: 'discardOrDestroy'; min: number }
   | { kind: 'toDeckBottom'; cap: number }
   | { kind: 'flip' }
   // `notChecked`: the part of the effect the table does not model, an opponent's score (#1908).
-  | { kind: 'score'; condition: CompletionCondition; steps: [ScoreStep]; notChecked?: string }
+  | { kind: 'score'; condition: CompletionCondition; steps: [ScoreInstruction]; notChecked?: string }
   // A kill of up to N of the player's personnel here that pass a test, then a score for each (#1909, Ba'ku Planet).
-  | { kind: 'kill'; steps: [KillStep<KillPickedOf>, ScoreStep] };
+  | { kind: 'kill'; steps: [KillInstruction<KillPickedOf>, ScoreInstruction] };
 
 /** The missions a completion trigger watches: this mission, or any of the player's missions of a type (Earth). */
 export type CompletionWatch = { missionType: string };
@@ -89,11 +89,12 @@ export type AttemptCondition = { kind: 'attempting'; query: AttemptingQuery } | 
  * spend, a fixed draw into hand, and a download of the top-most card of the draw deck that passes the test, into hand,
  * then the shuffle.
  */
-export type AttemptStartStep = ChangeDrawStep | ChangeSpendStep | DrawStep | DownloadStep | ShuffleStep;
+export type AttemptStartInstruction =
+  ChangeDrawInstruction | ChangeSpendInstruction | DrawInstruction | DownloadInstruction | ShuffleInstruction;
 
 /** What an ability does as an attempt begins: its steps, run automatically, or, with `offer`, a toggle of the popup. */
 export interface AttemptStartChange {
-  steps: AttemptStartStep[];
+  steps: AttemptStartInstruction[];
   offer?: {
     /** The key of the popup's toggle, `attempt-mission-offer-<key>`. */
     key: string;
@@ -132,7 +133,7 @@ export interface MissionSpendModel {
   condition: { kind: 'playedHereThisTurn'; play: PlayTest } | { kind: 'notCommanding'; title: string };
   /** "You may do this only once each turn" (#1834). */
   limit?: UseLimit;
-  steps: EffectStep[];
+  steps: Instruction[];
 }
 
 /**

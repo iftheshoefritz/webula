@@ -12,7 +12,7 @@ import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleO
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
-import { bottomFromHand, isAutomaticStep, placeNeedsNoPick } from '../../../lib/effectSteps';
+import { bottomFromHand, isAutomaticInstruction, placeNeedsNoPick } from '../../../lib/effectSteps';
 import { STEP_OF_EVENT } from '../../../lib/triggers/model';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -60,7 +60,7 @@ describe('the verb place of the hand to the bottom of the draw deck (#2354)', ()
     });
     expect(bottomFromHand(1).of).toEqual({ kind: 'fromHand', count: 1, text: 'a card' });
     expect(placeNeedsNoPick(bottomFromHand(1))).toBe(false);
-    expect(isAutomaticStep(bottomFromHand(1))).toBe(false);
+    expect(isAutomaticInstruction(bottomFromHand(1))).toBe(false);
     expect(placeRecordName(bottomFromHand(3))).toBe('bottom');
     expect(recordStepName(bottomFromHand(3))).toBe('bottom');
     expect(STEP_OF_EVENT.placed).toBe('cards.placed');

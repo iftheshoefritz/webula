@@ -1,6 +1,6 @@
 // The helpers that more than one card of FTB uses. A helper of one card is in that card's file.
 
-import type { SearchDilemmaPileStep } from '../../effectSteps';
+import type { SearchDilemmaPileInstruction } from '../../effectSteps';
 import { whenPlayed } from '../effectAbilities';
 
 // The Temporal Thieves (#2911): "you may search your dilemma pile for a dilemma that costs 3 or more [or less] and set
@@ -9,7 +9,7 @@ import { whenPlayed } from '../effectAbilities';
 // shuffled: "you must perform as much as you can" (Glossary › actions › Effects, p. 15).
 export const temporalThief = (bound: 'more' | 'less') => {
   const text = `You may search your dilemma pile for a dilemma that costs 3 or ${bound} and set it aside. Shuffle and replace your dilemma pile and place that dilemma on top of your dilemma pile.`;
-  const search: SearchDilemmaPileStep = {
+  const search: SearchDilemmaPileInstruction = {
     kind: 'searchDilemmaPile',
     ...(bound === 'more' ? { costAtLeast: 3 } : { costAtMost: 3 }),
     may: true,

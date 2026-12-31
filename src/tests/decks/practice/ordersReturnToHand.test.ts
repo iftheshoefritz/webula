@@ -8,7 +8,7 @@ import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { placeShipMissionsOf, shipAboardOf } from '../../../app/decks/practice/orders';
 import { orderModelsOf } from '../../../lib/orderModels';
 import { draftOf } from '../../../lib/cardDrafts';
-import type { PlaceStep, ShipRowTo } from '../../../lib/effectSteps';
+import type { PlaceInstruction, ShipRowTo } from '../../../lib/effectSteps';
 
 // Issue #2021: the cost "return this personnel to his owner's hand" and the step "place that ship at your mission".
 // Invented personnel, ships and missions, under the titles of the three orders.
@@ -60,8 +60,8 @@ const crewOf = (t: TableState) =>
     ?.crew?.map((c) => c.id);
 
 // The ship rows of the verb place (#2347), the destination of each order's step.
-const geordiStep = (orderModelsOf('Geordi La Forge Battleship Engineer')[0].steps[0] as PlaceStep).to as ShipRowTo;
-const harryStep = (orderModelsOf('Harry Kim Diligent Ensign')[0].steps[0] as PlaceStep).to as ShipRowTo;
+const geordiStep = (orderModelsOf('Geordi La Forge Battleship Engineer')[0].steps[0] as PlaceInstruction).to as ShipRowTo;
+const harryStep = (orderModelsOf('Harry Kim Diligent Ensign')[0].steps[0] as PlaceInstruction).to as ShipRowTo;
 
 describe('the cost "return this personnel to hand" and the step "place that ship" (#2021): Geordi La Forge', () => {
   it('returns him to hand, then places the ship he was aboard at the picked mission with its crew, in one entry and one undo', () => {

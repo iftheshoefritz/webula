@@ -8,7 +8,7 @@ export default defineCard('Kes Getting Back', [
   // (#2982) A "While … facing a dilemma" row of her own in play, offered at the moments of the facing (7. Execute
   // Orders › Facing Dilemmas, p. 11) while she faces the dilemma unstopped. The cost is what comes before "to"
   // (Glossary › actions, p. 15): the discard, and the stop of her and each unstopped personnel present. The attempt
-  // ends before the check of the mission's requirements, so it does not fail (`EndAttemptStep`).
+  // ends before the check of the mission's requirements, so it does not fail (`EndAttemptInstruction`).
   triggered(
     { while: 'personnelFacing', during: 'facingDilemma' },
     triggerRow(

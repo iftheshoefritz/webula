@@ -17,7 +17,7 @@
 // a prevent of that step answers (`aboutToTakePreventsOf`, Emanations) goes where the row's place sends it instead, and
 // the record names those cards and the card that prevented them in `prevented`, read back as `placed`.
 
-import { downloadTakes, type PlaceTo, type TakeOf, type TakeStep } from '../../../../lib/effectSteps';
+import { downloadTakes, type PlaceTo, type TakeOf, type TakeInstruction } from '../../../../lib/effectSteps';
 import type { TriggerRow } from '../../../../lib/triggers/model';
 import { aboutToTakePreventsOf } from '../triggers';
 import { tableReducer, type CardInstance, type TableState } from '../tableReducer';
@@ -38,7 +38,7 @@ export const takeCandidates = (table: TableState, of: TakeOf): CardInstance[] =>
  * does not fit. A pick takes 0 to `upTo` cards of the candidates, and one while one is there; with `exactly` (#2531),
  * `upTo` of them, or each when fewer; `eachFromSource` takes every candidate, which the panel sends.
  */
-export function runTake(table: TableState, step: TakeStep, ids: unknown): { table: TableState; record: EffectStepRecord } | null {
+export function runTake(table: TableState, step: TakeInstruction, ids: unknown): { table: TableState; record: EffectStepRecord } | null {
   if (!Array.isArray(ids)) return null;
   const picked = [...new Set(ids as unknown[])];
   const candidates = takeCandidates(table, step.of);

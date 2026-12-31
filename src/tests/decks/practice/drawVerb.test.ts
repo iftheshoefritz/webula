@@ -9,7 +9,7 @@ import { initialGameState } from '../../../app/decks/practice/game/state';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
-import { draw, drawUpTo, type DrawStep, type EffectStage, type EffectStep } from '../../../lib/effectSteps';
+import { draw, drawUpTo, type DrawInstruction, type EffectStage, type Instruction } from '../../../lib/effectSteps';
 import { STEP_OF_EVENT } from '../../../lib/triggers/model';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -47,8 +47,8 @@ const orderUsed = (...records: EffectStepRecord[]): RecordEntry => ({
   effect: effect(...records),
 });
 const drews = (entry: RecordEntry, t: TableState) => gameEventsOf(entry, t).filter((e) => e.kind === 'drew');
-const stage = (...steps: EffectStep[]): EffectStage => ({ index: 0, lead: steps[0], steps, may: false });
-const spend = (...steps: EffectStep[]) => ({ kind: 'spend' as const, slot: 0, stage: stage(...steps) });
+const stage = (...steps: Instruction[]): EffectStage => ({ index: 0, lead: steps[0], steps, may: false });
+const spend = (...steps: Instruction[]) => ({ kind: 'spend' as const, slot: 0, stage: stage(...steps) });
 const context = (t: TableState) => ({ start: t, anyCompleted: false });
 
 describe('the verb draw (#2355)', () => {
@@ -87,7 +87,7 @@ describe('the verb draw (#2355)', () => {
   it('refuses an input that does not fit its count, and leaves the table unchanged', () => {
     const t = table();
     expect(runDraw(t, drawUpTo(2), {}, context(t))).toBeNull();
-    const personnelCost: DrawStep = { kind: 'draw', count: { kind: 'personnelCost' } };
+    const personnelCost: DrawInstruction = { kind: 'draw', count: { kind: 'personnelCost' } };
     expect(runDraw(t, personnelCost, { personnelId: 'nobody' }, context(t))).toBeNull();
     expect(runStage(initialGameState(t), spend(drawUpTo(2)), {})).toBeNull();
     expect(ids(t.hand)).toEqual(['h0']);
@@ -108,7 +108,7 @@ describe('the verb draw (#2355)', () => {
 
   it('draws nothing and logs that no card was chosen for "Choose none" of a "may" personnel cost (#2365)', () => {
     const t = table();
-    const may: DrawStep = { kind: 'draw', count: { kind: 'personnelCost' }, may: true };
+    const may: DrawInstruction = { kind: 'draw', count: { kind: 'personnelCost' }, may: true };
     const ran = runDraw(t, may, {}, context(t))!;
     expect(ran).toEqual({ table: t, count: 0, wanted: 0, noneChosen: true });
     const staged = runStage(initialGameState(t), spend(may), {})!;

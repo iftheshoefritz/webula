@@ -20,7 +20,7 @@ import {
   exchangePersonnelFromHand,
   exchangeWithDualUnder,
   exchangeWithTop,
-  isAutomaticStep,
+  isAutomaticInstruction,
 } from '../../../lib/effectSteps';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -106,8 +106,9 @@ describe('the move primitive (#2302)', () => {
 
 describe('the verb exchange (#2302)', () => {
   it('is automatic exactly when neither side has a pick', () => {
-    expect(isAutomaticStep(exchangeWithPileTop())).toBe(true);
-    for (const step of [exchangeWithDualUnder(), exchangeWithTop(), exchangePersonnelFromHand()]) expect(isAutomaticStep(step)).toBe(false);
+    expect(isAutomaticInstruction(exchangeWithPileTop())).toBe(true);
+    for (const step of [exchangeWithDualUnder(), exchangeWithTop(), exchangePersonnelFromHand()])
+      expect(isAutomaticInstruction(step)).toBe(false);
   });
 
   it('records each pair of places in the shape it had before the verb', () => {

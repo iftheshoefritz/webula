@@ -21,7 +21,7 @@
 import { cardTitleOf } from '../cardTitle';
 import type { Cost } from '../costSteps';
 import { indexOf } from '../cards';
-import { EffectStage, EffectStep, stagesOf } from '../effectSteps';
+import { EffectStage, Instruction, stagesOf } from '../effectSteps';
 import type { PlayCondition } from '../playModels';
 import type { Condition } from '../tableView';
 import { UseLimit } from '../useLimit';
@@ -38,7 +38,7 @@ export interface OrderModel {
   condition?: PlayCondition;
   /** "You may do this only once each turn": at most `times` uses each turn (#1834). */
   limit?: UseLimit;
-  steps: EffectStep[];
+  steps: Instruction[];
   /**
    * The order acts on an opponent's dilemma pile (#2026, Krim, Joachim): offered only in a bot game, where the table's
    * dilemma pile is the bot's. A game of one player has no opponent, so the order is not offered there. Unlike

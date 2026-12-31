@@ -6,7 +6,7 @@
 // the kind wrote (`runStage`): a `shuffle` with `hand`, the count of the hand, or the tail `shuffled` or
 // `dilemmaPileShuffled`, and `shuffledEventsOf` (`gameEvents.ts`) reads the event `shuffled` back from it.
 
-import type { ShuffleStep } from '../../../../lib/effectSteps';
+import type { ShuffleInstruction } from '../../../../lib/effectSteps';
 import { type TableState, tableReducer } from '../tableReducer';
 import { moveCards } from './move';
 
@@ -17,7 +17,7 @@ import { moveCards } from './move';
  */
 export function runShuffle(
   table: TableState,
-  step: ShuffleStep,
+  step: ShuffleInstruction,
   order: readonly string[] | undefined,
 ): { table: TableState; hand?: number } | null {
   if (step.unlessHandHolds && table.hand.some((c) => String(c.card?.type ?? '').toLowerCase() === step.unlessHandHolds)) return null;

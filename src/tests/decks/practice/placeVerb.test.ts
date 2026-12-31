@@ -7,7 +7,7 @@ import type { EffectStepRecord, RecordEntry } from '../../../app/decks/practice/
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
-import { beneathMission, isAutomaticStep, overcomeDilemmaToPile, topOnThis, unchosenOnThis } from '../../../lib/effectSteps';
+import { beneathMission, isAutomaticInstruction, overcomeDilemmaToPile, topOnThis, unchosenOnThis } from '../../../lib/effectSteps';
 import { STEP_OF_EVENT } from '../../../lib/triggers/model';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -58,8 +58,8 @@ describe('the verb place (#2316)', () => {
   it('is a row of a selector and a destination, needs no input, and records the shape of the kind it replaced', () => {
     expect(beneathMission('Rock')).toEqual({ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'beneathMission', title: 'Rock' } });
     expect(overcomeDilemmaToPile()).toEqual({ kind: 'place', of: { kind: 'overcomeDilemma' }, to: { kind: 'dilemmaPileBottom' } });
-    expect(isAutomaticStep(beneathMission('Rock'))).toBe(true);
-    expect(isAutomaticStep(overcomeDilemmaToPile())).toBe(true);
+    expect(isAutomaticInstruction(beneathMission('Rock'))).toBe(true);
+    expect(isAutomaticInstruction(overcomeDilemmaToPile())).toBe(true);
     expect(placeRecordName(beneathMission('Rock'))).toBe('beneath');
     expect(placeRecordName(overcomeDilemmaToPile())).toBe('overcomeToPile');
     expect(STEP_OF_EVENT.placed).toBe('cards.placed');
@@ -128,8 +128,8 @@ describe('the verb place (#2316)', () => {
         of: { kind: 'unchosenDilemmas', upTo: 1, testText: 'unused planet dilemma', dilemmaTypes: ['planet'] },
         to: { kind: 'onThis' },
       });
-      expect(isAutomaticStep(topOnThis(2))).toBe(true);
-      expect(isAutomaticStep(unchosenOnThis('any', 'unchosen dilemmas'))).toBe(false);
+      expect(isAutomaticInstruction(topOnThis(2))).toBe(true);
+      expect(isAutomaticInstruction(unchosenOnThis('any', 'unchosen dilemmas'))).toBe(false);
       expect(placeRecordName(topOnThis(2))).toBe('topOnThis');
       expect(placeRecordName(unchosenOnThis('any', 'unchosen dilemmas'))).toBe('unchosenOnThis');
     });

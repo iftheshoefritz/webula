@@ -14,9 +14,9 @@ import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } 
 import {
   fromDiscardToDeck,
   fromDiscardToDeckTop,
-  isAutomaticStep,
+  isAutomaticInstruction,
   type PickedFromSourceOf,
-  type PlaceStep,
+  type PlaceInstruction,
 } from '../../../lib/effectSteps';
 import { STEP_OF_EVENT } from '../../../lib/triggers/model';
 
@@ -47,8 +47,8 @@ const table = (): TableState => ({
   botBrig: [card('b1', { type: 'personnel' })],
 });
 
-const of = (step: PlaceStep) => step.of as PickedFromSourceOf;
-const run = (t: TableState, step: PlaceStep, picked: unknown) =>
+const of = (step: PlaceInstruction) => step.of as PickedFromSourceOf;
+const run = (t: TableState, step: PlaceInstruction, picked: unknown) =>
   runPlace(t, undefined, undefined, step, { ids: picked, candidates: pickedFromSourceCandidates(t, of(step)) });
 
 const entry = (record: EffectStepRecord): RecordEntry => ({
@@ -74,7 +74,7 @@ describe('the verb place from the discard pile into the draw deck (#2359)', () =
     });
     expect(recordStepName(fromDiscardToDeck(4))).toBe('fromDiscard');
     expect(recordStepName(fromDiscardToDeckTop())).toBe('fromDiscard');
-    expect(isAutomaticStep(fromDiscardToDeck(4))).toBe(false);
+    expect(isAutomaticInstruction(fromDiscardToDeck(4))).toBe(false);
     expect(STEP_OF_EVENT.placed).toBe('cards.placed');
   });
 

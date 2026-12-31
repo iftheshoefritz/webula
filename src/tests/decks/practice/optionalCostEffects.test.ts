@@ -5,7 +5,7 @@ import { pendingPlayEffectOf } from '../../../app/decks/practice/game/pending';
 import { playEffectText } from '../../../app/decks/practice/gameLogText';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { downloadTakes, playModelOf } from '../../../lib/playModels';
-import { stepOf } from '../../../lib/effectSteps';
+import { instructionOf } from '../../../lib/effectSteps';
 import { cardDefinitionOf } from '../../../lib/cards';
 
 // Issue #3089 (part 1 of #2781): the effects an optional play cost buys, "You may play this personnel at cost +N to …".
@@ -86,7 +86,7 @@ describe('an effect an optional play cost buys (#3089)', () => {
       ['plain', { type: 'event' }],
     ];
     const taken = (name: string) => {
-      const of = stepOf(playModelOf(name)!.steps, 'download')!.of;
+      const of = instructionOf(playModelOf(name)!.steps, 'download')!.of;
       return cards.filter(([, row]) => of.kind === 'test' && downloadTakes(of, row)).map(([id]) => id);
     };
     expect(taken(KIRK)).toEqual(['android', 'equipment', 'infiltration', 'punishment']);

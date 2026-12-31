@@ -65,7 +65,12 @@ import {
   type ReplaceStep,
 } from '../../../lib/attemptAbilities';
 import { cardDefinitionOf, type Span } from '../../../lib/cards';
-import { downloadTakes, exchangeAffiliationOf, type HandBeneathExchangeStep, type PresentExchangeStep } from '../../../lib/effectSteps';
+import {
+  downloadTakes,
+  exchangeAffiliationOf,
+  type HandBeneathExchangeInstruction,
+  type PresentExchangeInstruction,
+} from '../../../lib/effectSteps';
 import { dilemmaRequirementsOf } from '../../../lib/dilemmaRequirements';
 import { cannotUseOnTable } from './game/select';
 import {
@@ -180,7 +185,7 @@ export const replaceOptionsOf = (table: TableState, step: ReplaceStep): CardInst
  * (`discardPileCards`) that passes the step's test and, with `sameCost`, has the printed cost of `target`. The reducer
  * checks the player's pick against it.
  */
-export function exchangeOptionsOf(table: TableState, step: PresentExchangeStep, target?: CardInstance): CardInstance[] {
+export function exchangeOptionsOf(table: TableState, step: PresentExchangeInstruction, target?: CardInstance): CardInstance[] {
   const place = step.replacement.place;
   if (place.kind === 'commandedPersonnel')
     return personnelAtAnotherMissionOf(table, exchangeAffiliationOf(step) ?? '').flatMap((g) => g.cards.map((c) => c.card));
@@ -196,7 +201,7 @@ export function exchangeOptionsOf(table: TableState, step: PresentExchangeStep, 
  * Whether the card `c` of the attempting group may be the original of an `exchange` step (#2921): of its affiliation,
  * or (#2980) of its test.
  */
-export const exchangeTargetTakes = (step: PresentExchangeStep, c: CardInstance): boolean =>
+export const exchangeTargetTakes = (step: PresentExchangeInstruction, c: CardInstance): boolean =>
   step.original.test ? downloadTakes({ test: step.original.test }, c.card) : isPersonnelOf(c, exchangeAffiliationOf(step) ?? '');
 
 // The cards of the hand an ability's cost discards (#2980): Worf First Officer's "discard two cards from hand", which
@@ -208,7 +213,7 @@ const handCostCountOf = (a: AttemptAbility): number =>
  * The cards an exchange of cards of the hand (#2921) may take: those beneath the player's mission of its title that pass
  * its test (`beneathMissionCards`). The reducer checks the player's pick against it.
  */
-export const handExchangeOptionsOf = (table: TableState, step: HandBeneathExchangeStep): CardInstance[] =>
+export const handExchangeOptionsOf = (table: TableState, step: HandBeneathExchangeInstruction): CardInstance[] =>
   beneathMissionCards(table, step.replacement.place.title).filter((c) => downloadTakes({ test: step.replacement.test ?? [] }, c.card));
 
 export const isPersonnelCard = (c: CardInstance): boolean => !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel';

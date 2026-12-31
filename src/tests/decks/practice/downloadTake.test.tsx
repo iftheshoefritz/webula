@@ -12,14 +12,14 @@ import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
 import { downloadTakes, playConditionLine, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import type { PendingPlayEffect } from '../../../app/decks/practice/game/pending';
-import { stepOf } from '../../../lib/effectSteps';
+import { instructionOf } from '../../../lib/effectSteps';
 
 // The stages of a model as the record names them (#1863), and whether each is a "may".
 const stageSummary = (m: PlayModel) => playStagesOf(m).map((s) => ({ step: recordStepName(s.lead), may: s.may }));
 const stageName = (p: PendingPlayEffect | null) => (p ? recordStepName(p.stage.lead) : undefined);
 // The test of a model's download step.
 const downloadOf = (m: PlayModel) => {
-  const of = stepOf(m.steps, 'download')?.of;
+  const of = instructionOf(m.steps, 'download')?.of;
   return of?.kind === 'test' ? of : { test: [] };
 };
 
@@ -77,13 +77,13 @@ const passing = (name: string, cards: CardInstance[] = DECK) =>
 describe('the download models (#1810)', () => {
   it('Opaka downloads one [Baj] personnel, a "may"', () => {
     const opaka = model('Opaka Kai of Bajor');
-    expect(stepOf(opaka.steps, 'download')).toMatchObject({ upTo: 1, may: true });
+    expect(instructionOf(opaka.steps, 'download')).toMatchObject({ upTo: 1, may: true });
     expect(stageSummary(opaka)).toEqual([{ step: 'download', may: true }]);
     expect(passing('Opaka Kai of Bajor')).toEqual(['b1', 'b2']);
   });
 
   it('Picard, his *VP too, downloads up to three [TNG] personnel', () => {
-    expect(stepOf(model('Jean-Luc Picard Vintner *VP').steps, 'download')).toMatchObject({ upTo: 3, to: { kind: 'hand' } });
+    expect(instructionOf(model('Jean-Luc Picard Vintner *VP').steps, 'download')).toMatchObject({ upTo: 3, to: { kind: 'hand' } });
     expect(passing('Jean-Luc Picard Vintner')).toEqual(['t1', 't2', 't3']);
   });
 

@@ -8,7 +8,7 @@
 // (`pendingTriggersOf` in `src/app/decks/practice/triggers.ts`). It imports no React and no reducer.
 
 import type { TimingEvent } from '../cards/model';
-import type { CardSelector, DiscardOf, EffectStep, ExamineOf, ExchangePlace, PlaceTo, RemoveOf, TakeTo } from '../effectSteps';
+import type { CardSelector, DiscardOf, Instruction, ExamineOf, ExchangePlace, PlaceTo, RemoveOf, TakeTo } from '../effectSteps';
 import type { CostTurnPlay } from '../costModels/model';
 import type { Cost } from '../costSteps';
 import type { Condition, MissionQuery, TableView, ViewCard, ViewMission, ViewTableCard } from '../tableView';
@@ -680,7 +680,7 @@ export interface TriggerEvent<K extends GameEventKind = GameEventKind> {
  * (#2332), not a verb on the dilemma pile: it runs inside the draw of the attempt, at "When . . . drawn dilemmas"
  * (Glossary › attempting missions, 2.c, p. 16), before the stack is formed, and the bot's search answers it.
  */
-export interface BotRedrawDilemmasStep {
+export interface BotRedrawDilemmasInstruction {
   kind: 'botRedrawDilemmas';
 }
 
@@ -697,7 +697,7 @@ export interface BotRedrawDilemmasStep {
  * effects that were about to happen to the original card are transferred to the replacement" (Glossary › replace,
  * p. 19).
  */
-export interface RevealedCardStep {
+export interface RevealedCardInstruction {
   kind: 'selectAgain' | 'replacePick';
   /** `replacePick`: the picked personnel it may replace. Absent: any. */
   replaced?: (p: ViewTableCard) => boolean;
@@ -714,12 +714,12 @@ export interface RevealedCardStep {
  * bottom of its owner's dilemma pile" (Other Important Rules › Damage, p. 14; Facing Dilemmas, p. 11), in place of its
  * effect, and no stage runs it.
  */
-export interface ReturnRevealedDilemmaStep {
+export interface ReturnRevealedDilemmaInstruction {
   kind: 'returnRevealedDilemma';
 }
 
 /** A step of a trigger row: an effect step, a step of the bot's own, or a step on the revealed dilemma. */
-export type TriggerStep = EffectStep | BotRedrawDilemmasStep | RevealedCardStep | ReturnRevealedDilemmaStep;
+export type TriggerInstruction = Instruction | BotRedrawDilemmasInstruction | RevealedCardInstruction | ReturnRevealedDilemmaInstruction;
 
 /** Whether a row returns the revealed dilemma to its owner's dilemma pile (#1789). */
 export const returnsRevealedDilemma = (row: TriggerRow): boolean => row.steps.some((s) => s.kind === 'returnRevealedDilemma');
@@ -826,12 +826,12 @@ export interface TriggerRow {
    */
   prompt?: 'inPlace';
   /**
-   * The part of the row's effect the player does by hand (#2735), the twin of `CombatStep.ifWinByHand`: an effect on an
+   * The part of the row's effect the player does by hand (#2735), the twin of `CombatInstruction.ifWinByHand`: an effect on an
    * opponent's cards, which are not on the table (#2242), Ferocity's "randomly kill an opponent's personnel involved".
    * The use's entry keeps the words, and its log line tells the player to do it.
    */
   byHand?: string;
-  steps: TriggerStep[];
+  steps: TriggerInstruction[];
 }
 
 /** The fields of a row beside the four that `trigger` takes in turn. */
@@ -900,7 +900,7 @@ export function triggerRow<K extends GameEventKind>(
   text: string,
   source: TriggerSource,
   event: TriggerEvent<K>,
-  steps: TriggerStep[],
+  steps: TriggerInstruction[],
   extra: TriggerExtra = {},
 ): Omit<TriggerRow, 'title'> {
   return { text, source, event: event as unknown as TriggerEvent, steps, may: false, ...extra };
@@ -912,7 +912,7 @@ export function trigger<K extends GameEventKind>(
   text: string,
   source: TriggerSource,
   event: TriggerEvent<K>,
-  steps: TriggerStep[],
+  steps: TriggerInstruction[],
   extra: TriggerExtra = {},
 ): TriggerRow {
   return { title, ...triggerRow(text, source, event, steps, extra) };

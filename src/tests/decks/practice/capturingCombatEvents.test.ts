@@ -5,7 +5,7 @@ import { GameAction, GameState, initialGameState } from '../../../app/decks/prac
 import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { chooseOnePayable } from '../../../app/decks/practice/orders';
-import { stagesOf, type ChooseOneStep } from '../../../lib/effectSteps';
+import { stagesOf, type ChooseOneInstruction } from '../../../lib/effectSteps';
 import { orderModelOf } from '../../../lib/orderModels';
 import { cardDefinitionOf } from '../../../lib/cards';
 import { resolvesOnPlay } from '../../../lib/playCost';
@@ -201,7 +201,7 @@ describe('Culling Raid (#2654): "Order - ' + CR + '"', () => {
 });
 
 describe('The Will of the Collective (#2654): "Plays in your core. Order - ' + WOTC + '"', () => {
-  const choice = () => orderModelOf('The Will of the Collective', 0)!.steps[0] as ChooseOneStep;
+  const choice = () => orderModelOf('The Will of the Collective', 0)!.steps[0] as ChooseOneInstruction;
 
   it('models the choice of combat or an engagement, the win by hand', () => {
     expect(cardDefinitionOf('The Will of the Collective')?.abilities.map((a) => a.clause)).toEqual([`Order - ${WOTC}`]);

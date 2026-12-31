@@ -2,7 +2,7 @@
 // each an action that wraps one row, and the draw of the keyword Ritual. A leaf, as `model.ts` is (it says why): it
 // imports the row types and the leaf builders, never a registry.
 
-import { draw, type EffectStep } from '../effectSteps';
+import { draw, type Instruction } from '../effectSteps';
 import type { OrderModel } from '../orderModels';
 import { tableCondition, type PlayRow } from '../playModels/rows';
 import type { ResolveModel } from '../resolveModels';
@@ -53,7 +53,7 @@ export const ritualDraw = (): AbilityInput => ({
  */
 export const resolvedAs = (
   clause: string,
-  steps: EffectStep[],
+  steps: Instruction[],
   options: Pick<ResolveModel, 'prompt' | 'needsOpponentDilemmaPile'> = {},
 ): AbilityInput => ({
   clause,

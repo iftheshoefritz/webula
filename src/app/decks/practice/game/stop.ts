@@ -19,12 +19,12 @@ import {
   downloadTakes,
   unstopPickFits,
   type CardSelector,
-  type ForbidStep,
-  type LoseCharacteristicStep,
-  type ModifyEffectStep,
+  type ForbidInstruction,
+  type LoseCharacteristicInstruction,
+  type ModifyEffectInstruction,
   type PickedPersonnelOf,
-  type StopStep,
-  type UnstopStep,
+  type StopInstruction,
+  type UnstopInstruction,
 } from '../../../../lib/effectSteps';
 import type { TimedChange } from '../../../../lib/modifiers/model';
 import { cannotBeStoppedOn, findInstanceAnywhere, tableReducer, type CardInstance, type TableState } from '../tableReducer';
@@ -56,7 +56,7 @@ export const setUntil = (table: TableState, change: TimedChange, untilTurnEnd = 
       : table;
 
 /** The name of a stop's record, by its selector: the record name of the one-card kind it replaced. */
-export const stopRecordName = (of: StopStep['of']): Extract<EffectRecordStepName, 'stopUsers'> => {
+export const stopRecordName = (of: StopInstruction['of']): Extract<EffectRecordStepName, 'stopUsers'> => {
   switch (of.kind) {
     case 'randomPresent':
     case 'coverUsers':
@@ -82,7 +82,7 @@ export const stopRecordName = (of: StopStep['of']): Extract<EffectRecordStepName
 export function runStop(
   table: TableState,
   used: RecordEntry | undefined,
-  step: StopStep,
+  step: StopInstruction,
   sourceId?: string,
   roll?: unknown,
 ): { table: TableState; record: EffectStepRecord } | null {
@@ -105,14 +105,14 @@ export function runStop(
 }
 
 /**
- * The verb lose for a time (#2483, `LoseStep`): each personnel of the selector still on the table cannot use its
+ * The verb lose for a time (#2483, `LoseInstruction`): each personnel of the selector still on the table cannot use its
  * abilities, attributes and skills until the end of the turn, a `TimedChange` with `cannotUse` on `turnTimed`
  * (`setUntil`), which the next turn clears and which outlasts the source card. None selected marks no one.
  */
 export function runLose(
   table: TableState,
   used: RecordEntry | undefined,
-  step: LoseCharacteristicStep,
+  step: LoseCharacteristicInstruction,
   source: { id: string; title: string },
 ): { table: TableState; record: EffectStepRecord } {
   const ids = selectedCardsOf(step.target, used, table, source.id).filter(
@@ -131,7 +131,7 @@ export const pickedPersonnelCandidates = (table: TableState, of: PickedPersonnel
     .filter((c) => downloadTakes({ test: of.test }, c.card));
 
 /**
- * The verb stop, forbidden for a time (#2685, `ForbidStep`): each personnel of the selector still on the table cannot be
+ * The verb stop, forbidden for a time (#2685, `ForbidInstruction`): each personnel of the selector still on the table cannot be
  * stopped by dilemmas until the end of the turn, a `TimedChange` with `cannotBeStoppedByDilemmas` on `turnTimed`
  * (`setUntil`), which the next turn clears. The dilemma bot's Resolve reads it when it plays the dilemma, so a stop of
  * him by the dilemma already revealed is ignored too. None selected marks no one. The verb attempt (#2671) marks the
@@ -141,17 +141,17 @@ export const pickedPersonnelCandidates = (table: TableState, of: PickedPersonnel
 export function runForbid(
   table: TableState,
   used: RecordEntry | undefined,
-  step: ForbidStep,
+  step: ForbidInstruction,
   source: { id: string; title: string },
   picked?: unknown,
 ): { table: TableState; record: EffectStepRecord } | null {
   if (step.verb === 'beginCombat') {
-    // The verb begin combat (#3070, `ForbidCombatStep`): of the player, so it is keyed to the source card itself.
+    // The verb begin combat (#3070, `ForbidCombatInstruction`): of the player, so it is keyed to the source card itself.
     const change = { title: source.title, sourceId: source.id, targetId: source.id, changes: {}, cannotBeginCombat: true as const };
     return { table: setUntil(table, change, true), record: { step: 'forbid', cards: [], beginCombat: true } };
   }
   if (step.verb === 'attempt') {
-    // The verb attempt (#2671, `ForbidAttemptStep`): the mission card of the event's slot, which the use recorded.
+    // The verb attempt (#2671, `ForbidAttemptInstruction`): the mission card of the event's slot, which the use recorded.
     const index = used?.kind === 'triggerUsed' ? used.eventMission : undefined;
     const mission = index !== undefined ? table.missions[index]?.mission : undefined;
     if (!mission) return { table, record: { step: 'forbid', cards: [] } };
@@ -169,7 +169,7 @@ export function runForbid(
     );
   let next = table;
   if (step.verb === 'randomSelection') {
-    // Fennim Incisive Physician (#2950, `ForbidRandomSelectionStep`): out of every random selection to the end of the
+    // Fennim Incisive Physician (#2950, `ForbidRandomSelectionInstruction`): out of every random selection to the end of the
     // attempt, keyed to the personnel itself, not to a dilemma.
     for (const id of ids)
       next = setUntil(next, {
@@ -204,7 +204,7 @@ export function runForbid(
 }
 
 /**
- * The verb lose on a requirement (#2672, `LoseRequirementSkillStep`): one level of the skill `skill`, the player's pick
+ * The verb lose on a requirement (#2672, `LoseRequirementSkillInstruction`): one level of the skill `skill`, the player's pick
  * among `requirementSubtractOptionsOf`, lost from the requirements of the attempted mission, a `TimedChange` with a
  * `subtract` `requirement` keyed to the mission card on the attempt (`setUntil`), which ends with the attempt. Null for
  * a pick that is not one of them, or with no attempt, which changes nothing.
@@ -228,7 +228,7 @@ export function runSubtractRequirement(
 }
 
 /**
- * The verb modify on a requirement (#2954, `ModifyEffectStep.requirementAttributes`): each attribute requirement of the
+ * The verb modify on a requirement (#2954, `ModifyEffectInstruction.requirementAttributes`): each attribute requirement of the
  * attempted mission changed by `by` for each of the player's completed missions of the type `perCompletedMission`, a
  * `TimedChange` with a `reduceAttributes` `requirement` keyed to the mission card on the attempt (`setUntil`), which
  * ends with the attempt and which `requirementAttributesReductionOf` reads where the attempted mission's row is built. A
@@ -237,7 +237,7 @@ export function runSubtractRequirement(
 export function runRequirementAttributesChange(
   table: TableState,
   source: { id: string; title: string },
-  change: NonNullable<ModifyEffectStep['requirementAttributes']>,
+  change: NonNullable<ModifyEffectInstruction['requirementAttributes']>,
 ): { table: TableState; record: EffectStepRecord } | null {
   const slot = table.attempt ? table.missions[table.attempt.missionIndex] : undefined;
   const mission = slot?.mission;
@@ -266,7 +266,7 @@ export function runRequirementAttributesChange(
  */
 export function runUnstop(
   table: TableState,
-  step: UnstopStep,
+  step: UnstopInstruction,
   candidates: readonly CardInstance[],
   picked: unknown,
 ): { table: TableState; record: EffectStepRecord } | null {

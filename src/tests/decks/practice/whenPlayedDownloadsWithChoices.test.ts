@@ -5,7 +5,7 @@ import { pendingPlayEffectOf } from '../../../app/decks/practice/game/pending';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { downloadTakes, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
-import { stepOf, type EffectStep } from '../../../lib/effectSteps';
+import { instructionOf, type Instruction } from '../../../lib/effectSteps';
 import { cardDefinitionOf } from '../../../lib/cards';
 import { renderHook } from '@testing-library/react';
 import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
@@ -84,14 +84,14 @@ const panelOf = (game: GameState, dispatch: jest.Mock = jest.fn()) =>
 const model = (name: string): PlayModel => playModelOf(name)!;
 const stages = (name: string, choices: number[] = []) =>
   playStagesOf(model(name), choices).map((s) => ({ step: recordStepName(s.lead), may: s.may }));
-const passingOf = (steps: EffectStep[]) => {
-  const of = stepOf(steps, 'download')?.of;
+const passingOf = (steps: Instruction[]) => {
+  const of = instructionOf(steps, 'download')?.of;
   return DECK.filter((c) => of?.kind === 'test' && downloadTakes(of, c.card)).map((c) => c.id);
 };
 const passing = (name: string) => passingOf(model(name).steps);
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
 const optionSteps = (name: string, option: number) => {
-  const choose = stepOf(model(name).steps, 'chooseOne')!;
+  const choose = instructionOf(model(name).steps, 'chooseOne')!;
   return choose.options[option].steps;
 };
 
@@ -278,7 +278,7 @@ describe('the "when you play" downloads of #2849', () => {
     const name = 'Mark Jameson Senior Mission Specialist';
 
     it('names one of the five card types of a deck, each a "may" download of that type', () => {
-      expect(stepOf(model(name).steps, 'chooseOne')!.options.map((o) => [o.text, passingOf(o.steps)])).toEqual([
+      expect(instructionOf(model(name).steps, 'chooseOne')!.options.map((o) => [o.text, passingOf(o.steps)])).toEqual([
         ['personnel', ['tn', 'picard']],
         ['ship', ['ship']],
         ['equipment', ['weapon', 'weapon2', 'relic']],

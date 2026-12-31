@@ -8,7 +8,7 @@
 // The record keeps the shape the step wrote before the verb (`removeDamage`, with the card, the ship and where the card
 // went), so a saved game's log and its replays read the same. `damageRemovedEventsOf` (`gameEvents.ts`) reads it back.
 
-import type { RemoveDamageStep } from '../../../../lib/effectSteps';
+import type { RemoveDamageInstruction } from '../../../../lib/effectSteps';
 import { removeDamageCandidates, removeDamageShipsOf } from '../orders';
 import type { CardInstance, TableState } from '../tableReducer';
 import { type MovePlace, moveCards } from './move';
@@ -30,7 +30,7 @@ export const damageRemovedTo = (card: CardInstance): MovePlace =>
  */
 export function runRemoveDamage(
   table: TableState,
-  step: RemoveDamageStep,
+  step: RemoveDamageInstruction,
   sourceId: string,
   ids: readonly string[],
 ): { table: TableState; record: EffectStepRecord } | null {

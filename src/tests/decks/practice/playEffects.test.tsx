@@ -14,7 +14,7 @@ import { playConditionLine, playConditionOf, playModelOf, PlayModel, playStagesO
 import type { CostMission } from '../../../lib/costModels/model';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import type { PendingPlayEffect } from '../../../app/decks/practice/game/pending';
-import { discardFromHand, discardFromHandOf, drawUpTo, drawUpToCount, handCount, stepOf } from '../../../lib/effectSteps';
+import { discardFromHand, discardFromHandOf, drawUpTo, drawUpToCount, handCount, instructionOf } from '../../../lib/effectSteps';
 
 // The stages of a model as the record names them (#1863), and whether each is a "may".
 const stageSummary = (m: PlayModel) => playStagesOf(m).map((s) => ({ step: recordStepName(s.lead), may: s.may }));
@@ -327,7 +327,7 @@ describe('the "when you play" kind discard from hand (#1808)', () => {
   });
 
   it('asks for N cards, or the whole hand when it holds fewer', () => {
-    const niala = discardFromHandOf(stepOf(playModelOf('Niala Intelligence Asset')!.steps, 'discard'))!;
+    const niala = discardFromHandOf(instructionOf(playModelOf('Niala Intelligence Asset')!.steps, 'discard'))!;
     expect(handCount(niala, 5)).toBe(2);
     expect(handCount(niala, 1)).toBe(1);
     expect(handCount(niala, 0)).toBe(0);

@@ -470,7 +470,7 @@ export type EffectStepRecord = EffectStepTail &
     // ability's own card, whose away team or crew at `mission` the one it `took` joins, and `removed` that card when the
     // stage then removed it from the game (Borum Selfless Hero).
     | { step: 'exchangeDiscard'; card?: string; took?: string; mission?: string; into?: 'hand' | 'play'; removed?: string[] }
-    // A step on the dilemma about to be revealed (#2186, `UnrevealedDilemmaStep`): what it did, and, for an overcome, the
+    // A step on the dilemma about to be revealed (#2186, `UnrevealedDilemmaInstruction`): what it did, and, for an overcome, the
     // dilemma's name, face up beneath `mission` once overcome. No name otherwise: the player has not seen it. With no
     // `to`, the dilemma was no longer face down on top of the stack.
     | { step: 'unrevealedDilemma'; to?: 'overcome' | 'stackBottom' | 'shuffleStack'; card?: string; mission?: string }

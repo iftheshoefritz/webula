@@ -28,7 +28,7 @@ import {
   exchangeNeedsNoPick,
   placeNeedsNoPick,
   stagesOf,
-  type UnstopStep,
+  type UnstopInstruction,
 } from '../../../../lib/effectSteps';
 import type { GameEventOf } from '../../../../lib/triggers/model';
 import { namesEventSubject, responseOfRow, eventMissionIndex, subjectCountOf, triggerRowsOf } from '../../../../lib/triggers';
@@ -427,7 +427,7 @@ export function triggerUseState(
   let table = start;
   let cost: TriggerCostRecord | undefined;
   // The place an `unstop` stage reads (#2197), before a cost that moves the source.
-  const unstopStep = triggerPlayerSteps(offer.row).find((st): st is UnstopStep => st.kind === 'unstop');
+  const unstopStep = triggerPlayerSteps(offer.row).find((st): st is UnstopInstruction => st.kind === 'unstop');
   const eventCards = 'cards' in offer.event && Array.isArray(offer.event.cards) ? offer.event.cards : [];
   const unstopScope = unstopStep
     ? triggerUnstopScopeOf(

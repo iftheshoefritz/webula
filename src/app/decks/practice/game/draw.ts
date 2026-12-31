@@ -17,7 +17,7 @@ import {
   drawUpToCount,
   drawWanted,
   downloadTakes,
-  type DrawStep,
+  type DrawInstruction,
 } from '../../../../lib/effectSteps';
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
 import { differentAffiliations } from '../../../../lib/costModels/model';
@@ -126,7 +126,7 @@ export function perUserCount(
  */
 export function runDraw(
   table: TableState,
-  step: DrawStep,
+  step: DrawInstruction,
   input: EffectStepInput,
   context: DrawContext,
 ): {

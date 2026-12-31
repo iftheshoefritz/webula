@@ -9,7 +9,7 @@ import { killRecordName, runDestroy, runDiscard, runKill } from '../../../app/de
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
-import { destroyThis, discardTopByDownloadedCost, isAutomaticStep, kill, killRandom } from '../../../lib/effectSteps';
+import { destroyThis, discardTopByDownloadedCost, isAutomaticInstruction, kill, killRandom } from '../../../lib/effectSteps';
 import { STEP_OF_EVENT } from '../../../lib/triggers/model';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -46,9 +46,9 @@ describe('the verbs destroy, discard and kill (#2329)', () => {
       may: true,
     });
     expect(killRandom()).toEqual({ kind: 'kill', of: { kind: 'randomAboutToFace' } });
-    expect(isAutomaticStep(destroyThis())).toBe(true);
-    expect(isAutomaticStep(discardTopByDownloadedCost())).toBe(true);
-    expect(isAutomaticStep(killRandom())).toBe(false);
+    expect(isAutomaticInstruction(destroyThis())).toBe(true);
+    expect(isAutomaticInstruction(discardTopByDownloadedCost())).toBe(true);
+    expect(isAutomaticInstruction(killRandom())).toBe(false);
     expect(recordStepName(destroyThis())).toBe('destroy');
     expect(recordStepName(discardTopByDownloadedCost())).toBe('discard');
     expect(recordStepName(killRandom())).toBe('killRandom');

@@ -15,16 +15,16 @@
 
 import type { Concern, CoverageReport } from './modelCoverage';
 import { CONCERNS } from './modelCoverage';
-import { bottomFromHand, discardFromHand, download, draw, score, shuffle, type DownloadTest, type EffectStep } from './effectSteps';
+import { bottomFromHand, discardFromHand, download, draw, score, shuffle, type DownloadTest, type Instruction } from './effectSteps';
 import type { Cost } from './costSteps';
 import type { PlayCondition } from './playModels';
 import { clauseUseLimit } from './useLimit';
 
 /** A draft row: what the registry of its concern takes, less the title, which the draft carries. */
 export type DraftRow =
-  | { registry: 'PLAY_MODELS'; text: string; condition?: PlayCondition; steps: EffectStep[] }
-  | { registry: 'RESOLVE_MODELS'; steps: EffectStep[] }
-  | { registry: 'ORDER_MODELS'; index: number; text: string; cost: Cost; oncePerTurn?: true; steps: EffectStep[] };
+  | { registry: 'PLAY_MODELS'; text: string; condition?: PlayCondition; steps: Instruction[] }
+  | { registry: 'RESOLVE_MODELS'; steps: Instruction[] }
+  | { registry: 'ORDER_MODELS'; index: number; text: string; cost: Cost; oncePerTurn?: true; steps: Instruction[] };
 
 /** One draft: the title, the clause it came from, the template that matched, and the row. */
 export interface CardDraft {
@@ -206,14 +206,14 @@ export function phraseTest(phrase: string): { upTo: number; test: DownloadTest[]
 const ONCE = / You may do this only once each turn\.$/i;
 const N = '(a|an|one|two|three|four|five|six|seven|\\d+)';
 
-const downloadSteps = (phrase: string): EffectStep[] | null => {
+const downloadSteps = (phrase: string): Instruction[] | null => {
   const of = phraseTest(phrase);
   return of && Object.keys(of.test[0]).length ? [download(of.upTo, of.testText, of.test), shuffle()] : null;
 };
 
 // One step of an effect: "draw three cards", "download a [Voy] ship", "score 5 points", "discard a card from hand",
 // "place three cards from hand on the bottom of your deck"; `may` from a "you may" before it.
-function stepsOf(part: string, may: boolean): EffectStep[] | null {
+function stepsOf(part: string, may: boolean): Instruction[] | null {
   const e = part.trim().replace(/\.$/, '');
   let m = new RegExp(`^draw ${N} cards?$`, 'i').exec(e);
   if (m) return [draw(countOf(m[1])!, { may })];
@@ -238,14 +238,14 @@ function stepsOf(part: string, may: boolean): EffectStep[] | null {
  * discard a card from hand", "draw three cards, then place three cards from hand on the bottom of your deck". The
  * first step is a "may" when the clause says "you may".
  */
-export function chainSteps(text: string, may = false): EffectStep[] | null {
+export function chainSteps(text: string, may = false): Instruction[] | null {
   const parts = text
     .trim()
     .replace(/\.$/, '')
     .split(
       /\.\s+If you do,\s+|,?\s+then\s+|\.\s+|\s+and then\s+|\s+and\s+(?=(?:draw|discard|download|score|place)\b)|\s+to\s+(?=(?:draw|download|score)\b)/i,
     );
-  const steps: EffectStep[] = [];
+  const steps: Instruction[] = [];
   for (const [i, part] of parts.entries()) {
     const s = stepsOf(part, may && i === 0);
     if (!s) return null;

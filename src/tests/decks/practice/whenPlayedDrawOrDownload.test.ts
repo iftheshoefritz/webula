@@ -5,7 +5,7 @@ import { pendingPlayEffectOf } from '../../../app/decks/practice/game/pending';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { downloadTakes, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
-import { stepOf } from '../../../lib/effectSteps';
+import { instructionOf } from '../../../lib/effectSteps';
 import { cardDefinitionOf } from '../../../lib/cards';
 
 // Issue #2785 (part of #2761): eleven "When you play this personnel" clauses of the shipped decks, a draw or a
@@ -57,7 +57,7 @@ const play = (t: TableState, id: string): GameState => send(initialGameState(t),
 const model = (name: string): PlayModel => playModelOf(name)!;
 const stages = (name: string) => playStagesOf(model(name)).map((s) => ({ step: recordStepName(s.lead), may: s.may }));
 const passing = (name: string) => {
-  const of = stepOf(model(name).steps, 'download')?.of;
+  const of = instructionOf(model(name).steps, 'download')?.of;
   return DECK.filter((c) => of?.kind === 'test' && downloadTakes(of, c.card)).map((c) => c.id);
 };
 const conditionOf = (game: GameState) => pendingPlayEffectOf(game)?.condition?.status;

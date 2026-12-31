@@ -11,7 +11,7 @@ import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
 import { examineCount, examineTakeMax, examineTakeMin, examineTakes, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
-import { examinesDrawDeck, stepOf, type ExamineDrawDeckStep } from '../../../lib/effectSteps';
+import { examinesDrawDeck, instructionOf, type ExamineDrawDeckInstruction } from '../../../lib/effectSteps';
 
 // The stages of a model as the record names them (#1863), and whether each is a "may".
 const stageSummary = (m: PlayModel) => playStagesOf(m).map((s) => ({ step: recordStepName(s.lead), may: s.may }));
@@ -62,8 +62,8 @@ const played = (id = 'drone', t: TableState = table()): GameState => dispatch(in
 const lastText = (game: GameState) => logEntryText(game.log[game.log.length - 1]);
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
 // The examine of the top of the draw deck (#2307: the default selector of the verb).
-const model = (name: string): ExamineDrawDeckStep => {
-  const step = stepOf(playModelOf(name)!.steps, 'examine')!;
+const model = (name: string): ExamineDrawDeckInstruction => {
+  const step = instructionOf(playModelOf(name)!.steps, 'examine')!;
   if (!examinesDrawDeck(step)) throw new Error(`${name} examines no draw deck`);
   return step;
 };

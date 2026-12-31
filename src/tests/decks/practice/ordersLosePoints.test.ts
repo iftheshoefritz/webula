@@ -8,7 +8,7 @@ import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { costPayable, unstopCandidates } from '../../../app/decks/practice/orders';
 import { orderModelsOf } from '../../../lib/orderModels';
 import { draftOf } from '../../../lib/cardDrafts';
-import type { UnstopStep } from '../../../lib/effectSteps';
+import type { UnstopInstruction } from '../../../lib/effectSteps';
 
 // Issue #2020: the cost "lose N points" and the step "unstop up to N personnel". Invented personnel, under the titles
 // of the two orders.
@@ -64,8 +64,8 @@ const stoppedIds = (t: TableState) =>
     .filter((c) => c.stopped)
     .map((c) => c.id);
 
-const furelStep = orderModelsOf('Furel Resistance Scout')[0].steps[0] as UnstopStep;
-const eventStep = orderModelsOf("They're Still Coming Through!")[0].steps[0] as UnstopStep;
+const furelStep = orderModelsOf('Furel Resistance Scout')[0].steps[0] as UnstopInstruction;
+const eventStep = orderModelsOf("They're Still Coming Through!")[0].steps[0] as UnstopInstruction;
 
 describe('the cost "lose 5 points" (#2020): Furel Resistance Scout', () => {
   const awayTeam = [FUREL, ALLY('a1'), ALLY('a2'), ALLY('a3', false), OTHER];

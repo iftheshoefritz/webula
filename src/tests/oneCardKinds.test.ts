@@ -18,11 +18,11 @@ import ts from 'typescript';
 import { CARD_DEFINITIONS } from '../lib/cards';
 import { defineCard, type CardDefinition } from '../lib/cards/model';
 import type { AttemptAbility, GainOf } from '../lib/attemptAbilities';
-import { changeDraw, drawUpTo, examineCards, examineOf, examinesDrawDeck, revealCards, type EffectStep } from '../lib/effectSteps';
+import { changeDraw, drawUpTo, examineCards, examineOf, examinesDrawDeck, revealCards, type Instruction } from '../lib/effectSteps';
 import type { Cost } from '../lib/costSteps';
 import type { MissionAbility } from '../lib/missionModels';
 import { RULE_TRIGGER_ROWS } from '../lib/triggers/rules';
-import type { TriggerRow, TriggerStep } from '../lib/triggers/model';
+import type { TriggerRow, TriggerInstruction } from '../lib/triggers/model';
 
 const ROOT = join(__dirname, '..', '..');
 
@@ -39,7 +39,7 @@ const AUDIT_HEADING = '**The audit of the allow list.**';
 const VOCABULARIES = {
   effectStep: {
     file: 'src/lib/triggers/model.ts',
-    type: 'TriggerStep',
+    type: 'TriggerInstruction',
     read: 'kinds',
     also: [
       { file: 'src/lib/costSteps.ts', type: 'CostStep' },
@@ -289,7 +289,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
     const key: KindKey = `${vocabulary} ${kind}`;
     uses.set(key, (uses.get(key) ?? new Set()).add(user));
   };
-  const steps = (list: readonly (EffectStep | TriggerStep)[], user: string): void => {
+  const steps = (list: readonly (Instruction | TriggerInstruction)[], user: string): void => {
     for (const step of list) {
       add('effectStep', step.kind, user);
       if (step.kind === 'draw') add('draw.count', step.count.kind, user);
@@ -616,7 +616,7 @@ const ALLOWED = new Map<string, string>([
     'the target\'s own attribute added to another of its attributes, "add that personnel\'s Strength to his or her Cunning"',
   ], // Resistance Rifle; Korinas Observer from the Obsidian Order
   // The part of a trigger row's effect the player does by hand (#2735), on an opponent's cards, which are not on the
-  // table (#2242), the twin of `CombatStep.ifWinByHand`.
+  // table (#2242), the twin of `CombatInstruction.ifWinByHand`.
   ['triggerRowField byHand', "a trigger row's effect on an opponent's cards, which the log tells the player to do by hand"], // Ferocity; Kurn Bajoran Security Officer
   // #3160: the hand-arc steps are on the prompt for every row, so a trigger row's opt-in now governs only its draws, its
   // download and an exchange's table side, which only Six of Ten's download has today.
@@ -677,8 +677,8 @@ describe('one-card step kinds (#2291)', () => {
   });
 
   describe('the guard, on invented cards', () => {
-    const step = (kind: string) => ({ kind }) as unknown as EffectStep;
-    const card = (title: string, ...steps: EffectStep[]) =>
+    const step = (kind: string) => ({ kind }) as unknown as Instruction;
+    const card = (title: string, ...steps: Instruction[]) =>
       defineCard(title, [
         {
           clause: 'Order - Invented.',
@@ -724,7 +724,7 @@ describe('one-card step kinds (#2291)', () => {
         options: [
           {
             text: 'invent',
-            steps: [step('inventedVerb') as Exclude<EffectStep, { kind: 'chooseOne' }>],
+            steps: [step('inventedVerb') as Exclude<Instruction, { kind: 'chooseOne' }>],
           },
         ],
       });
@@ -744,7 +744,7 @@ describe('one-card step kinds (#2291)', () => {
         take: { kind: 'fixed', count: 1 },
         mustTake: false,
         rest: 'bottomOrdered',
-      } as EffectStep;
+      } as Instruction;
       const uses = usesOf([card('Invented Seer', examineCards({ kind: 'dilemmaStack' }), revealCards({ kind: 'hand' }), drawDeck)]);
       expect(uses.get('examine.of dilemmaStack')).toEqual(new Set(['Invented Seer']));
       expect(uses.get('examine.of hand')).toEqual(new Set(['Invented Seer']));

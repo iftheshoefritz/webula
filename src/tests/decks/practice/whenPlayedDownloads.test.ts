@@ -5,7 +5,7 @@ import { pendingPlayEffectOf } from '../../../app/decks/practice/game/pending';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { downloadTakes, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
-import { downloadMayTakeNone, stepOf } from '../../../lib/effectSteps';
+import { downloadMayTakeNone, instructionOf } from '../../../lib/effectSteps';
 import { cardDefinitionOf } from '../../../lib/cards';
 
 // Issue #2848 (part of #2793, #2760): seven "When you play this personnel" downloads of the shipped decks, built of
@@ -70,7 +70,7 @@ const play = (t: TableState, id: string): GameState => send(initialGameState(t),
 const model = (name: string): PlayModel => playModelOf(name)!;
 const stages = (name: string) => playStagesOf(model(name)).map((s) => ({ step: recordStepName(s.lead), may: s.may }));
 const passingOf = (steps: PlayModel['steps']) => {
-  const of = stepOf(steps, 'download')?.of;
+  const of = instructionOf(steps, 'download')?.of;
   return DECK.filter((c) => of?.kind === 'test' && downloadTakes(of, c.card)).map((c) => c.id);
 };
 const passing = (name: string) => passingOf(model(name).steps);

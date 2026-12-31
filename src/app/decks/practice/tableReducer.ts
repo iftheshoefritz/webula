@@ -20,7 +20,7 @@ import {
   replacePickOf,
   triggerRowsFor,
   type GameEventOf,
-  type RevealedCardStep,
+  type RevealedCardInstruction,
   type SkillUse,
   type TriggerContext,
 } from '../../../lib/triggers';
@@ -1358,7 +1358,7 @@ function standingRevealOf(table: TableState): GameEventOf<'dilemmaRevealed'> | n
 function revealTriggerSourcesOf(
   table: TableState,
   kind: 'selectAgain' | 'replacePick',
-): { source: CardInstance; step: RevealedCardStep; event: GameEventOf<'dilemmaRevealed'>; context: TriggerContext }[] {
+): { source: CardInstance; step: RevealedCardInstruction; event: GameEventOf<'dilemmaRevealed'>; context: TriggerContext }[] {
   if (
     table.attempt?.revealSnapshot?.applied?.length ||
     table.attempt?.revealSnapshot?.preventedActions?.length ||
@@ -1371,7 +1371,7 @@ function revealTriggerSourcesOf(
   const view = tableViewOf(table);
   const onTable = table.missions.flatMap((slot) => [...slot.awayTeam, ...slot.ships.flatMap((ship) => ship.crew ?? [])]);
   return triggerRowsFor('dilemmaRevealed').flatMap((row) => {
-    const step = row.steps.find((s): s is RevealedCardStep => s.kind === kind);
+    const step = row.steps.find((s): s is RevealedCardInstruction => s.kind === kind);
     if (!step) return [];
     const place = row.source === 'core' ? table.core : row.source === 'hand' ? table.hand : row.source === 'table' ? onTable : [];
     const copies = place.filter((source) => titled(source, row.title));
