@@ -28,6 +28,15 @@ import type { EffectStepAction, InstructionRunner, RecordSpec, RollStage } from 
 import { combatRunner, type CombatRecord } from './combat';
 import { joinRunner, type JoinRecord } from './join';
 import { preventEngagementRunner, type PreventEngagementRecord } from './preventEngagement';
+import { flipMissionRunner, type FlipMissionRecord } from './flipMission';
+import { beginSegmentRunner, type BeginSegmentRecord } from './beginSegment';
+import { flipPileRunner, type FlipPileRecord } from './flipPile';
+import { restoreRangeRunner, type RestoreRangeRecord } from './restoreRange';
+import { endAttemptRunner, type EndAttemptRecord } from './endAttempt';
+import { unrevealedDilemmaRunner, type UnrevealedDilemmaRecord } from './unrevealedDilemma';
+import { changeDrawRunner } from './changeDraw';
+import { changeSpendRunner } from './changeSpend';
+import { attemptChangeRecords, type AttemptChangeRecord } from './attemptChange';
 import { playAsIfInHandRunner, type PlayAsIfInHandRecord } from './playAsIfInHand';
 import { nameCardRunner, type NameCardRecord } from './nameCard';
 import { removeDamageRunner, type RemoveDamageRecord } from './removeDamage';
@@ -53,6 +62,14 @@ type MovedRecordOf = {
   combat: CombatRecord;
   join: JoinRecord;
   preventEngagement: PreventEngagementRecord;
+  flipMission: FlipMissionRecord;
+  beginSegment: BeginSegmentRecord;
+  flipPile: FlipPileRecord;
+  restoreRange: RestoreRangeRecord;
+  endAttempt: EndAttemptRecord;
+  unrevealedDilemma: UnrevealedDilemmaRecord;
+  changeDraw: AttemptChangeRecord;
+  changeSpend: AttemptChangeRecord;
   playAsIfInHand: PlayAsIfInHandRecord;
   nameCard: NameCardRecord;
   removeDamage: RemoveDamageRecord;
@@ -90,6 +107,14 @@ const runners = (): InstructionRunners => ({
   combat: combatRunner,
   join: joinRunner,
   preventEngagement: preventEngagementRunner,
+  flipMission: flipMissionRunner,
+  beginSegment: beginSegmentRunner,
+  flipPile: flipPileRunner,
+  restoreRange: restoreRangeRunner,
+  endAttempt: endAttemptRunner,
+  unrevealedDilemma: unrevealedDilemmaRunner,
+  changeDraw: changeDrawRunner,
+  changeSpend: changeSpendRunner,
   playAsIfInHand: playAsIfInHandRunner,
   nameCard: nameCardRunner,
   removeDamage: removeDamageRunner,
@@ -116,6 +141,14 @@ const recordSpecs = (): RecordSpecs => ({
   ...combatRunner.records,
   ...joinRunner.records,
   ...preventEngagementRunner.records,
+  ...flipMissionRunner.records,
+  ...beginSegmentRunner.records,
+  ...flipPileRunner.records,
+  ...restoreRangeRunner.records,
+  ...endAttemptRunner.records,
+  ...unrevealedDilemmaRunner.records,
+  // `changeDraw` and `changeSpend` share their record (#3227): its spec is taken once, from the module they share.
+  ...attemptChangeRecords,
   ...playAsIfInHandRunner.records,
   ...nameCardRunner.records,
   ...removeDamageRunner.records,

@@ -7,6 +7,18 @@ import { recordStepName, runStage } from '../../../app/decks/practice/game/runSt
 import { isMovedRecordName, movedRollOf, movedRolls } from '../../../app/decks/practice/game/instructions';
 import {
   beginCombat,
+  beginDiscardKeepingAnyHand,
+  changeDraw,
+  changeSpend,
+  drawToSpend,
+  endAttemptReturningStack,
+  flipDilemmaPile,
+  flipThisMission,
+  maySpendIfCommands,
+  preventAndOvercomeUnrevealed,
+  shuffleAndReplaceStack,
+  unrevealedToStackBottom,
+  type RestoreRangeInstruction,
   chooseAffiliation,
   chooseSkill,
   fromDiscardToHand,
@@ -535,6 +547,97 @@ describe('the records of a moved combat, join and preventEngagement (#3226)', ()
       const pending = { entry: 0, name: 'src', target: { source: 'src', index: 0 }, stage, steps: [begin] };
       const subject = { kind: 'trigger', pending, stage };
       return runStage(initialGameState(inProgress), subject as unknown as Parameters<typeof runStage>[1], input);
+    };
+    expect(run([step])).not.toBeNull();
+    expect(run([draw(1)])).not.toBeNull();
+    expect(run([draw(1), step])).toBeNull();
+  });
+});
+
+describe('the records of the moved small kinds (#3227)', () => {
+  it.each<[EffectStepRecord, string]>([
+    [{ step: 'flipMission', mission: 'Meridian', flipped: true }, 'Flipped Meridian to its back'],
+    [{ step: 'flipMission', mission: 'Meridian', flipped: false }, 'Flipped Meridian to its front'],
+    [
+      { step: 'beginSegment', segment: 'discard', handLimit: 'any' },
+      'Began the Discard Excess Cards segment, keeping any number of cards in hand',
+    ],
+    [{ step: 'beginSegment', segment: 'discard' }, 'Began the Discard Excess Cards segment'],
+    [{ step: 'flipPile', count: 4 }, 'Flipped the dilemma pile over (4 cards)'],
+    [{ step: 'restoreRange', ships: ['Invented Cruiser'] }, 'Restored the Range Invented Cruiser used this turn'],
+    [{ step: 'restoreRange', ships: [] }, 'Restored no Range: no ship used any this turn'],
+    [
+      { step: 'endAttempt', mission: 'Moab IV', returned: ['Invented Wall'] },
+      'Ended the mission attempt at Moab IV, returning Invented Wall to the dilemma pile',
+    ],
+    [{ step: 'endAttempt', mission: 'Moab IV', returned: [] }, 'Ended the mission attempt at Moab IV'],
+    [{ step: 'endAttempt', returned: [] }, 'Ended no mission attempt'],
+    [
+      { step: 'unrevealedDilemma', to: 'overcome', card: 'Invented Wall', mission: 'Moab IV' },
+      'Prevented and overcame Invented Wall before it was revealed; it goes under Moab IV',
+    ],
+    [{ step: 'unrevealedDilemma', to: 'stackBottom' }, 'Placed the dilemma about to be revealed on the bottom of the dilemma stack'],
+    [{ step: 'unrevealedDilemma', to: 'shuffleStack' }, 'Shuffled and replaced the dilemma stack'],
+    [{ step: 'unrevealedDilemma' }, 'Found no dilemma about to be revealed'],
+    [{ step: 'attemptChange' }, 'Changed no attempt'],
+    [{ step: 'attemptChange', drawChange: -1 }, 'Draw −1'],
+    [{ step: 'attemptChange', spendChange: 1 }, 'Spend +1'],
+  ])('loads %j and reads it as before', (record, words) => {
+    expect(isEffectStepRecord(JSON.parse(JSON.stringify(record)))).toBe(true);
+    expect(text(record).toLowerCase()).toContain(words.toLowerCase());
+  });
+
+  it('writes no clause of its own for a change of the attempt', () => {
+    expect(text({ step: 'attemptChange', drawChange: -1 }).toLowerCase()).not.toContain('changed no attempt');
+  });
+
+  it.each([
+    { step: 'flipMission', mission: '', flipped: true },
+    { step: 'flipMission', mission: 'Meridian' },
+    { step: 'beginSegment', segment: 'orders' },
+    { step: 'beginSegment', segment: 'discard', handLimit: 9 },
+    { step: 'flipPile', count: -1 },
+    { step: 'restoreRange', ships: 'Invented Cruiser' },
+    { step: 'endAttempt', mission: 'Moab IV' },
+    { step: 'endAttempt', mission: 3, returned: [] },
+    { step: 'unrevealedDilemma', to: 'overcome' },
+    { step: 'unrevealedDilemma', to: 'stackBottom', card: 'Invented Wall' },
+    { step: 'unrevealedDilemma', to: 'elsewhere' },
+    { step: 'attemptChange', drawChange: 0.5 },
+  ])('refuses %j', (record) => {
+    expect(isEffectStepRecord(record)).toBe(false);
+  });
+
+  it('names the stage of each kind as before', () => {
+    const restore: RestoreRangeInstruction = { kind: 'restoreRange', of: { kind: 'eventInvolved' } };
+    expect(recordStepName(flipThisMission())).toBe('flipMission');
+    expect(recordStepName(beginDiscardKeepingAnyHand())).toBe('beginSegment');
+    expect(recordStepName(flipDilemmaPile())).toBe('flipPile');
+    expect(recordStepName(restore)).toBe('restoreRange');
+    expect(recordStepName(endAttemptReturningStack())).toBe('endAttempt');
+    expect(recordStepName(preventAndOvercomeUnrevealed())).toBe('unrevealedDilemma');
+    expect(recordStepName(unrevealedToStackBottom())).toBe('unrevealedDilemma');
+    expect(recordStepName(shuffleAndReplaceStack())).toBe('unrevealedDilemma');
+    const [upTo, perDrawLost] = drawToSpend(3);
+    expect(recordStepName(changeDraw(-1))).toBe('attemptChange');
+    expect(recordStepName(upTo)).toBe('attemptChange');
+    expect(recordStepName(changeSpend(1))).toBe('attemptChange');
+    expect(recordStepName(perDrawLost)).toBe('attemptChange');
+    expect(recordStepName(maySpendIfCommands(1, []))).toBe('attemptChange');
+  });
+
+  // Each of the four leads its stage, as it did below the guard of `runStage` before the move: a stage that holds one
+  // after another instruction is refused whole.
+  it.each<[string, Instruction]>([
+    ['beginSegment', beginDiscardKeepingAnyHand()],
+    ['flipPile', flipDilemmaPile()],
+    ['endAttempt', endAttemptReturningStack()],
+    ['unrevealedDilemma', unrevealedToStackBottom()],
+  ])('refuses a %s that does not lead its stage', (_, step) => {
+    const run = (steps: Instruction[]) => {
+      const stage = { index: 0, lead: steps[0], steps, may: false };
+      const subject = { kind: 'trigger', pending: { entry: 0, name: 'src', target: { source: 'src', index: 0 }, stage }, stage };
+      return runStage(initialGameState(initialTableState), subject as unknown as Parameters<typeof runStage>[1], {});
     };
     expect(run([step])).not.toBeNull();
     expect(run([draw(1)])).not.toBeNull();

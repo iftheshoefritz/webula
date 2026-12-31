@@ -196,17 +196,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
   // A moved kind (#3217) answers from its game half (`game/instructions/`).
   if (isMovedInstruction(step)) return runnerOf(step).leadsWithoutInput(step);
   switch (step.kind) {
-    case 'flipMission':
-    // The turn moved to a segment, and the dilemma pile flipped (#2640, Quick Trip).
-    case 'beginSegment':
-    case 'flipPile':
-    // The Range of the player's ships, restored (#2823).
-    case 'restoreRange':
-    // The end of the attempt, its stack back to the dilemma pile (#2982).
-    case 'endAttempt':
-    // An instruction on the dilemma about to be revealed (#2186), a shuffle of the stack in the order the action carries.
-    case 'unrevealedDilemma':
-      return true;
     case 'place':
       return placeNeedsNoPick(step);
     case 'exchange':
@@ -239,10 +228,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
           !step.byPickedCost &&
           Object.keys(step.changes).length > 0)
       );
-    case 'changeDraw':
-      return !step.upTo;
-    case 'changeSpend':
-      return !step.may;
     // Input: each of these waits for a pick or a choice of the player.
     case 'searchDilemmaPile':
     case 'chooseOne':

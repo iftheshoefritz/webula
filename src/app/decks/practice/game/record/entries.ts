@@ -87,16 +87,10 @@ export type EffectRecordStepName =
   | 'exchangeTop'
   | 'place'
   | 'takeDilemmas'
-  | 'attemptChange'
   | 'searchDilemmas'
   | 'overcomeToPile'
   | 'unchosenOnThis'
   | 'exchangeDilemma'
-  | 'flipMission'
-  | 'beginSegment'
-  | 'flipPile'
-  | 'restoreRange'
-  | 'endAttempt'
   | 'topOnThis'
   | 'handOnThis'
   | 'inPlayOnThis'
@@ -105,7 +99,6 @@ export type EffectRecordStepName =
   | 'dilemmasBeneath'
   | 'cardsBeneath'
   | 'beneath'
-  | 'unrevealedDilemma'
   | 'exchangeFacedDilemma'
   | 'exchangeBeneath'
   | 'exchangeDiscard'
@@ -193,17 +186,6 @@ export type EffectStepRecord = EffectStepTail &
     // Not Easily Avoided (#2152): the dilemma chosen and put on top of the shuffled dilemma pile; none from an empty pile.
     // With `toStack` (#2664, Machinations), the chosen dilemma went to the front of the dilemma stack.
     | { step: 'searchDilemmas'; card?: string; toStack?: true }
-    // The mission a `flipMission` instruction turned over (#2189), and whether it shows its back now.
-    | { step: 'flipMission'; mission: string; flipped: boolean }
-    // The segment a `beginSegment` instruction began (#2640, Quick Trip), and the hand limit it set for the rest of the turn.
-    | { step: 'beginSegment'; segment: 'discard'; handLimit?: 'any' }
-    // The count of the dilemma pile a `flipPile` instruction turned over (#2640, Quick Trip).
-    | { step: 'flipPile'; count: number }
-    // The ships a `restoreRange` instruction gave their full Range again (#2823), none when no ship had used any.
-    | { step: 'restoreRange'; ships: string[] }
-    // The attempt an `endAttempt` instruction ended (#2982, Kes Getting Back): its mission, and the dilemmas of the stack it
-    // returned to the bottom of the dilemma pile, the faced one first; no mission when there was no attempt.
-    | { step: 'endAttempt'; mission?: string; returned: string[] }
     // The personnel a `fromBotBrig` instruction took from the bot's brig and the ship they boarded (#2283); none: empty.
     | { step: 'fromBotBrig'; cards: string[]; ship?: string }
     // An exchange (#1765): the hand's personnel and the table's; `replaced` when the table's went to the discard pile.
@@ -273,9 +255,6 @@ export type EffectStepRecord = EffectStepTail &
     // With `hand` (#3055, Yelgrun Blunt Negotiator): the cards of the hand put on the bottom of the draw deck, in their
     // shuffled order, for as many from its bottom, not named either; empty, no card was exchanged. No `card` then.
     | { step: 'exchangeTop'; card?: string; hand?: string[] }
-    // A change of the draw or the spend of the attempt in progress (#2099), its numbers in the tail; with neither,
-    // no attempt was in progress.
-    | { step: 'attemptChange' }
     // The overcome dilemma a trigger's event named (#2166, Shran In Archer's Debt), by name, and the mission it left
     // for the bottom of the dilemma pile; neither when it was no longer beneath a mission.
     | { step: 'overcomeToPile'; card?: string; mission?: string }
@@ -299,10 +278,6 @@ export type EffectStepRecord = EffectStepTail &
     // ability's own card, whose away team or crew at `mission` the one it `took` joins, and `removed` that card when the
     // stage then removed it from the game (Borum Selfless Hero).
     | { step: 'exchangeDiscard'; card?: string; took?: string; mission?: string; into?: 'hand' | 'play'; removed?: string[] }
-    // An instruction on the dilemma about to be revealed (#2186, `UnrevealedDilemmaInstruction`): what it did, and, for an overcome, the
-    // dilemma's name, face up beneath `mission` once overcome. No name otherwise: the player has not seen it. With no
-    // `to`, the dilemma was no longer face down on top of the stack.
-    | { step: 'unrevealedDilemma'; to?: 'overcome' | 'stackBottom' | 'shuffleStack'; card?: string; mission?: string }
     | { step: EffectRecordStepName; skipped: true }
   );
 
@@ -1139,16 +1114,10 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectReco
   'exchangeTop',
   'place',
   'takeDilemmas',
-  'attemptChange',
   'searchDilemmas',
   'overcomeToPile',
   'unchosenOnThis',
   'exchangeDilemma',
-  'flipMission',
-  'beginSegment',
-  'flipPile',
-  'restoreRange',
-  'endAttempt',
   'topOnThis',
   'handOnThis',
   'inPlayOnThis',
@@ -1157,7 +1126,6 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectReco
   'dilemmasBeneath',
   'cardsBeneath',
   'beneath',
-  'unrevealedDilemma',
   'exchangeFacedDilemma',
   'exchangeBeneath',
   'exchangeDiscard',
@@ -1220,7 +1188,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'download' && s.shipId !== undefined && typeof s.shipId !== 'string') return false;
   // A moved kind's record (#3217) is checked by its game half.
   if (isMovedRecordName(s.step)) return movedRecordIsValid(s.step, s);
-  if (s.step === 'attemptChange') return true;
   if (s.step === 'overcomeToPile')
     return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
   if (s.step === 'exchangeDiscard' && s.into !== undefined) {
@@ -1238,10 +1205,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       ? s.took === undefined && s.mission === undefined
       : typeof s.card === 'string' && typeof s.took === 'string' && typeof s.mission === 'string';
   }
-  if (s.step === 'unrevealedDilemma') {
-    if (s.to === 'overcome') return typeof s.card === 'string' && s.card !== '' && typeof s.mission === 'string' && s.mission !== '';
-    return (s.to === undefined || s.to === 'stackBottom' || s.to === 'shuffleStack') && s.card === undefined && s.mission === undefined;
-  }
   if (s.step === 'searchDilemmas')
     return (s.card === undefined || (typeof s.card === 'string' && s.card !== '')) && (s.toStack === undefined || s.toStack === true);
   if (s.step === 'bottom') return isIndex(s.count) && (s.top === undefined || s.top === true);
@@ -1257,11 +1220,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       (s.from === undefined || s.from === 'brig' || s.from === 'play' || s.from === 'discardPile')
     );
   if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
-  if (s.step === 'beginSegment') return s.segment === 'discard' && (s.handLimit === undefined || s.handLimit === 'any');
-  if (s.step === 'flipPile') return isIndex(s.count);
-  if (s.step === 'restoreRange') return isNames(s.ships);
-  if (s.step === 'endAttempt') return isNames(s.returned) && (s.mission === undefined || typeof s.mission === 'string');
-  if (s.step === 'flipMission') return typeof s.mission === 'string' && s.mission !== '' && typeof s.flipped === 'boolean';
   if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
   if (s.step === 'dilemmasBeneath' || s.step === 'cardsBeneath')
     return isNames(s.cards) && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));

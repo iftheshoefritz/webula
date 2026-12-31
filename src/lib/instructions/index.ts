@@ -22,6 +22,14 @@ import { shuffleSpec, type ShuffleInstruction } from './shuffle';
 import { combatSpec, type CombatInstruction } from './combat';
 import { joinSpec, type JoinInstruction } from './join';
 import { preventEngagementSpec, type PreventEngagementInstruction } from './preventEngagement';
+import { flipMissionSpec, type FlipMissionInstruction } from './flipMission';
+import { beginSegmentSpec, type BeginSegmentInstruction } from './beginSegment';
+import { flipPileSpec, type FlipPileInstruction } from './flipPile';
+import { restoreRangeSpec, type RestoreRangeInstruction } from './restoreRange';
+import { endAttemptSpec, type EndAttemptInstruction } from './endAttempt';
+import { unrevealedDilemmaSpec, type UnrevealedDilemmaInstruction } from './unrevealedDilemma';
+import { changeDrawSpec, type ChangeDrawInstruction } from './changeDraw';
+import { changeSpendSpec, type ChangeSpendInstruction } from './changeSpend';
 import { playAsIfInHandSpec, type PlayAsIfInHandInstruction } from './playAsIfInHand';
 import { nameCardSpec, type NameCardInstruction } from './nameCard';
 import { removeDamageSpec, type RemoveDamageInstruction } from './removeDamage';
@@ -56,6 +64,14 @@ export type MovedInstruction =
   | CombatInstruction
   | JoinInstruction
   | PreventEngagementInstruction
+  | FlipMissionInstruction
+  | BeginSegmentInstruction
+  | FlipPileInstruction
+  | RestoreRangeInstruction
+  | EndAttemptInstruction
+  | UnrevealedDilemmaInstruction
+  | ChangeDrawInstruction
+  | ChangeSpendInstruction
   | PlayAsIfInHandInstruction
   | NameCardInstruction
   | RemoveDamageInstruction
@@ -81,6 +97,14 @@ export const INSTRUCTION_SPECS: { [K in MovedInstruction['kind']]: InstructionSp
   combat: combatSpec,
   join: joinSpec,
   preventEngagement: preventEngagementSpec,
+  flipMission: flipMissionSpec,
+  beginSegment: beginSegmentSpec,
+  flipPile: flipPileSpec,
+  restoreRange: restoreRangeSpec,
+  endAttempt: endAttemptSpec,
+  unrevealedDilemma: unrevealedDilemmaSpec,
+  changeDraw: changeDrawSpec,
+  changeSpend: changeSpendSpec,
   playAsIfInHand: playAsIfInHandSpec,
   nameCard: nameCardSpec,
   removeDamage: removeDamageSpec,
