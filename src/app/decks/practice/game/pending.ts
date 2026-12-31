@@ -20,7 +20,7 @@ import {
   downloadPlaceShips,
   DownloadTo,
   EffectStage,
-  EffectStep,
+  Instruction,
   stagesOf,
   unchosenTypeTakes,
   withPlayedSpecies,
@@ -34,7 +34,7 @@ import {
   withNamedSkill,
   type DownloadOf,
   type DownloadedCard,
-  type UnstopStep,
+  type UnstopInstruction,
 } from '../../../../lib/effectSteps';
 import { botDeckRowsOf, botTriggerRowsFor, triggerRowsOf, type TriggerRow } from '../../../../lib/triggers';
 import { botPileTriggerTitles } from '../../../../lib/dilemmaBot/botPiles';
@@ -494,7 +494,7 @@ export interface PendingTrigger {
 export function triggerUnstopCandidatesOf(
   state: { table: TableState; log: RecordEntry[] },
   pending: Pick<PendingTrigger, 'entry'>,
-  step: UnstopStep,
+  step: UnstopInstruction,
 ): CardInstance[] {
   const used = state.log[pending.entry];
   const scope = used?.kind === 'triggerUsed' && isNames(used.unstopScope) ? used.unstopScope : step.at || step.present ? [] : undefined;
@@ -586,8 +586,8 @@ export const isTriggerUsed = (entry: RecordEntry): entry is Extract<RecordEntry,
   entry.kind === 'triggerUsed' && isTriggerTarget(entry.target) && typeof entry.card === 'string' && isPlayEffectRecord(entry.effect);
 
 /** The steps of a trigger row the player runs: a `botDeck` row's bot-only step (#1906) is never one. */
-export const triggerPlayerSteps = (row: TriggerRow): EffectStep[] =>
-  row.steps.filter((s): s is EffectStep => s.kind !== 'botRedrawDilemmas' && s.kind !== 'selectAgain' && s.kind !== 'replacePick');
+export const triggerPlayerSteps = (row: TriggerRow): Instruction[] =>
+  row.steps.filter((s): s is Instruction => s.kind !== 'botRedrawDilemmas' && s.kind !== 'selectAgain' && s.kind !== 'replacePick');
 
 /**
  * The stages of a trigger row's player steps, with the options its `chooseOne` stages picked in `steps` (#2567,

@@ -29,7 +29,7 @@ import {
   downloadMost,
   downloadTakesCount,
   EffectStage,
-  EffectStep,
+  Instruction,
   examinesDrawDeck,
   handCount,
   drawToSpendCount,
@@ -44,7 +44,7 @@ import {
   eventsCostBoundOf,
   type CostBound,
   eventsInPlayTest,
-  type CombatStep,
+  type CombatInstruction,
   fromHandWithCount,
   missionsCounted,
   readsDownloadedCost,
@@ -145,11 +145,11 @@ type StageSubject = EffectSubject | { kind: 'spend'; slot: number; stage: Effect
 const chooseValueRecordName = (of: ChooseValueOf): EffectRecordStepName => (of.kind === 'skill' ? 'choose' : 'affiliation');
 
 // The name of a combat stage's record (#2649), by the stage its step leads.
-const combatRecordName = (step: CombatStep): EffectRecordStepName =>
+const combatRecordName = (step: CombatInstruction): EffectRecordStepName =>
   step.stage === 'result' ? 'combatResult' : step.stage === 'end' ? 'combatEnd' : 'combat';
 
 /** The name a record gives the stage led by `step` (#1863). */
-export const recordStepName = (step: EffectStep): EffectRecordStepName =>
+export const recordStepName = (step: Instruction): EffectRecordStepName =>
   step.kind === 'discard'
     ? 'discard'
     : step.kind === 'chooseValue'

@@ -19,7 +19,7 @@ import {
   type TableState,
 } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
-import type { UnstopStep } from '../../../lib/effectSteps';
+import type { UnstopInstruction } from '../../../lib/effectSteps';
 import { cardData } from '../../fixtures/botFixtureTables';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -143,7 +143,7 @@ describe('The First of Many (#2643)', () => {
     expect(used.table.drawDeck.map((c) => c.id)).toEqual(['next']);
     const pending = pendingTriggerOf(used)!;
     expect(pending.stage.lead.kind).toBe('unstop');
-    const candidates = triggerUnstopCandidatesOf(used, pending, pending.stage.lead as UnstopStep).map((c) => c.id);
+    const candidates = triggerUnstopCandidatesOf(used, pending, pending.stage.lead as UnstopInstruction).map((c) => c.id);
     expect(candidates).toEqual(['b3']);
 
     const done = dispatch(used, { type: 'effectStep', ids: ['b3'] });

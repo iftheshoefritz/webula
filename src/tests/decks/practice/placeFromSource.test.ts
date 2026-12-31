@@ -8,7 +8,7 @@ import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { takeCandidates } from '../../../app/decks/practice/game/take';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
-import { cardSourceText, fromBotBrigPerUser, fromDiscardOrBotBrigToHand, isAutomaticStep } from '../../../lib/effectSteps';
+import { cardSourceText, fromBotBrigPerUser, fromDiscardOrBotBrigToHand, isAutomaticInstruction } from '../../../lib/effectSteps';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
@@ -84,7 +84,7 @@ describe('Akritirian Detention Facility as the verb place (#2318)', () => {
       of: { kind: 'fromSource', source: { kind: 'botBrig' }, onePer: { kind: 'coverUsers' } },
       to: { kind: 'aboardShipHere', prefer: { kind: 'coverUsers' } },
     });
-    expect(isAutomaticStep(step)).toBe(true);
+    expect(isAutomaticInstruction(step)).toBe(true);
     expect(placeRecordName(step)).toBe('fromBotBrig');
   });
 

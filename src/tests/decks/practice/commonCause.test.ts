@@ -5,7 +5,7 @@ import { resolveStageOf } from '../../../app/decks/practice/game/pending';
 import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { resolveModelOf } from '../../../lib/resolveModels';
-import { drawPerAffiliationCommanded, isAutomaticStep } from '../../../lib/effectSteps';
+import { drawPerAffiliationCommanded, isAutomaticInstruction } from '../../../lib/effectSteps';
 import { renderHook } from '@testing-library/react';
 import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 
@@ -58,7 +58,7 @@ const handIds = (s: GameState) => s.table.hand.map((c) => c.id);
 describe('Common Cause (#2544)', () => {
   it('models the whole text as one automatic draw of the different affiliations among the personnel the player commands', () => {
     expect(resolveModelOf('Common Cause')?.steps).toEqual([drawPerAffiliationCommanded()]);
-    expect(isAutomaticStep(drawPerAffiliationCommanded())).toBe(true);
+    expect(isAutomaticInstruction(drawPerAffiliationCommanded())).toBe(true);
   });
 
   it('counts each affiliation once, Non-Aligned as one of them, and draws that many cards, then is destroyed', () => {

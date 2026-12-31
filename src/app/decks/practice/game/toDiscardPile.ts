@@ -17,9 +17,9 @@ import {
   discardableFromHand,
   downloadTakes,
   handCount,
-  type DestroyStep,
+  type DestroyInstruction,
   type DiscardOf,
-  type DiscardStep,
+  type DiscardInstruction,
   type FromHand,
   type KillOf,
   type KillPickedOf,
@@ -84,7 +84,7 @@ export function runDiscardRandom(table: TableState, roll: unknown): { table: Tab
  */
 export function runDiscard(
   table: TableState,
-  step: DiscardStep,
+  step: DiscardInstruction,
   downloaded: readonly CardInstance[],
   picks = 0,
 ): { table: TableState; discardedTop: number; cards: string[]; ids: string[] } {
@@ -160,7 +160,7 @@ const placedOnNames = (table: TableState, ids: string[]): { placedOn?: string[][
  */
 export function runDestroy(
   table: TableState,
-  step: DestroyStep,
+  step: DestroyInstruction,
   source: string | undefined,
   pick?: DestroyPick,
 ): { table: TableState; record: EffectStepRecord } | null {

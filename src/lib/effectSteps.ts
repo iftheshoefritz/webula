@@ -554,7 +554,7 @@ export interface DownloadRoute {
  */
 export type DownloadTo = DownloadOwnTo | PlaceTo;
 
-export interface DrawStep {
+export interface DrawInstruction {
   kind: 'draw';
   count: DrawCount;
   may?: boolean;
@@ -613,7 +613,7 @@ export type ShownCount =
  * (`ifPicked`): Rata Profiteer's "you may reveal the top card of your deck. If it is an event, you may draw two cards."
  * With `may`, the lead of a "may" stage.
  */
-export interface RevealStep {
+export interface RevealInstruction {
   kind: 'reveal';
   of: ExamineOf;
   may?: boolean;
@@ -636,7 +636,7 @@ export interface RevealStep {
 export type ExamineRest = 'bottomOrdered' | 'topOrdered' | 'topOrBottom' | 'shuffled';
 
 /** An examine of the top of the draw deck, the default selector: the player takes some and places the rest. */
-export interface ExamineDrawDeckStep {
+export interface ExamineDrawDeckInstruction {
   kind: 'examine';
   of?: { kind: 'drawDeckTop' };
   /** The cards of the top of the draw deck it examines. */
@@ -753,21 +753,21 @@ export function withCorrespondence<O extends { test: DownloadTest[]; corresponds
  * it came from" (Glossary › examine, p. 17). The record counts them and names none, so neither the save nor the log
  * holds the bot's dilemmas (#1561).
  */
-export interface ExamineInPlaceStep {
+export interface ExamineInPlaceInstruction {
   kind: 'examine';
   of: Exclude<ExamineOf, { kind: 'drawDeckTop' }>;
   may?: boolean;
 }
 
-export type ExamineStep = ExamineDrawDeckStep | ExamineInPlaceStep;
+export type ExamineInstruction = ExamineDrawDeckInstruction | ExamineInPlaceInstruction;
 
 /** The selector of an examine: its `of`, or the top of the draw deck. */
-export const examineOf = (step: ExamineStep): ExamineOf => step.of ?? { kind: 'drawDeckTop' };
+export const examineOf = (step: ExamineInstruction): ExamineOf => step.of ?? { kind: 'drawDeckTop' };
 
 /** Whether an examine is of the top of the draw deck, the one that takes cards into hand. */
-export const examinesDrawDeck = (step: ExamineStep): step is ExamineDrawDeckStep => examineOf(step).kind === 'drawDeckTop';
+export const examinesDrawDeck = (step: ExamineInstruction): step is ExamineDrawDeckInstruction => examineOf(step).kind === 'drawDeckTop';
 
-export interface DownloadStep {
+export interface DownloadInstruction {
   kind: 'download';
   of: DownloadOf;
   /** The most cards the player may download, `downloadMost` of the table. */
@@ -816,7 +816,7 @@ export function downloadPickAllows(pick: DownloadPick | undefined, cards: readon
   return !pick.differentSpecies || eachDifferentSpecies(cards);
 }
 
-export interface ShuffleStep {
+export interface ShuffleInstruction {
   kind: 'shuffle';
   /** The dilemma pile instead of the draw deck (#2152): "shuffle your dilemma pile". */
   pile?: 'dilemmaPile';
@@ -872,7 +872,7 @@ export interface FromHand {
 }
 
 /** Whether the steps hold a discard whose count is the printed cost of the card a download took (#2603). */
-export const readsDownloadedCost = (steps: readonly EffectStep[]): boolean =>
+export const readsDownloadedCost = (steps: readonly Instruction[]): boolean =>
   steps.some((s) => s.kind === 'discard' && s.of.kind === 'fromHand' && s.of.byDownloadedCost === true);
 
 /**
@@ -893,7 +893,7 @@ export const fromHandWithCount = (
         : of;
 
 /**
- * Which cards a discard takes (#2329, `DiscardStep`): `drawDeckTop`, the top of the draw deck, a fixed `count` or as
+ * Which cards a discard takes (#2329, `DiscardInstruction`): `drawDeckTop`, the top of the draw deck, a fixed `count` or as
  * many as the printed cost of the card the download before it took (#1904, Quintessence), as many as the deck holds;
  * `fromHand` (#2353), the cards of the hand the player picks; or `randomFromHand` (#2531, Disruptive Presence's "then
  * discard a random card from hand"), one card of the hand as the steps before it leave it, at random, which the page
@@ -933,13 +933,13 @@ export interface DrawDeckTopDiscard {
  * a player's hand or deck." The cards of `of` to the discard pile. The top of the draw deck needs no input, so it runs
  * with the step before; cards of the hand are the player's pick, a stage of their own, a "may" with `may`.
  */
-export interface DiscardStep {
+export interface DiscardInstruction {
   kind: 'discard';
   of: DiscardOf;
   may?: boolean;
 }
 
-export interface ScoreStep {
+export interface ScoreInstruction {
   kind: 'score';
   points: number;
   /** `points` for each card the step before picked (#1909, Ba'ku Planet: "Score 5 points for each."). */
@@ -969,7 +969,7 @@ export interface ScoreStep {
 }
 
 /**
- * Which personnel a kill takes (#2329, `KillStep`):
+ * Which personnel a kill takes (#2329, `KillInstruction`):
  * - `picked`: "Kill up to three of your [NA] Honor personnel at this mission." (#1909, Ba'ku Planet): the player picks up
  *   to `upTo` of their personnel at the mission, stopped or not, never the brig, that pass a test of the download's
  *   fields;
@@ -1008,7 +1008,7 @@ export interface KillPickedOf {
  * The verb kill (#2329, Play and Draw Cards › Important Game Terms, p. 9): "Destroy and Kill mean that the card comes
  * from in play." Each personnel of `of` goes to the discard pile, a kill.
  */
-export interface KillStep<O extends KillOf = KillOf> {
+export interface KillInstruction<O extends KillOf = KillOf> {
   kind: 'kill';
   of: O;
   may?: boolean;
@@ -1022,7 +1022,7 @@ export interface KillStep<O extends KillOf = KillOf> {
  * Bearer of Ill Tidings' "to make that dilemma's owner shuffle and replace the dilemma stack", in the order the page
  * rolled (`withShuffleOrders`), so an undo, a redo and a reload agree. Each needs no input.
  */
-export interface UnrevealedDilemmaStep {
+export interface UnrevealedDilemmaInstruction {
   kind: 'unrevealedDilemma';
   to: 'overcome' | 'stackBottom' | 'shuffleStack';
 }
@@ -1035,7 +1035,7 @@ export interface UnrevealedDilemmaStep {
  * The test reads the stopped personnel's keywords: the order's own text names them, so it uses no characteristic of
  * a stopped card (Glossary › stopped, p. 20).
  */
-export interface UnstopStep {
+export interface UnstopInstruction {
   kind: 'unstop';
   upTo: number;
   test: DownloadTest[];
@@ -1151,7 +1151,7 @@ export interface ExchangeSide {
  * event put it, the step has no effect (Glossary › actions › Effects, p. 15). An exchanged card is not played
  * (Glossary › play and place, p. 18). Automatic exactly when neither side has a pick.
  */
-export interface ExchangeStep {
+export interface ExchangeInstruction {
   kind: 'exchange';
   original: ExchangeSide;
   replacement: ExchangeSide;
@@ -1258,7 +1258,7 @@ export interface SkillOfPersonnel {
 }
 
 /** The shared "choose a value" (#2330): the player picks one value of `of`, kept for a later step or rule to read. */
-export interface ChooseValueStep {
+export interface ChooseValueInstruction {
   kind: 'chooseValue';
   of: ChooseValueOf;
 }
@@ -1267,7 +1267,7 @@ export interface ChooseValueStep {
  * "Flip this mission." (#2189, Meridian, Neutral Sector): the mission card of the trigger's source slot turns over, as
  * the table's `flipMission` action turns it. It needs no input, so a take runs it at once.
  */
-export interface FlipMissionStep {
+export interface FlipMissionInstruction {
   kind: 'flipMission';
 }
 
@@ -1278,7 +1278,7 @@ export interface FlipMissionStep {
  * "If you have more than seven cards in your hand, you must choose and discard cards until you have only seven."
  * (Discard Excess Cards, p. 13). It needs no input, so a take runs it at once.
  */
-export interface BeginSegmentStep {
+export interface BeginSegmentInstruction {
   kind: 'beginSegment';
   segment: 'discard';
   handLimit?: 'any';
@@ -1290,7 +1290,7 @@ export interface BeginSegmentStep {
  * down on the top.)", so the pile stays face down as the zone keeps it. In a bot game the pile is the bot's, in a game
  * of one player the player's own: "a dilemma pile" is either. It needs no input, so a take runs it at once.
  */
-export interface FlipPileStep {
+export interface FlipPileInstruction {
   kind: 'flipPile';
   pile: 'dilemmaPile';
 }
@@ -1303,7 +1303,7 @@ export interface FlipPileStep {
  * (#3070, Maleth's "restore all Range those ships have used this turn"): the ships its trigger's `unstop` of the same
  * place reads, those the combat or the engagement of the event involved. It needs no input, so a take runs it at once.
  */
-export interface RestoreRangeStep {
+export interface RestoreRangeInstruction {
   kind: 'restoreRange';
   of: { kind: 'commandedShips'; test: DownloadTest[] } | { kind: 'eventInvolved' };
 }
@@ -1318,7 +1318,7 @@ export interface RestoreRangeStep {
  * p. 16), so no personnel is stopped for it and no "When … fail a mission attempt" row hears it. With no attempt the
  * step has no effect. It needs no input, so a take runs it at once.
  */
-export interface EndAttemptStep {
+export interface EndAttemptInstruction {
   kind: 'endAttempt';
   returnStack: true;
 }
@@ -1332,7 +1332,7 @@ export interface EndAttemptStep {
  * unstopped personnel of the player's in the away team or crew of the ability's own card, that card among them, on the roll the page made at the take (`withShuffleOrders`), with no pick. With none
  * left, no one is stopped.
  */
-export interface StopStep {
+export interface StopInstruction {
   kind: 'stop';
   of: CardSelector | { kind: 'randomPresent' };
 }
@@ -1344,10 +1344,10 @@ export interface StopStep {
  * Deal With the Count Man), a `TimedChange` with `cannotUse`. `turn`: on the table's `turnTimed`, which the next turn
  * clears. It needs no input, so a take runs it at once.
  */
-export type LoseStep = LoseCharacteristicStep | LoseRequirementSkillStep;
+export type LoseInstruction = LoseCharacteristicInstruction | LoseRequirementSkillInstruction;
 
 /** The verb lose for a time on the cards of a selector (#2483). */
-export interface LoseCharacteristicStep {
+export interface LoseCharacteristicInstruction {
   kind: 'lose';
   target: CardSelector;
   of: 'useOfAbilitiesAttributesSkills';
@@ -1361,7 +1361,7 @@ export interface LoseCharacteristicStep {
  * `requirement`, keyed to the mission card, on the attempt, which ends with it. The shape of the attempt abilities'
  * `replace` of a `dilemmaRequirementSkill` (#2400) on the mission's requirements. It waits for the player's pick.
  */
-export interface LoseRequirementSkillStep {
+export interface LoseRequirementSkillInstruction {
   kind: 'lose';
   of: 'requirementSkill';
   from: 'attemptedMission';
@@ -1378,9 +1378,10 @@ export interface LoseRequirementSkillStep {
  * cannot perform that action, that action is ignored." (7. Execute Orders, p. 11) It needs no input, so a take runs it
  * at once, but for a `pickedPersonnel` (#3090), whose pick the player makes in the panel.
  */
-export type ForbidStep = ForbidStopStep | ForbidAttemptStep | ForbidRandomSelectionStep | ForbidCombatStep;
+export type ForbidInstruction =
+  ForbidStopInstruction | ForbidAttemptInstruction | ForbidRandomSelectionInstruction | ForbidCombatInstruction;
 
-export interface ForbidStopStep {
+export interface ForbidStopInstruction {
   kind: 'forbid';
   verb: 'stop';
   /** The verb kill too (#2869): "cannot be killed or stopped by dilemmas". */
@@ -1411,7 +1412,7 @@ export interface PickedPersonnelOf {
  * `excludeChosen` keyed to the personnel itself, on the attempt, which ends with it; the bot's play of each dilemma of
  * the attempt reads it (`faceExcludedOf`), as it reads Shrouded in Light's for one dilemma. It needs no input.
  */
-export interface ForbidRandomSelectionStep {
+export interface ForbidRandomSelectionInstruction {
   kind: 'forbid';
   verb: 'randomSelection';
   of: CardSelector;
@@ -1424,7 +1425,7 @@ export interface ForbidRandomSelectionStep {
  * next turn clears. Indomitable's "You cannot attempt that same mission again this turn." The use's entry records the
  * event's mission (`eventMission`). Like every attempt rule it only warns (`attemptWarningsOf`).
  */
-export interface ForbidAttemptStep {
+export interface ForbidAttemptInstruction {
   kind: 'forbid';
   verb: 'attempt';
   of: { kind: 'eventMission' };
@@ -1437,14 +1438,14 @@ export interface ForbidAttemptStep {
  * "You cannot begin another combat or engagement this turn." No group may begin one then (`beginGroupsOf`), so no order
  * that begins one is offered.
  */
-export interface ForbidCombatStep {
+export interface ForbidCombatInstruction {
   kind: 'forbid';
   verb: 'beginCombat';
   until: 'turn';
 }
 
 /**
- * Which cards a destroy takes (#2329, `DestroyStep`):
+ * Which cards a destroy takes (#2329, `DestroyInstruction`):
  * - `thisCard`: the trigger's source card, an event of the core, with the cards placed on it ("At the end of your turn,
  *   destroy this event.", #2190, Sickbay);
  * - `eventsInPlay` (#2347): the events in play the player picks, in the core or placed on a mission card, each to its
@@ -1509,7 +1510,7 @@ export function eventsInPlayTest(of: EventsInPlayOf, bound: number): DownloadTes
  * from in play." The cards of `of` to the discard pile. `thisCard` needs no pick, so a take runs it at once; with the
  * card gone already, the step has no effect. `eventsInPlay` waits for the player's pick (`destroyNeedsNoPick`).
  */
-export interface DestroyStep {
+export interface DestroyInstruction {
   kind: 'destroy';
   of: DestroyOf;
   /** A "may" (#2873), the lead of its stage: Kira Nerys Defiant Leader's "you may destroy an event", whose Skip destroys none. */
@@ -1538,12 +1539,12 @@ export interface DestroyStep {
  * the played card itself may be the one. Not a "may": with a candidate the player must pick one; with none the step has
  * no effect. "You cannot use another card's text to affect one of your stopped personnel" (Glossary › stopped, p. 20).
  */
-export interface ReturnStep {
+export interface ReturnInstruction {
   kind: 'return';
   of: ReturnOf;
 }
 
-/** The selectors of the effect's verb return (`ReturnStep`). */
+/** The selectors of the effect's verb return (`ReturnInstruction`). */
 export type ReturnOf =
   | EventsInPlayOf
   | { kind: 'randomPresent' }
@@ -1559,7 +1560,7 @@ export type ReturnOf =
  * (p. 14): "When you remove a damage card, place it in its owner's discard pile. Exception: Any dilemma is returned face
  * up to the bottom of its owner's dilemma pile."
  */
-export interface RemoveDamageStep {
+export interface RemoveDamageInstruction {
   kind: 'removeDamage';
   from?: 'yourShipsHere';
   /**
@@ -1612,7 +1613,7 @@ export type TakeTo = { kind: 'hand' } | { kind: 'drawDeck' } | { kind: 'discardP
  * your discard pile, you must reveal that card to all players." Its event is `taken`. The records keep the shape the
  * one-card kind `fromDiscardToDeck` wrote, `fromDiscard`.
  */
-export interface TakeStep {
+export interface TakeInstruction {
   kind: 'take';
   of: TakeOf;
   to: TakeTo;
@@ -1684,7 +1685,7 @@ export type RemoveOf =
  * remove from the game (p. 19): "do not place it in any discard pile. Instead, separate it from all other cards in the
  * game." The table keeps such a card in the discard pile, flagged `removedFromGame`.
  */
-export interface RemoveFromGameStep {
+export interface RemoveFromGameInstruction {
   kind: 'removeFromGame';
   of: RemoveOf;
   /**
@@ -1698,7 +1699,7 @@ export interface RemoveFromGameStep {
 export interface ChooseOneOption {
   /** The option as the card writes it, "draw three cards". */
   text: string;
-  steps: Exclude<EffectStep, ChooseOneStep>[];
+  steps: Exclude<Instruction, ChooseOneInstruction>[];
   /**
    * "if you command {Khan Noonien Singh}, you may shuffle this event into your deck. Otherwise, destroy this event." (#3072,
    * Waken Superior Sleeper): the option is offered only while this holds as the choice comes up (`chooseOnePayable`).
@@ -1730,7 +1731,7 @@ export type OptionCost =
   | (Extract<CostStep, { kind: 'remove' }> & { of: { kind: 'fromDiscardPile' } });
 
 /** "choose one: …" (#2018): the player picks one of `options`, and only its steps run. */
-export interface ChooseOneStep {
+export interface ChooseOneInstruction {
   kind: 'chooseOne';
   options: ChooseOneOption[];
   /** "you may choose one" (#2878, Leonardo da Vinci Renaissance Man): the choice has a Skip, which runs no option. */
@@ -1764,7 +1765,7 @@ export interface ChooseOneStep {
  * all your ships involved", the opponent's their Shields, and "When an engagement ends, all your ships and all your
  * personnel that were involved are stopped."
  */
-export interface CombatStep {
+export interface CombatInstruction {
   kind: 'combat';
   /**
    * The cards the text requires among those involved, "your Bajoran Resistance personnel", and how many. In an
@@ -1787,13 +1788,13 @@ export interface CombatStep {
    */
   source?: 'atMission' | 'involved';
   /** The steps of "If you win, …". */
-  ifWin: Exclude<EffectStep, CombatStep | ChooseOneStep>[];
+  ifWin: Exclude<Instruction, CombatInstruction | ChooseOneInstruction>[];
   /** The words of a part of "If you win, …" the player does by hand, "randomly kill an opponent's personnel involved". */
   ifWinByHand?: string;
   /** The words of a part of "Otherwise, …" the player does by hand, on a loss or a tie (#3070), "you lose the game". */
   otherwiseByHand?: string;
   /** The steps of "Otherwise, …" after "If you win, …" (#2653): on a loss or a tie, never on a win. */
-  otherwise?: Exclude<EffectStep, CombatStep | ChooseOneStep>[];
+  otherwise?: Exclude<Instruction, CombatInstruction | ChooseOneInstruction>[];
   /**
    * The attribute each side totals (#2736): Strength when absent, or `'cost'`, Bar Brawl's "comparing total cost instead
    * of Strength", the printed cost of each personnel involved.
@@ -1820,7 +1821,7 @@ export interface CombatStep {
  * - `aboard`: "if this personnel is aboard a ship, that ship may join that engagement." (Kurn Squadron Commander): the
  *   ship the trigger's card is aboard, with no input.
  */
-export interface JoinStep {
+export interface JoinInstruction {
   kind: 'join';
   ship: 'another' | 'aboard';
 }
@@ -1832,7 +1833,7 @@ export interface JoinStep {
  * involved ship and personnel. "Any costs of the prevented action remain paid." (Glossary › actions › Response actions,
  * p. 15) It needs no input (`game/combat.ts`, `runPreventEngagement`).
  */
-export interface PreventEngagementStep {
+export interface PreventEngagementInstruction {
   kind: 'preventEngagement';
 }
 
@@ -1867,7 +1868,7 @@ export type NameCardOf =
  * card (`CardInstance.named`), as a `chooseValue` of a skill keeps its skill: any move of the card clears it, and a second use
  * replaces it, "This effect lasts until this order is executed again."
  */
-export interface NameCardStep {
+export interface NameCardInstruction {
   kind: 'nameCard';
   of: NameCardOf;
   /**
@@ -1889,7 +1890,7 @@ export interface NameCardStep {
  * take that action even if it will have no effect" (Glossary › actions › Effects, p. 15). It stays one step (#2332):
  * the name, the take and the shuffle are one stage and one `takeDilemmas` record, which a save replays.
  */
-export interface TakeNamedDilemmasStep {
+export interface TakeNamedDilemmasInstruction {
   kind: 'takeNamedDilemmas';
   /**
    * "Choose an opponent to take a copy of that dilemma from his or her dilemma pile and remove it from the game. That
@@ -1912,7 +1913,7 @@ export interface TakeNamedDilemmasStep {
 }
 
 /** A change of the dilemma draw of the attempt in progress (#2099), `n` signed. */
-export interface ChangeDrawStep {
+export interface ChangeDrawInstruction {
   kind: 'changeDraw';
   n: number;
   /**
@@ -1928,7 +1929,7 @@ export interface ChangeDrawStep {
  * not, never the brig: Temporal Delineation's "If you command a [Fut] or [Pa] personnel, you may also spend one extra
  * in total cost on dilemmas." The panel derives its prompt from `n` (#2660).
  */
-export interface ChangeSpendStep {
+export interface ChangeSpendInstruction {
   kind: 'changeSpend';
   n: number;
   may?: true;
@@ -1946,7 +1947,7 @@ export interface ChangeSpendStep {
  * pile; the rest are shuffled in the order the action carries, and the chosen one goes on top. With an empty pile the
  * step takes no pick and has no effect.
  */
-export interface SearchDilemmaPileStep {
+export interface SearchDilemmaPileInstruction {
   kind: 'searchDilemmaPile';
   /**
    * Only a dilemma that costs no more than a number read from the steps before it (#2664, Machinations' "choose a dilemma
@@ -2055,7 +2056,7 @@ export const cardSourceText = (source: CardSource): string => {
 };
 
 /**
- * The cards a place takes (#2316, `PlaceStep`), read when the stage runs:
+ * The cards a place takes (#2316, `PlaceInstruction`), read when the stage runs:
  * - `thisCard`: the trigger's own card, while it is in the core (Oo-mox's "place this event"); to `drawDeck` (#2697), the
  *   interrupt the order played, out of the resolving zone or from the discard pile, which the `shuffle` after it
  *   shuffles: Historical Monitor's "shuffle this interrupt into your deck";
@@ -2302,7 +2303,7 @@ export interface UnchosenDilemmasOf {
 }
 
 /**
- * Where a place puts its cards (#2316, `PlaceStep`):
+ * Where a place puts its cards (#2316, `PlaceInstruction`):
  * - `beneathMission`: beneath the first mission of the player's whose card title is `title` ("When you name a card, you
  *   do so by card title only", Glossary › naming cards, p. 18), as a card under a mission. The title is the row's.
  *   With no title (#2491, `BeneathPickedMissionTo`), beneath the mission the player picks;
@@ -2469,7 +2470,7 @@ export interface ShipRowTo {
  * deck" (#2015, #2359, Three of Nine Tactician Drone). A place of the unchosen dilemmas, of the cost's ship, or of a
  * source's cards the player picks, waits for the player's pick; every other selector needs no input, and a take runs it at once (`placeNeedsNoPick`).
  */
-export interface PlaceStep {
+export interface PlaceInstruction {
   kind: 'place';
   of: PlaceOf;
   to: PlaceTo;
@@ -2540,7 +2541,7 @@ export type ModifyOf =
  * start of your next turn" (Face Off). Each change is keyed to its card, so a card that comes into play after the step
  * gets none. `text` is the card's words for the panel, "make that ship Range +2 until the end of this turn".
  */
-export interface ModifyEffectStep {
+export interface ModifyEffectInstruction {
   kind: 'modify';
   of: ModifyOf;
   changes: Partial<Record<AmountQuantity, number>>;
@@ -2548,7 +2549,7 @@ export interface ModifyEffectStep {
    * An amount read from the card the step before picked (#2689), the `modify` twin of the draw counts `pickedCost` and
    * `ifPicked`: each quantity of `on` changes by that card's printed cost when it passes `test`, else by 0. Warrior's
    * Resolve's "If that card was a [Kli] personnel, add that personnel's cost to the attributes of each of your [Kli]
-   * ships". A change of 0 adds no `turnTimed` entry. Such a step runs with the step before it (`isAutomaticStep`).
+   * ships". A change of 0 adds no `turnTimed` entry. Such a step runs with the step before it (`isAutomaticInstruction`).
    */
   byPickedCost?: { test: DownloadTest[]; on: AmountQuantity[] };
   /**
@@ -2574,7 +2575,7 @@ export interface ModifyEffectStep {
   /**
    * A gain of the printed skills, each at its level, of the card the reveal before it revealed (#2949), when that card
    * passes `test`: Arridor "Great Sage"'s "reveal the top card of your deck. If it is a personnel, make this personnel
-   * gain all of the revealed personnel's skills". It runs with the reveal (`isAutomaticStep`); a card that fails the test
+   * gain all of the revealed personnel's skills". It runs with the reveal (`isAutomaticInstruction`); a card that fails the test
    * gives none.
    */
   gainsSkillsOfPicked?: DownloadTest[];
@@ -2633,7 +2634,7 @@ export interface ModifyEffectStep {
 
 /** The changes of a `modify` step (#2689): its fixed `changes`, plus its `byPickedCost` of `picked`, none of them 0. */
 export function modifyChangesOf(
-  step: Pick<ModifyEffectStep, 'changes' | 'byPickedCost'>,
+  step: Pick<ModifyEffectInstruction, 'changes' | 'byPickedCost'>,
   picked: DownloadedCard | null | undefined,
 ): Partial<Record<AmountQuantity, number>> {
   const changes: Partial<Record<AmountQuantity, number>> = { ...step.changes };
@@ -2648,7 +2649,7 @@ export function modifyChangesOf(
  * value of that quantity on `picked`, the card the player picked, none of them 0. No card adds nothing.
  */
 export function pickedAttributeChangesOf(
-  step: Pick<ModifyEffectStep, 'changes'>,
+  step: Pick<ModifyEffectInstruction, 'changes'>,
   picked: Partial<Record<AmountQuantity, unknown>> | null | undefined,
 ): Partial<Record<AmountQuantity, number>> {
   const changes = Object.entries(step.changes).map(([q, n]) => [q, (n ?? 0) + (picked ? Number(picked[q as AmountQuantity]) || 0 : 0)]);
@@ -2660,7 +2661,7 @@ export function pickedAttributeChangesOf(
  * of the discard pile that pass `test`, played through the table's own play while the effect lasts. Only the discard
  * pile is modelled.
  */
-export interface PlayAsIfInHandStep {
+export interface PlayAsIfInHandInstruction {
   kind: 'playAsIfInHand';
   source: { kind: 'discardPile' };
   upTo: number;
@@ -2670,49 +2671,49 @@ export interface PlayAsIfInHandStep {
   may?: boolean;
 }
 
-export type EffectStep =
-  | PlayAsIfInHandStep
-  | ModifyEffectStep
-  | PlaceStep
-  | ChangeDrawStep
-  | ChangeSpendStep
-  | SearchDilemmaPileStep
-  | ChooseOneStep
-  | CombatStep
-  | JoinStep
-  | PreventEngagementStep
-  | TakeNamedDilemmasStep
-  | ChooseValueStep
-  | RemoveDamageStep
-  | NameCardStep
-  | TakeStep
-  | DestroyStep
-  | ReturnStep
-  | FlipMissionStep
-  | BeginSegmentStep
-  | FlipPileStep
-  | RestoreRangeStep
-  | EndAttemptStep
-  | StopStep
-  | LoseStep
-  | ForbidStep
-  | RemoveFromGameStep
-  | DrawStep
-  | RevealStep
-  | ExamineStep
-  | DownloadStep
-  | ShuffleStep
-  | DiscardStep
-  | ScoreStep
-  | ExchangeStep
-  | KillStep
-  | UnrevealedDilemmaStep
-  | UnstopStep;
+export type Instruction =
+  | PlayAsIfInHandInstruction
+  | ModifyEffectInstruction
+  | PlaceInstruction
+  | ChangeDrawInstruction
+  | ChangeSpendInstruction
+  | SearchDilemmaPileInstruction
+  | ChooseOneInstruction
+  | CombatInstruction
+  | JoinInstruction
+  | PreventEngagementInstruction
+  | TakeNamedDilemmasInstruction
+  | ChooseValueInstruction
+  | RemoveDamageInstruction
+  | NameCardInstruction
+  | TakeInstruction
+  | DestroyInstruction
+  | ReturnInstruction
+  | FlipMissionInstruction
+  | BeginSegmentInstruction
+  | FlipPileInstruction
+  | RestoreRangeInstruction
+  | EndAttemptInstruction
+  | StopInstruction
+  | LoseInstruction
+  | ForbidInstruction
+  | RemoveFromGameInstruction
+  | DrawInstruction
+  | RevealInstruction
+  | ExamineInstruction
+  | DownloadInstruction
+  | ShuffleInstruction
+  | DiscardInstruction
+  | ScoreInstruction
+  | ExchangeInstruction
+  | KillInstruction
+  | UnrevealedDilemmaInstruction
+  | UnstopInstruction;
 
-export type EffectStepKind = EffectStep['kind'];
+export type InstructionKind = Instruction['kind'];
 
 // The step builders of the registries' rows.
-export const draw = (count: number, opts: { withoutCompleted?: number; instead?: DrawInstead; may?: boolean } = {}): DrawStep => ({
+export const draw = (count: number, opts: { withoutCompleted?: number; instead?: DrawInstead; may?: boolean } = {}): DrawInstruction => ({
   kind: 'draw',
   count: {
     kind: 'fixed',
@@ -2722,7 +2723,7 @@ export const draw = (count: number, opts: { withoutCompleted?: number; instead?:
   },
   ...(opts.may ? { may: true } : {}),
 });
-export const drawUpTo = (count: number, may = true): DrawStep => ({
+export const drawUpTo = (count: number, may = true): DrawInstruction => ({
   kind: 'draw',
   count: { kind: 'upTo', count },
   ...(may ? { may } : {}),
@@ -2733,9 +2734,9 @@ export const drawUpTo = (count: number, may = true): DrawStep => ({
  */
 export const addToCombatTotal = (
   quantity: AmountQuantity,
-  by: NonNullable<ModifyEffectStep['byPickedAttributeOf']> | { own: AmountQuantity },
+  by: NonNullable<ModifyEffectInstruction['byPickedAttributeOf']> | { own: AmountQuantity },
   text: string,
-): ModifyEffectStep => ({
+): ModifyEffectInstruction => ({
   kind: 'modify',
   of: { kind: 'combatTotal' },
   changes: { [quantity]: 0 },
@@ -2743,11 +2744,11 @@ export const addToCombatTotal = (
   text,
 });
 /** The verb join (#2726): a ship of the player's joins the engagement in progress. */
-export const joinEngagement = (ship: JoinStep['ship']): JoinStep => ({ kind: 'join', ship });
+export const joinEngagement = (ship: JoinInstruction['ship']): JoinInstruction => ({ kind: 'join', ship });
 /** "prevent that engagement and stop each personnel and ship involved" (#3069). */
-export const preventEngagement = (): PreventEngagementStep => ({ kind: 'preventEngagement' });
-export const drawPersonnelCost = (): DrawStep => ({ kind: 'draw', count: { kind: 'personnelCost' } });
-export const drawIfPicked = (test: DownloadTest[], count: number, andPlayed?: true): DrawStep => ({
+export const preventEngagement = (): PreventEngagementInstruction => ({ kind: 'preventEngagement' });
+export const drawPersonnelCost = (): DrawInstruction => ({ kind: 'draw', count: { kind: 'personnelCost' } });
+export const drawIfPicked = (test: DownloadTest[], count: number, andPlayed?: true): DrawInstruction => ({
   kind: 'draw',
   count: { kind: 'ifPicked', test, count, ...(andPlayed ? { andPlayed } : {}) },
 });
@@ -2756,17 +2757,17 @@ export const drawIfPicked = (test: DownloadTest[], count: number, andPlayed?: tr
  * cost of the card the step before picked. It runs with that step, an automatic step, so its "may" is taken: a player
  * declines a draw only with an empty deck, where it draws none, as Noble Intentions' "you may draw a card" (#2512).
  */
-export const drawPickedCost = (): DrawStep => ({ kind: 'draw', count: { kind: 'pickedCost' } });
+export const drawPickedCost = (): DrawInstruction => ({ kind: 'draw', count: { kind: 'pickedCost' } });
 /** The verb discard on cards of the hand the player picks (#2353): the step the one-card kind `discardFromHand` was. */
-export const discardFromHand = (count: number, may = false, test?: DownloadTest[]): DiscardStep & { of: FromHand } => ({
+export const discardFromHand = (count: number, may = false, test?: DownloadTest[]): DiscardInstruction & { of: FromHand } => ({
   kind: 'discard',
   of: { kind: 'fromHand', count, ...(test ? { test } : {}) },
   ...(may ? { may } : {}),
 });
 /** "discard a random card from hand" (#2531): the verb discard, one card of the hand at random, with no pick. */
-export const discardRandomFromHand = (): DiscardStep => ({ kind: 'discard', of: { kind: 'randomFromHand' } });
+export const discardRandomFromHand = (): DiscardInstruction => ({ kind: 'discard', of: { kind: 'randomFromHand' } });
 /** The verb place of `count` cards of the hand the player picks, to the bottom of the draw deck in pick order (#2354). */
-export const bottomFromHand = (count: number): PlaceStep => ({
+export const bottomFromHand = (count: number): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'fromHand', count, text: count === 1 ? 'a card' : `${COUNT_WORDS[count] ?? count} cards` },
   to: { kind: 'drawDeckBottom' },
@@ -2777,12 +2778,12 @@ const COUNT_WORDS: Readonly<Record<number, string>> = { 2: 'two', 3: 'three', 4:
  * core (#2516): Watch Dog's "Place an interrupt from hand on this event." A place, not a play (Glossary › play and
  * place, p. 18).
  */
-export const fromHandOnThis = (count: number, text: string, test: DownloadTest[]): PlaceStep => ({
+export const fromHandOnThis = (count: number, text: string, test: DownloadTest[]): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'fromHand', count, test, text },
   to: { kind: 'onThis' },
 });
-export const download = (upTo: DownloadCount, testText: string, test: DownloadTest[]): DownloadStep => ({
+export const download = (upTo: DownloadCount, testText: string, test: DownloadTest[]): DownloadInstruction => ({
   kind: 'download',
   of: { kind: 'test', test, testText },
   upTo,
@@ -2790,7 +2791,7 @@ export const download = (upTo: DownloadCount, testText: string, test: DownloadTe
   may: true,
 });
 /** An examine that takes no card and puts the `count` examined cards back, on top or to either end (#2017). */
-export const examineReplace = (count: number, rest: 'topOrdered' | 'topOrBottom'): ExamineDrawDeckStep => ({
+export const examineReplace = (count: number, rest: 'topOrdered' | 'topOrBottom'): ExamineDrawDeckInstruction => ({
   kind: 'examine',
   count,
   take: { kind: 'fixed', count: 0 },
@@ -2798,20 +2799,20 @@ export const examineReplace = (count: number, rest: 'topOrdered' | 'topOrBottom'
   rest,
 });
 /** An examine of `count` cards of one end of the dilemma pile, each put back on its top or its bottom (#2567). */
-export const examineDilemmaPileReplace = (count: number, end: 'top' | 'bottom'): ExamineDrawDeckStep => ({
+export const examineDilemmaPileReplace = (count: number, end: 'top' | 'bottom'): ExamineDrawDeckInstruction => ({
   ...examineReplace(count, 'topOrBottom'),
   dilemmaPile: end,
 });
-export const shuffle = (): ShuffleStep => ({ kind: 'shuffle' });
-export const changeDraw = (n: number): ChangeDrawStep => ({ kind: 'changeDraw', n });
-export const changeSpend = (n: number): ChangeSpendStep => ({ kind: 'changeSpend', n });
-export const shuffleHandIntoDeck = (): ShuffleStep => ({ kind: 'shuffle', withHand: true });
-export const eachPlayerDraws = (count: number): DrawStep => ({ kind: 'draw', count: { kind: 'fixed', count }, eachPlayer: true });
+export const shuffle = (): ShuffleInstruction => ({ kind: 'shuffle' });
+export const changeDraw = (n: number): ChangeDrawInstruction => ({ kind: 'changeDraw', n });
+export const changeSpend = (n: number): ChangeSpendInstruction => ({ kind: 'changeSpend', n });
+export const shuffleHandIntoDeck = (): ShuffleInstruction => ({ kind: 'shuffle', withHand: true });
+export const eachPlayerDraws = (count: number): DrawInstruction => ({ kind: 'draw', count: { kind: 'fixed', count }, eachPlayer: true });
 /** An examine of a selector other than the draw deck (#2307): the cards shown to the player, none moved. */
-export const examineCards = (of: ExamineInPlaceStep['of']): ExamineInPlaceStep => ({ kind: 'examine', of });
+export const examineCards = (of: ExamineInPlaceInstruction['of']): ExamineInPlaceInstruction => ({ kind: 'examine', of });
 /** A reveal of the cards of a selector (#2307): shown to all players, none moved. */
-export const revealCards = (of: ExamineOf): RevealStep => ({ kind: 'reveal', of });
-export const mayShuffleHandIntoDeckUnless = (type: string): ShuffleStep => ({
+export const revealCards = (of: ExamineOf): RevealInstruction => ({ kind: 'reveal', of });
+export const mayShuffleHandIntoDeckUnless = (type: string): ShuffleInstruction => ({
   kind: 'shuffle',
   withHand: true,
   may: true,
@@ -2825,13 +2826,13 @@ export const downloadEach = (
   routes: DownloadRoute[],
   text: string,
   opts: { forOpponent?: true } = {},
-): DownloadStep => ({
+): DownloadInstruction => ({
   ...download(upTo, testText, test),
   to: { kind: 'each', to: routes, text, ...opts },
 });
-export const drawPerMission = (test: PerMissionTest): DrawStep => ({ kind: 'draw', count: { kind: 'perMission', ...test } });
+export const drawPerMission = (test: PerMissionTest): DrawInstruction => ({ kind: 'draw', count: { kind: 'perMission', ...test } });
 /** "take your overcome dilemma and place it on the bottom of your dilemma pile" (#2166, #2316): the verb place. */
-export const overcomeDilemmaToPile = (): PlaceStep => ({
+export const overcomeDilemmaToPile = (): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'overcomeDilemma' },
   to: { kind: 'dilemmaPileBottom' },
@@ -2840,7 +2841,7 @@ export const overcomeDilemmaToPile = (): PlaceStep => ({
  * "place that dilemma beneath their non-headquarters mission instead" (#2491, Playing by the Rules): the verb place, the
  * faced dilemma beneath the non-headquarters mission the player picks.
  */
-export const facedDilemmaBeneathMission = (): PlaceStep => ({
+export const facedDilemmaBeneathMission = (): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'overcomeDilemma' },
   to: { kind: 'beneathMission', atText: 'your non-headquarters mission', notHeadquarters: true },
@@ -2850,7 +2851,7 @@ export const facedDilemmaBeneathMission = (): PlaceStep => ({
  * mission, with no pick. "A dilemma being placed beneath a mission for any reason is being overcome" (Glossary ›
  * dilemmas, p. 17). As Playing by the Rules' place, it gives a `placed` event and no `dilemmaOvercome`.
  */
-export const facedDilemmaOvercome = (): PlaceStep => ({
+export const facedDilemmaOvercome = (): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'overcomeDilemma' },
   to: { kind: 'beneathMission', atText: 'the attempted mission', attempted: true },
@@ -2860,25 +2861,25 @@ export const facedDilemmaOvercome = (): PlaceStep => ({
  * the cards the reveal before it revealed that could be faced at the mission, beneath the mission of `missionType` the
  * player picks. A placed card is always face up on this table (#809).
  */
-export const revealedBeneathMission = (atText: string, missionType: 'planet' | 'space'): PlaceStep => ({
+export const revealedBeneathMission = (atText: string, missionType: 'planet' | 'space'): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'revealedThisWay', couldBeFacedThere: true },
   to: { kind: 'beneathMission', atText, missionType },
 });
 /** "exchange that dilemma with the top card of its owner's dilemma pile. (The new dilemma is overcome.)" (#2170, #2302). */
-export const exchangeWithPileTop = (): ExchangeStep => ({
+export const exchangeWithPileTop = (): ExchangeInstruction => ({
   kind: 'exchange',
   original: { place: { kind: 'eventDilemma' } },
   replacement: { place: { kind: 'dilemmaPileTop' } },
 });
 /** "you may place … unchosen dilemmas … on this event" (#2177, #2317): the verb place of the player's pick. */
-export const unchosenOnThis = (upTo: number | 'any', testText: string, dilemmaTypes?: ('planet' | 'space')[]): PlaceStep => ({
+export const unchosenOnThis = (upTo: number | 'any', testText: string, dilemmaTypes?: ('planet' | 'space')[]): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'unchosenDilemmas', upTo, testText, ...(dilemmaTypes ? { dilemmaTypes } : {}) },
   to: { kind: 'onThis' },
 });
 /** "exchange that dilemma with a dual dilemma beneath this mission that this personnel has not faced this turn" (#2187, #2302). */
-export const exchangeWithDualUnder = (): ExchangeStep => ({
+export const exchangeWithDualUnder = (): ExchangeInstruction => ({
   kind: 'exchange',
   original: { place: { kind: 'eventDilemma' } },
   replacement: { place: { kind: 'beneathMission' }, pick: 'player' },
@@ -2890,12 +2891,12 @@ export function unchosenTypeTakes(step: Pick<UnchosenDilemmasOf, 'dilemmaTypes'>
   const type = String(card?.dilemmatype ?? '').toLowerCase();
   return type === 'd' || step.dilemmaTypes.some((t) => type === t[0]);
 }
-export const shuffleDilemmaPile = (opts: { may?: boolean } = {}): ShuffleStep => ({
+export const shuffleDilemmaPile = (opts: { may?: boolean } = {}): ShuffleInstruction => ({
   kind: 'shuffle',
   pile: 'dilemmaPile',
   ...(opts.may ? { may: true } : {}),
 });
-export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[]): ChangeSpendStep => ({
+export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[]): ChangeSpendInstruction => ({
   kind: 'changeSpend',
   n,
   may: true,
@@ -2905,40 +2906,40 @@ export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[]): Chang
  * "subtract up to `upTo` dilemmas from the number of dilemmas you may draw and add that same number to the total cost you
  * may spend on dilemmas" (#2152, #2333): a pick off the draw, and the spend changed by what the draw lost, one stage.
  */
-export const drawToSpend = (upTo: number): [ChangeDrawStep, ChangeSpendStep] => [
+export const drawToSpend = (upTo: number): [ChangeDrawInstruction, ChangeSpendInstruction] => [
   { kind: 'changeDraw', n: -upTo, upTo: true },
   { kind: 'changeSpend', n: 1, perDrawLost: true },
 ];
-export const searchDilemmaPile = (): SearchDilemmaPileStep => ({ kind: 'searchDilemmaPile' });
+export const searchDilemmaPile = (): SearchDilemmaPileInstruction => ({ kind: 'searchDilemmaPile' });
 /** The k of an `upTo` change of the draw (#2152): the player's pick, clamped to `0..upTo` and to the attempt's draw. */
 export const drawToSpendCount = (upTo: number, wanted: number, draw: number): number =>
   Math.max(0, Math.min(Math.floor(wanted), upTo, draw));
-export const discardTopByDownloadedCost = (): DiscardStep => ({
+export const discardTopByDownloadedCost = (): DiscardInstruction => ({
   kind: 'discard',
   of: { kind: 'drawDeckTop', count: { kind: 'downloadedCost' } },
 });
-export const score = (points: number): ScoreStep => ({ kind: 'score', points, may: true });
+export const score = (points: number): ScoreInstruction => ({ kind: 'score', points, may: true });
 /** "Lose `points` points" (#2189, Tosk Noble Prey): a score of minus `points`, which the score's clamp stops at 0. */
-export const losePoints = (points: number): ScoreStep => ({ kind: 'score', points: -points });
+export const losePoints = (points: number): ScoreInstruction => ({ kind: 'score', points: -points });
 /** "You cannot attempt that same mission again this turn." (#2671): the event's mission, until the end of the turn. */
-export const cannotAttemptEventMissionThisTurn = (): ForbidAttemptStep => ({
+export const cannotAttemptEventMissionThisTurn = (): ForbidAttemptInstruction => ({
   kind: 'forbid',
   verb: 'attempt',
   of: { kind: 'eventMission' },
   until: 'turn',
 });
 /** "You cannot begin another combat or engagement this turn." (#3070, Maleth). */
-export const cannotBeginCombatThisTurn = (): ForbidCombatStep => ({ kind: 'forbid', verb: 'beginCombat', until: 'turn' });
+export const cannotBeginCombatThisTurn = (): ForbidCombatInstruction => ({ kind: 'forbid', verb: 'beginCombat', until: 'turn' });
 /** "place each personnel and equipment on this planet into their owner's discard pile" (#2857, Genesis Planet). */
-export const discardAwayTeamHere = (): PlaceStep => ({
+export const discardAwayTeamHere = (): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'selected', of: { kind: 'awayTeamHere' }, text: 'each personnel and equipment on this planet' },
   to: { kind: 'discardPile' },
 });
-export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
-export const beginDiscardKeepingAnyHand = (): BeginSegmentStep => ({ kind: 'beginSegment', segment: 'discard', handLimit: 'any' });
+export const flipThisMission = (): FlipMissionInstruction => ({ kind: 'flipMission' });
+export const beginDiscardKeepingAnyHand = (): BeginSegmentInstruction => ({ kind: 'beginSegment', segment: 'discard', handLimit: 'any' });
 /** Up to `upTo` plays of the cards of the discard pile that pass `test`, as if they were in hand (#2912), a "may". */
-export const playFromDiscardAsIfInHand = (upTo: number, testText: string, test: DownloadTest[]): PlayAsIfInHandStep => ({
+export const playFromDiscardAsIfInHand = (upTo: number, testText: string, test: DownloadTest[]): PlayAsIfInHandInstruction => ({
   kind: 'playAsIfInHand',
   source: { kind: 'discardPile' },
   upTo,
@@ -2946,27 +2947,27 @@ export const playFromDiscardAsIfInHand = (upTo: number, testText: string, test: 
   testText,
   may: true,
 });
-export const flipDilemmaPile = (): FlipPileStep => ({ kind: 'flipPile', pile: 'dilemmaPile' });
-export const endAttemptReturningStack = (): EndAttemptStep => ({ kind: 'endAttempt', returnStack: true });
+export const flipDilemmaPile = (): FlipPileInstruction => ({ kind: 'flipPile', pile: 'dilemmaPile' });
+export const endAttemptReturningStack = (): EndAttemptInstruction => ({ kind: 'endAttempt', returnStack: true });
 /** The users of a completion's cover (#2315). */
 export const coverUsers = (): CardSelector => ({ kind: 'coverUsers' });
 /** "stop each personnel that used a skill to complete that mission" (#2263). */
-export const stopEachUser = (): StopStep => ({ kind: 'stop', of: coverUsers() });
+export const stopEachUser = (): StopInstruction => ({ kind: 'stop', of: coverUsers() });
 /** "stop that personnel" (#2600): the personnel of the trigger's event the use names (`eventSubject`). */
-export const stopEventSubject = (): StopStep => ({ kind: 'stop', of: { kind: 'eventSubject' } });
+export const stopEventSubject = (): StopInstruction => ({ kind: 'stop', of: { kind: 'eventSubject' } });
 /** "Stop this personnel." (#2784, Larson Security Team Member): the verb stop on the ability's own card. */
-export const stopThis = (): StopStep => ({ kind: 'stop', of: { kind: 'thisCard' } });
+export const stopThis = (): StopInstruction => ({ kind: 'stop', of: { kind: 'thisCard' } });
 /** "randomly stop one of your personnel present" (#2960): the verb stop on one personnel present, rolled by the page. */
-export const stopRandomPresent = (): StopStep => ({ kind: 'stop', of: { kind: 'randomPresent' } });
+export const stopRandomPresent = (): StopInstruction => ({ kind: 'stop', of: { kind: 'randomPresent' } });
 /** "each personnel who has that card title cannot use abilities, attributes, and skills until the end of each turn" (#2483). */
-export const namedCannotUseUntilTurnEnd = (): LoseCharacteristicStep => ({
+export const namedCannotUseUntilTurnEnd = (): LoseCharacteristicInstruction => ({
   kind: 'lose',
   target: { kind: 'namedPersonnel' },
   of: 'useOfAbilitiesAttributesSkills',
   until: 'turn',
 });
 /** "subtract a skill from those requirements" (#2672): one level of a skill of the attempted mission's requirements. */
-export const subtractRequirementSkill = (): LoseRequirementSkillStep => ({
+export const subtractRequirementSkill = (): LoseRequirementSkillInstruction => ({
   kind: 'lose',
   of: 'requirementSkill',
   from: 'attemptedMission',
@@ -2976,22 +2977,25 @@ export const subtractRequirementSkill = (): LoseRequirementSkillStep => ({
  * "for each personnel that used a skill to complete this mission, take one of your personnel from your opponent's brig
  * and place him or her aboard your ship here." (#2283, #2318, Akritirian Detention Facility): the verb place.
  */
-export const fromBotBrigPerUser = (): PlaceStep => ({
+export const fromBotBrigPerUser = (): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'fromSource', source: { kind: 'botBrig' }, onePer: coverUsers() },
   to: { kind: 'aboardShipHere', prefer: coverUsers() },
 });
 /** "for each Vorta that used any of his or her skills to complete that mission, … draw a card" (#2283). */
-export const drawPerUser = (test: DownloadTest[]): DrawStep => ({ kind: 'draw', count: { kind: 'perUser', of: coverUsers(), test } });
+export const drawPerUser = (test: DownloadTest[]): DrawInstruction => ({
+  kind: 'draw',
+  count: { kind: 'perUser', of: coverUsers(), test },
+});
 /** "draw a card for each staffed ship they command here" (#2857, Sherman's Planet): a "may" draw, one per staffed ship. */
-export const drawPerStaffedShipHere = (): DrawStep => ({
+export const drawPerStaffedShipHere = (): DrawInstruction => ({
   kind: 'draw',
   count: { kind: 'perUser', of: { kind: 'staffedShipsHere' }, test: [{ types: ['ship'] }] },
   may: true,
 });
 
 /** "Draw a card for each non-Hand Weapon equipment you command" (#2403): one per card the player commands that passes `test`. */
-export const drawPerCommanded = (test: DownloadTest[]): DrawStep => ({
+export const drawPerCommanded = (test: DownloadTest[]): DrawInstruction => ({
   kind: 'draw',
   count: { kind: 'perUser', of: { kind: 'commanded' }, test },
 });
@@ -2999,7 +3003,7 @@ export const drawPerCommanded = (test: DownloadTest[]): DrawStep => ({
  * "Draw a card for each different Temporal event you command (limit 4)." (#2697, Historical Monitor): one per title among
  * the cards the player commands that pass `test`, at most `limit`.
  */
-export const drawPerDifferentCommanded = (test: DownloadTest[], limit: number): DrawStep => ({
+export const drawPerDifferentCommanded = (test: DownloadTest[], limit: number): DrawInstruction => ({
   kind: 'draw',
   count: { kind: 'perUser', of: { kind: 'commanded' }, test, distinctTitles: true, limit },
 });
@@ -3007,7 +3011,7 @@ export const drawPerDifferentCommanded = (test: DownloadTest[], limit: number): 
  * "Count the number of different affiliations among your personnel, then draw that many cards." (#2544, Common Cause):
  * one card for each different affiliation among the personnel the player commands.
  */
-export const drawPerAffiliationCommanded = (): DrawStep => ({
+export const drawPerAffiliationCommanded = (): DrawInstruction => ({
   kind: 'draw',
   count: { kind: 'perAffiliation', of: { kind: 'commanded' } },
 });
@@ -3015,25 +3019,28 @@ export const drawPerAffiliationCommanded = (): DrawStep => ({
  * "Choose an event. The owner of that event shuffles it into his or her deck." (#2403, Lustful Distraction): the verb
  * place of one event in play the player picks into the draw deck, which the `shuffle` after it shuffles.
  */
-export const eventInPlayToDeck = (): PlaceStep => ({
+export const eventInPlayToDeck = (): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'pickedFromSource', source: { kind: 'eventsInPlay' }, upTo: 1, testText: 'an event' },
   to: { kind: 'drawDeck' },
 });
 /** A score of `points` for each card the step before picked, which runs with that step. */
-export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
+export const scorePerPick = (points: number): ScoreInstruction => ({ kind: 'score', points, perPick: true });
 /** "score 5 points for each different species of personnel who uses his or her skills to complete this mission" (#2262). */
-export const scorePerUserSpecies = (points: number): ScoreStep => ({ kind: 'score', points, perSpeciesOf: coverUsers() });
-export const chooseSkill = (exclude: string[]): ChooseValueStep => ({ kind: 'chooseValue', of: { kind: 'skill', exclude } });
-export const chooseAffiliation = (min: number): ChooseValueStep => ({ kind: 'chooseValue', of: { kind: 'affiliation', min } });
-export const removeDamage = (from?: RemoveDamageStep['from']): RemoveDamageStep => ({ kind: 'removeDamage', ...(from ? { from } : {}) });
-export const nameCard = (of: NameCardOf, until?: NameCardStep['until']): NameCardStep => ({
+export const scorePerUserSpecies = (points: number): ScoreInstruction => ({ kind: 'score', points, perSpeciesOf: coverUsers() });
+export const chooseSkill = (exclude: string[]): ChooseValueInstruction => ({ kind: 'chooseValue', of: { kind: 'skill', exclude } });
+export const chooseAffiliation = (min: number): ChooseValueInstruction => ({ kind: 'chooseValue', of: { kind: 'affiliation', min } });
+export const removeDamage = (from?: RemoveDamageInstruction['from']): RemoveDamageInstruction => ({
+  kind: 'removeDamage',
+  ...(from ? { from } : {}),
+});
+export const nameCard = (of: NameCardOf, until?: NameCardInstruction['until']): NameCardInstruction => ({
   kind: 'nameCard',
   of,
   ...(until ? { until } : {}),
 });
 /** "take up to four cards from your discard pile and shuffle them into your deck" (#2015, #2359): the verb place. */
-export const fromDiscardToDeck = (upTo: number): PlaceStep => ({
+export const fromDiscardToDeck = (upTo: number): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo },
   to: { kind: 'drawDeck' },
@@ -3047,7 +3054,7 @@ export const fromCompletedMissionToDiscard = (
   testText: string,
   test: DownloadTest[],
   opts: { exactly?: true; aboardCompletingShip?: true } = {},
-): PlaceStep => ({
+): PlaceInstruction => ({
   kind: 'place',
   of: {
     kind: 'pickedFromSource',
@@ -3063,7 +3070,7 @@ export const fromCompletedMissionToDiscard = (
  * "take a [TNG] card in your discard pile into hand" (#2197, #2360): the verb take, revealed to all players. With
  * `exactly` (#2531), "take two personnel": exactly `upTo`, or each candidate when fewer.
  */
-export const fromDiscardToHand = (upTo: number, testText: string, test: DownloadTest[], exactly?: true): TakeStep => ({
+export const fromDiscardToHand = (upTo: number, testText: string, test: DownloadTest[], exactly?: true): TakeInstruction => ({
   kind: 'take',
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, test, testText, ...(exactly ? { exactly } : {}) },
   to: { kind: 'hand' },
@@ -3073,55 +3080,59 @@ export const fromDiscardToHand = (upTo: number, testText: string, test: Download
  * Wind): the verb take, 0 to `upTo` picked cards of the discard pile that pass `test`, into the draw deck, for the row's
  * `shuffle` after it to shuffle in.
  */
-export const fromDiscardIntoDeck = (upTo: number, testText: string, test: DownloadTest[]): TakeStep => ({
+export const fromDiscardIntoDeck = (upTo: number, testText: string, test: DownloadTest[]): TakeInstruction => ({
   kind: 'take',
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, test, testText },
   to: { kind: 'drawDeck' },
 });
 /** "Destroy an event." (#2014, #2347): the verb destroy, one event in play the player picks; "you may destroy" with `may`. */
-export const destroyEvent = (opts: { may?: boolean } = {}): DestroyStep => ({
+export const destroyEvent = (opts: { may?: boolean } = {}): DestroyInstruction => ({
   kind: 'destroy',
   of: { kind: 'eventsInPlay' },
   ...(opts.may ? { may: true as const } : {}),
 });
 /** Exactly `count` events in play of `test` (#2282, #2347): the verb destroy. */
-export const destroyEvents = (count: number, testText: string, test: DownloadTest[]): DestroyStep => ({
+export const destroyEvents = (count: number, testText: string, test: DownloadTest[]): DestroyInstruction => ({
   kind: 'destroy',
   of: { kind: 'eventsInPlay', exactly: { count, test, testText } },
 });
 /** "Return a Rule to its owner's hand." (#2553): the verb return, one event in play of `test` the player picks. */
-export const returnEvent = (testText: string, test: DownloadTest[]): ReturnStep => ({
+export const returnEvent = (testText: string, test: DownloadTest[]): ReturnInstruction => ({
   kind: 'return',
   of: { kind: 'eventsInPlay', exactly: { count: 1, test, testText } },
 });
 /** "Randomly return one of your personnel present to his or her owner's hand" (#2784): the verb return, on the page's roll. */
-export const returnRandomPresent = (): ReturnStep => ({ kind: 'return', of: { kind: 'randomPresent' } });
-export const destroyThis = (): DestroyStep => ({ kind: 'destroy', of: { kind: 'thisCard' } });
+export const returnRandomPresent = (): ReturnInstruction => ({ kind: 'return', of: { kind: 'randomPresent' } });
+export const destroyThis = (): DestroyInstruction => ({ kind: 'destroy', of: { kind: 'thisCard' } });
 /** "Remove up to `upTo` cards in your discard pile from the game" (#2543, Bajoran Gratitude Festival): the player's pick. */
-export const removeFromDiscardUpTo = (upTo: number): RemoveFromGameStep => ({
+export const removeFromDiscardUpTo = (upTo: number): RemoveFromGameInstruction => ({
   kind: 'removeFromGame',
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo },
 });
 /** "removes all interrupts in his or her discard pile from the game" (#2639, Cultist Attack): each card of the test. */
-export const removeEachFromDiscard = (testText: string, test: DownloadTest[]): RemoveFromGameStep => ({
+export const removeEachFromDiscard = (testText: string, test: DownloadTest[]): RemoveFromGameInstruction => ({
   kind: 'removeFromGame',
   of: { kind: 'eachFromSource', source: { kind: 'discardPile' }, test, testText },
 });
 /** "draws cards equal to the number of ships counted (limit 6)" (#2639, Rebuilding the Fleet): counted as the stage starts. */
-export const drawPerDiscardCard = (test: DownloadTest[], limit?: number): DrawStep => ({
+export const drawPerDiscardCard = (test: DownloadTest[], limit?: number): DrawInstruction => ({
   kind: 'draw',
   count: { kind: 'perSourceCard', source: { kind: 'discardPile' }, test, ...(limit === undefined ? {} : { limit }) },
 });
 /** "then draw an equal number of cards" (#2543): as many as the cards the stage's lead took. */
-export const drawPerPick = (): DrawStep => ({ kind: 'draw', count: { kind: 'perPick' } });
+export const drawPerPick = (): DrawInstruction => ({ kind: 'draw', count: { kind: 'perPick' } });
 /** "Choose any number of cards in your hand and set them aside face down. Draw an equal number of cards" (#2569). */
-export const drawForSetAside = (): DrawStep => ({ kind: 'draw', count: { kind: 'setAsideFromHand' } });
+export const drawForSetAside = (): DrawInstruction => ({ kind: 'draw', count: { kind: 'setAsideFromHand' } });
 /** "then put the cards you set aside on top of your deck in any order" (#2569). */
-export const setAsideOnTop = (): PlaceStep => ({ kind: 'place', of: { kind: 'setAside' }, to: { kind: 'drawDeckTop' } });
+export const setAsideOnTop = (): PlaceInstruction => ({ kind: 'place', of: { kind: 'setAside' }, to: { kind: 'drawDeckTop' } });
 /** "place the top card of your deck on this event" (#2190, #2317): the verb place, the top `count` of the draw deck. */
-export const topOnThis = (count: number): PlaceStep => ({ kind: 'place', of: { kind: 'drawDeckTop', count }, to: { kind: 'onThis' } });
+export const topOnThis = (count: number): PlaceInstruction => ({
+  kind: 'place',
+  of: { kind: 'drawDeckTop', count },
+  to: { kind: 'onThis' },
+});
 /** "place this event beneath your Ferenginar" (#2190, #2316): the verb place, the title the row's. */
-export const beneathMission = (title: string): PlaceStep => ({
+export const beneathMission = (title: string): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'thisCard' },
   to: { kind: 'beneathMission', title },
@@ -3131,19 +3142,19 @@ export const beneathMission = (title: string): PlaceStep => ({
  * Observation Drone): 0 to `upTo` picked cards of the discard pile into the draw deck, and as many picked cards of the
  * draw deck to the discard pile. The row's `shuffle` after it shuffles them in.
  */
-export const exchangeDiscardWithDeck = (upTo: number): ExchangeStep => ({
+export const exchangeDiscardWithDeck = (upTo: number): ExchangeInstruction => ({
   kind: 'exchange',
   original: { place: { kind: 'discardPile' }, pick: 'player', upTo },
   replacement: { place: { kind: 'drawDeck' }, pick: 'player' },
 });
 /** "shuffle each … that has been removed from the game into his or her owner's deck" (#2282, #2360): the verb take, each one. */
-export const removedToDeck = (testText: string, test: DownloadTest[]): TakeStep => ({
+export const removedToDeck = (testText: string, test: DownloadTest[]): TakeInstruction => ({
   kind: 'take',
   of: { kind: 'eachFromSource', source: { kind: 'removedFromGame' }, test, testText },
   to: { kind: 'drawDeck' },
 });
 /** "take one of your personnel from an opponent's brig or from your discard pile into hand" (#2264, #2360): the verb take. */
-export const fromDiscardOrBotBrigToHand = (upTo: number, testText: string, test: DownloadTest[]): TakeStep => ({
+export const fromDiscardOrBotBrigToHand = (upTo: number, testText: string, test: DownloadTest[]): TakeInstruction => ({
   kind: 'take',
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, orFrom: { kind: 'botBrig' }, test, testText },
   to: { kind: 'hand' },
@@ -3152,7 +3163,7 @@ export const fromDiscardOrBotBrigToHand = (upTo: number, testText: string, test:
  * "take a card from your discard pile and place it on top of your deck" (#2190, #2359): the verb place, no shuffle. With
  * a test (#2604, Diversionary Tactics' "a [Fed] card"), only a card that passes it.
  */
-export const fromDiscardToDeckTop = (testText?: string, test?: DownloadTest[]): PlaceStep => ({
+export const fromDiscardToDeckTop = (testText?: string, test?: DownloadTest[]): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo: 1, ...(test && testText ? { test, testText } : {}) },
   to: { kind: 'drawDeckTop' },
@@ -3162,7 +3173,7 @@ export const fromDiscardToDeckTop = (testText?: string, test?: DownloadTest[]): 
  * order." (#2620, Lasting Peace): any number of cards of the discard pile that pass `test`, as many that pass `equallyOf`
  * as do not, in the order picked, the last one on top.
  */
-export const equallyFromDiscardToDeckTop = (testText: string, test: DownloadTest[], equallyOf: DownloadTest[]): PlaceStep => ({
+export const equallyFromDiscardToDeckTop = (testText: string, test: DownloadTest[], equallyOf: DownloadTest[]): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo: Infinity, test, testText, equallyOf },
   to: { kind: 'drawDeckTop' },
@@ -3172,26 +3183,26 @@ export const equallyFromDiscardToDeckTop = (testText: string, test: DownloadTest
  * Feelings, Signs of Sentience): the verb place, one card of the discard pile that passes `test`, or up to `upTo` (#2822),
  * to the bottom of the draw deck, in the order picked.
  */
-export const fromDiscardToDeckBottom = (testText: string, test: DownloadTest[], upTo = 1): PlaceStep => ({
+export const fromDiscardToDeckBottom = (testText: string, test: DownloadTest[], upTo = 1): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, test, testText },
   to: { kind: 'drawDeckBottom' },
 });
-export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
+export const chooseOne = (...options: ChooseOneOption[]): ChooseOneInstruction => ({ kind: 'chooseOne', options });
 export const beginCombat = (
   testText: string,
   test: DownloadTest[],
-  ifWin: CombatStep['ifWin'],
+  ifWin: CombatInstruction['ifWin'],
   opts: {
     count?: number;
     byHand?: string;
-    otherwise?: CombatStep['otherwise'];
+    otherwise?: CombatInstruction['otherwise'];
     otherwiseByHand?: string;
-    compare?: CombatStep['compare'];
-    preventable?: CombatStep['preventable'];
-    source?: CombatStep['source'];
+    compare?: CombatInstruction['compare'];
+    preventable?: CombatInstruction['preventable'];
+    source?: CombatInstruction['source'];
   } = {},
-): CombatStep => ({
+): CombatInstruction => ({
   kind: 'combat',
   involving: { testText, test, count: opts.count ?? 1 },
   ...(opts.source ? { source: opts.source } : {}),
@@ -3205,16 +3216,16 @@ export const beginCombat = (
 export const beginEngagement = (
   testText: string,
   test: DownloadTest[],
-  ifWin: CombatStep['ifWin'],
+  ifWin: CombatInstruction['ifWin'],
   opts: {
     weapons?: number;
     byHand?: string;
-    otherwise?: CombatStep['otherwise'];
+    otherwise?: CombatInstruction['otherwise'];
     costShip?: true;
     placedShip?: true;
-    source?: CombatStep['source'];
+    source?: CombatInstruction['source'];
   } = {},
-): CombatStep => ({
+): CombatInstruction => ({
   ...beginCombat(testText, test, ifWin, { byHand: opts.byHand, otherwise: opts.otherwise, source: opts.source }),
   engagement: {
     ...(opts.weapons ? { weapons: opts.weapons } : {}),
@@ -3223,7 +3234,7 @@ export const beginEngagement = (
   },
 });
 /** "Exchange a card in hand with the top card of your deck." (#2023, #2302). */
-export const exchangeWithTop = (): ExchangeStep => ({
+export const exchangeWithTop = (): ExchangeInstruction => ({
   kind: 'exchange',
   original: { place: { kind: 'hand' }, pick: 'player' },
   replacement: { place: { kind: 'drawDeckTop' } },
@@ -3233,7 +3244,7 @@ export const exchangeWithTop = (): ExchangeStep => ({
  * (Vidiian Organ Bank), or of a shared affiliation without one (The Crossing), the replaced one to the discard pile with
  * `toDiscard`.
  */
-export const exchangePersonnelFromHand = (opts: { affiliation?: string; toDiscard?: true } = {}): ExchangeStep => ({
+export const exchangePersonnelFromHand = (opts: { affiliation?: string; toDiscard?: true } = {}): ExchangeInstruction => ({
   kind: 'exchange',
   original: { place: { kind: 'commandedPersonnel' }, pick: 'player' },
   replacement: { place: { kind: 'hand' }, pick: 'player' },
@@ -3246,11 +3257,11 @@ export const exchangePersonnelFromHand = (opts: { affiliation?: string; toDiscar
  * both of `affiliation`, lowercased. The incoming one joins the attempt in the original's place (Glossary › exchange,
  * p. 17).
  */
-export type PresentExchangeStep = ExchangeStep & {
+export type PresentExchangeInstruction = ExchangeInstruction & {
   original: { place: { kind: 'commandedPersonnel'; at: 'present' } };
   replacement: { place: { kind: 'commandedPersonnel'; at: 'anotherMission' } | { kind: 'hand' } | { kind: 'discardPile' } };
 };
-export const exchangePresentWithAnotherMission = (affiliation: string): PresentExchangeStep => ({
+export const exchangePresentWithAnotherMission = (affiliation: string): PresentExchangeInstruction => ({
   kind: 'exchange',
   original: { place: { kind: 'commandedPersonnel', at: 'present' } },
   replacement: { place: { kind: 'commandedPersonnel', at: 'anotherMission' }, pick: 'player' },
@@ -3263,7 +3274,7 @@ export const exchangePresentWithAnotherMission = (affiliation: string): PresentE
  * lowercased ("[tng]"), of the same printed cost. The original goes to the replacement's place, and the incoming one
  * joins the attempt in its place (Glossary › exchange, p. 17).
  */
-export const exchangePresentForSameCost = (from: 'hand' | 'discardPile', icons: string[], testText: string): PresentExchangeStep => {
+export const exchangePresentForSameCost = (from: 'hand' | 'discardPile', icons: string[], testText: string): PresentExchangeInstruction => {
   const test: DownloadTest[] = [{ types: ['personnel'], allIcons: icons }];
   return {
     kind: 'exchange',
@@ -3278,7 +3289,7 @@ export const exchangePresentForSameCost = (from: 'hand' | 'discardPile', icons: 
  * attempting group with one of the discard pile, both the player's picks. The incoming one joins the attempt in the
  * original's place, and the original goes to the discard pile (Glossary › exchange, p. 17).
  */
-export const exchangePresentWithDiscard = (): ExchangeStep => ({
+export const exchangePresentWithDiscard = (): ExchangeInstruction => ({
   kind: 'exchange',
   original: { place: { kind: 'commandedPersonnel', at: 'present' }, pick: 'player' },
   replacement: { place: { kind: 'discardPile' }, pick: 'player' },
@@ -3289,11 +3300,16 @@ export const exchangePresentWithDiscard = (): ExchangeStep => ({
  * cards of the hand the player picks with one card beneath the player's mission of `title` that passes `test`, the
  * player's pick too. The hand's cards go beneath that mission, the card from beneath it to the hand.
  */
-export type HandBeneathExchangeStep = ExchangeStep & {
+export type HandBeneathExchangeInstruction = ExchangeInstruction & {
   original: { place: { kind: 'hand' }; count: number };
   replacement: { place: { kind: 'beneathMission'; title: string } };
 };
-export const exchangeHandForBeneath = (count: number, title: string, testText: string, test: DownloadTest[]): HandBeneathExchangeStep => ({
+export const exchangeHandForBeneath = (
+  count: number,
+  title: string,
+  testText: string,
+  test: DownloadTest[],
+): HandBeneathExchangeInstruction => ({
   kind: 'exchange',
   original: { place: { kind: 'hand' }, pick: 'player', count },
   replacement: { place: { kind: 'beneathMission', title }, pick: 'player', test, testText },
@@ -3303,7 +3319,7 @@ export const exchangeHandForBeneath = (count: number, title: string, testText: s
  * top card of the draw deck, which the panel shows, with one of the player's cards beneath their mission of `title`, the
  * player's pick. The top card goes beneath that mission, the card from beneath it on top of the draw deck.
  */
-export const exchangeTopForBeneath = (title: string): ExchangeStep => ({
+export const exchangeTopForBeneath = (title: string): ExchangeInstruction => ({
   kind: 'exchange',
   original: { place: { kind: 'drawDeckTop' } },
   replacement: { place: { kind: 'beneathMission', title }, pick: 'player' },
@@ -3318,7 +3334,7 @@ export const exchangeHandWithDiscard = (
   handTest: DownloadTest[],
   discardText: string,
   discardTest: DownloadTest[],
-): ExchangeStep => ({
+): ExchangeInstruction => ({
   kind: 'exchange',
   original: { place: { kind: 'hand' }, pick: 'player', test: handTest, testText: handText },
   replacement: { place: { kind: 'discardPile' }, pick: 'player', test: discardTest, testText: discardText },
@@ -3328,39 +3344,39 @@ export const exchangeHandWithDiscard = (
  * ability's own card, where it is in play, with one of the discard pile that passes `test`, the player's pick. The
  * replacement takes its place in the away team or crew, and the original goes to the discard pile.
  */
-export const exchangeThisWithDiscard = (testText: string, test: DownloadTest[]): ExchangeStep => ({
+export const exchangeThisWithDiscard = (testText: string, test: DownloadTest[]): ExchangeInstruction => ({
   kind: 'exchange',
   original: { place: { kind: 'thisCard' } },
   replacement: { place: { kind: 'discardPile' }, pick: 'player', test, testText },
 });
 /** The affiliation an exchange of personnel requires on both sides, if its filter names one (#2302). */
-export const exchangeAffiliationOf = (step: ExchangeStep): string | undefined =>
+export const exchangeAffiliationOf = (step: ExchangeInstruction): string | undefined =>
   step.filter?.flatMap((f) => (f.kind === 'affiliation' ? [f.affiliation] : []))[0];
 /** Whether `card` passes an exchange's `keyword` filters (#2568): every card for a step with none. */
-export const exchangeKeywordTakes = (step: ExchangeStep, card: DownloadedCard | null | undefined): boolean =>
+export const exchangeKeywordTakes = (step: ExchangeInstruction, card: DownloadedCard | null | undefined): boolean =>
   (step.filter ?? []).every((f) => f.kind !== 'keyword' || words(card?.keywords).includes(f.keyword));
 /** Whether an exchange has a pick on neither side, so it runs with no input (#2302, The Trial Never Ended). */
-export const exchangeNeedsNoPick = (step: ExchangeStep): boolean => !step.original.pick && !step.replacement.pick;
-export const removeDilemmaFromGame = (): RemoveFromGameStep => ({ kind: 'removeFromGame', of: { kind: 'pickedDilemma' } });
+export const exchangeNeedsNoPick = (step: ExchangeInstruction): boolean => !step.original.pick && !step.replacement.pick;
+export const removeDilemmaFromGame = (): RemoveFromGameInstruction => ({ kind: 'removeFromGame', of: { kind: 'pickedDilemma' } });
 /** "Remove this event from the game." (#2545): the resolving event, as the last step of its resolve model. */
-export const removeThisFromGame = (): RemoveFromGameStep => ({ kind: 'removeFromGame', of: { kind: 'thisCard' } });
+export const removeThisFromGame = (): RemoveFromGameInstruction => ({ kind: 'removeFromGame', of: { kind: 'thisCard' } });
 /** "remove it from the game" of a trigger row (#2457): the row's own card, wherever it now is. */
-export const removeSourceFromGame = (): RemoveFromGameStep => ({ kind: 'removeFromGame', of: { kind: 'sourceCard' } });
-export const removeTopDilemmasFromGame = (count: number): RemoveFromGameStep => ({
+export const removeSourceFromGame = (): RemoveFromGameInstruction => ({ kind: 'removeFromGame', of: { kind: 'sourceCard' } });
+export const removeTopDilemmasFromGame = (count: number): RemoveFromGameInstruction => ({
   kind: 'removeFromGame',
   of: { kind: 'dilemmaPileTop', count },
 });
 /** "Remove each revealed dilemma that has a copy beneath your planet mission from the game." (#2308) */
-export const removeRevealedDilemmasFromGame = (withCopyBeneath: 'planet'): RemoveFromGameStep => ({
+export const removeRevealedDilemmasFromGame = (withCopyBeneath: 'planet'): RemoveFromGameInstruction => ({
   kind: 'removeFromGame',
   of: { kind: 'revealedThisWay', withCopyBeneath },
 });
-export const downloadWithUsedSkill = (testText: string, test: DownloadTest[]): DownloadStep => ({
+export const downloadWithUsedSkill = (testText: string, test: DownloadTest[]): DownloadInstruction => ({
   ...download(1, testText, test),
   of: { kind: 'test', test, testText, usedSkill: true },
 });
 /** "download a personnel with the same affiliation as that discarded personnel" (#2531): `sameAffiliationAsDiscarded`. */
-export const downloadSameAffiliationAsDiscarded = (testText: string, test: DownloadTest[]): DownloadStep => ({
+export const downloadSameAffiliationAsDiscarded = (testText: string, test: DownloadTest[]): DownloadInstruction => ({
   ...download(1, testText, test),
   of: { kind: 'test', test, testText, sameAffiliationAsDiscarded: true },
 });
@@ -3368,51 +3384,53 @@ export const downloadSameAffiliationAsDiscarded = (testText: string, test: Downl
  * "download a Commander that corresponds with your ship" or "a ship that corresponds with your Commander" (#2537):
  * `corresponds`, a personnel or a ship.
  */
-export const downloadCorresponding = (corresponds: 'commanderOfShip' | 'shipOfCommander', testText: string): DownloadStep => {
+export const downloadCorresponding = (corresponds: 'commanderOfShip' | 'shipOfCommander', testText: string): DownloadInstruction => {
   const test = [{ types: [corresponds === 'commanderOfShip' ? 'personnel' : 'ship'] }];
   return { ...download(1, testText, test), of: { kind: 'test', test, testText, corresponds } };
 };
 /** "download a card that has a cost equal to the number of cards on this event" (#2554): `costOfCardsOnThis`. */
-export const downloadCostOfCardsOnThis = (testText: string): DownloadStep => {
+export const downloadCostOfCardsOnThis = (testText: string): DownloadInstruction => {
   const test = [{}];
   return { ...download(1, testText, test), of: { kind: 'test', test, testText, costOfCardsOnThis: true } };
 };
 /** "download a copy of that event" (#2665): a card of the card title the order's cost revealed, `copyOfRevealed`. */
-export const downloadCopyOfRevealed = (testText: string, test: DownloadTest[]): DownloadStep => ({
+export const downloadCopyOfRevealed = (testText: string, test: DownloadTest[]): DownloadInstruction => ({
   ...download(1, testText, test),
   of: { kind: 'test', test, testText, copyOfRevealed: true },
 });
-export const downloadToDiscard = (testText: string, test: DownloadTest[]): DownloadStep => ({
+export const downloadToDiscard = (testText: string, test: DownloadTest[]): DownloadInstruction => ({
   ...download(1, testText, test),
   to: { kind: 'discardPile' },
 });
-export const takeNamedDilemmas = (options: Pick<TakeNamedDilemmasStep, 'removeOne' | 'removeChosen'> = {}): TakeNamedDilemmasStep => ({
+export const takeNamedDilemmas = (
+  options: Pick<TakeNamedDilemmasInstruction, 'removeOne' | 'removeChosen'> = {},
+): TakeNamedDilemmasInstruction => ({
   kind: 'takeNamedDilemmas',
   ...options,
 });
 /** "place that ship at your mission" (#2021, #2347): the verb place, the cost's ship to a mission's ship row. */
-export const placeShip = (atText: string, at?: ShipRowTo['at']): PlaceStep => ({
+export const placeShip = (atText: string, at?: ShipRowTo['at']): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'costShip' },
   to: { kind: 'shipRow', atText, ...(at ? { at } : {}) },
 });
-export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep<KillPickedOf> => ({
+export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillInstruction<KillPickedOf> => ({
   kind: 'kill',
   of: { kind: 'picked', upTo, test, testText },
   may: true,
 });
-export const killRandom = (): KillStep => ({ kind: 'kill', of: { kind: 'randomAboutToFace' } });
+export const killRandom = (): KillInstruction => ({ kind: 'kill', of: { kind: 'randomAboutToFace' } });
 /** "kill this personnel" of an effect (#3043): the verb kill on the ability's own card. */
-export const killThis = (): KillStep => ({ kind: 'kill', of: { kind: 'thisCard' } });
-export const preventAndOvercomeUnrevealed = (): UnrevealedDilemmaStep => ({ kind: 'unrevealedDilemma', to: 'overcome' });
-export const unrevealedToStackBottom = (): UnrevealedDilemmaStep => ({ kind: 'unrevealedDilemma', to: 'stackBottom' });
-export const shuffleAndReplaceStack = (): UnrevealedDilemmaStep => ({ kind: 'unrevealedDilemma', to: 'shuffleStack' });
+export const killThis = (): KillInstruction => ({ kind: 'kill', of: { kind: 'thisCard' } });
+export const preventAndOvercomeUnrevealed = (): UnrevealedDilemmaInstruction => ({ kind: 'unrevealedDilemma', to: 'overcome' });
+export const unrevealedToStackBottom = (): UnrevealedDilemmaInstruction => ({ kind: 'unrevealedDilemma', to: 'stackBottom' });
+export const shuffleAndReplaceStack = (): UnrevealedDilemmaInstruction => ({ kind: 'unrevealedDilemma', to: 'shuffleStack' });
 export const unstop = (
   upTo: number,
   testText: string,
   test: DownloadTest[],
-  opts: Partial<Pick<UnstopStep, 'present' | 'at' | 'each' | 'pairedWith' | 'atMissions' | 'anyNumber' | 'differentSpecies'>> = {},
-): UnstopStep => ({
+  opts: Partial<Pick<UnstopInstruction, 'present' | 'at' | 'each' | 'pairedWith' | 'atMissions' | 'anyNumber' | 'differentSpecies'>> = {},
+): UnstopInstruction => ({
   kind: 'unstop',
   upTo,
   test,
@@ -3429,7 +3447,7 @@ export const unstop = (
 
 /** Whether the player's pick of an unstop fits the step: Fel Hands-on's two groups, and each a different species. */
 export function unstopPickFits(
-  step: Pick<UnstopStep, 'upTo' | 'test' | 'pairedWith' | 'differentSpecies'>,
+  step: Pick<UnstopInstruction, 'upTo' | 'test' | 'pairedWith' | 'differentSpecies'>,
   cards: (DownloadedCard | null | undefined)[],
 ): boolean {
   if (step.differentSpecies && !eachDifferentSpecies(cards)) return false;
@@ -3457,7 +3475,7 @@ export function eachDifferentSpecies(cards: readonly (DownloadedCard | null | un
  * more than `upTo`, pass the first test while the other `n` pass the second. A card that passes both may go either way.
  */
 export function pairedPickFits(
-  step: Pick<UnstopStep, 'upTo' | 'test' | 'pairedWith'>,
+  step: Pick<UnstopInstruction, 'upTo' | 'test' | 'pairedWith'>,
   cards: (DownloadedCard | null | undefined)[],
 ): boolean {
   if (!step.pairedWith) return true;
@@ -3485,7 +3503,7 @@ export const isDamageCard = (card: { gametext?: unknown } | undefined): boolean 
  * the cost's ship a pick of its mission (#2347), the faced dilemma a pick of its mission (#2491), the hand a pick of
  * its cards (#2354) and the cards of a source a pick of them (#2359).
  */
-export const placeNeedsNoPick = (step: PlaceStep): boolean => {
+export const placeNeedsNoPick = (step: PlaceInstruction): boolean => {
   switch (step.of.kind) {
     // Playing by the Rules (#2491): the mission it goes beneath is a pick; the attempted mission (#2621) is none.
     case 'overcomeDilemma':
@@ -3516,10 +3534,10 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
 };
 
 /** Whether a destroy runs with no pick of the player (#2347): this card does, the events in play wait for the pick. */
-export const destroyNeedsNoPick = (step: DestroyStep): boolean => step.of.kind === 'thisCard';
+export const destroyNeedsNoPick = (step: DestroyInstruction): boolean => step.of.kind === 'thisCard';
 
 /** Whether a step runs on its own, with no input of the player, so it joins the stage of the step before it. */
-export const isAutomaticStep = (step: EffectStep): boolean => {
+export const isAutomaticInstruction = (step: Instruction): boolean => {
   switch (step.kind) {
     case 'shuffle':
       return !step.may;
@@ -3599,14 +3617,14 @@ export const isAutomaticStep = (step: EffectStep): boolean => {
 };
 
 /** The points of a score step after a step that picked `picks` cards: `points`, or `points` for each pick. */
-export const scorePoints = (step: Pick<ScoreStep, 'points' | 'perPick'>, picks: number): number =>
+export const scorePoints = (step: Pick<ScoreInstruction, 'points' | 'perPick'>, picks: number): number =>
   step.perPick ? step.points * picks : step.points;
 
 /** A stage: the step the player acts on (`lead`), then the automatic steps after it, and whether it is a "may". */
 export interface EffectStage {
   index: number;
-  lead: EffectStep;
-  steps: EffectStep[];
+  lead: Instruction;
+  steps: Instruction[];
   may: boolean;
 }
 
@@ -3621,15 +3639,15 @@ export interface EffectStage {
  * a loss or a tie (`orderChoicesOf`), and 2 for a combat the opponent prevented (#2736), which runs neither: the stages
  * end at a result not entered yet.
  */
-export function stagesOf(steps: EffectStep[], choices: number[] = []): EffectStage[] {
+export function stagesOf(steps: Instruction[], choices: number[] = []): EffectStage[] {
   const stages: EffectStage[] = [];
   let chosen = 0;
-  const push = (step: EffectStep) =>
+  const push = (step: Instruction) =>
     stages.push({ index: stages.length, lead: step, steps: [step], may: 'may' in step && step.may === true });
-  const add = (list: EffectStep[]): boolean => {
+  const add = (list: Instruction[]): boolean => {
     for (const [i, step] of list.entries()) {
       const last = stages[stages.length - 1];
-      if (i > 0 && last && last.lead.kind !== 'chooseOne' && isAutomaticStep(step)) {
+      if (i > 0 && last && last.lead.kind !== 'chooseOne' && isAutomaticInstruction(step)) {
         last.steps.push(step);
         continue;
       }
@@ -3664,8 +3682,8 @@ export const downloadMayTakeNone = (stage: Pick<EffectStage, 'lead' | 'steps'>):
   (stage.lead.andOr === true || stage.steps.slice(1).some((s) => s.kind !== 'shuffle'));
 
 /** The first step of `kind` of a list of steps, or undefined. */
-export function stepOf<K extends EffectStepKind>(steps: EffectStep[], kind: K): Extract<EffectStep, { kind: K }> | undefined {
-  return steps.find((s): s is Extract<EffectStep, { kind: K }> => s.kind === kind);
+export function instructionOf<K extends InstructionKind>(steps: Instruction[], kind: K): Extract<Instruction, { kind: K }> | undefined {
+  return steps.find((s): s is Extract<Instruction, { kind: K }> => s.kind === kind);
 }
 
 /** The cards a draw step draws, before the clamp to the draw deck, or null for a count the player picks. */
@@ -3723,17 +3741,18 @@ export const discardableFromHand = <C extends { card?: DownloadedCard | null }>(
  * or a discard whose test no card of the hand passes (#2872, Trellium-D's "discard a non-personnel card" with only
  * personnel). "you may take that action even if it will have no effect" (Glossary › actions › Effects, p. 15).
  */
-export const handHasNoneFor = <C extends { card?: DownloadedCard | null }>(lead: EffectStep, hand: C[]): boolean => {
+export const handHasNoneFor = <C extends { card?: DownloadedCard | null }>(lead: Instruction, hand: C[]): boolean => {
   const of = discardFromHandOf(lead);
   return hand.length === 0 || (!!of && !of.upToSource && !of.anyNumber && discardableFromHand(of, hand).length === 0);
 };
 
 /** The discard selector of a step that discards cards of the hand the player picks (#2353), or undefined. */
-export const discardFromHandOf = (step: EffectStep | undefined): FromHand | undefined =>
+export const discardFromHandOf = (step: Instruction | undefined): FromHand | undefined =>
   step?.kind === 'discard' && step.of.kind === 'fromHand' ? step.of : undefined;
 
 /** The cards an examine looks at: the step's number, or the whole draw deck when it holds fewer. */
-export const examineCount = (step: Pick<ExamineDrawDeckStep, 'count'>, deck: number): number => Math.max(0, Math.min(step.count, deck));
+export const examineCount = (step: Pick<ExamineDrawDeckInstruction, 'count'>, deck: number): number =>
+  Math.max(0, Math.min(step.count, deck));
 
 const words = (value: unknown): string[] =>
   String(value ?? '')
@@ -3743,7 +3762,7 @@ const words = (value: unknown): string[] =>
     .filter(Boolean);
 
 /** Whether the examine may take `card`: every card for a step with no test, else a card that passes one of its tests. */
-export function examineTakes(step: Pick<ExamineDrawDeckStep, 'test'>, card: DownloadedCard | null | undefined): boolean {
+export function examineTakes(step: Pick<ExamineDrawDeckInstruction, 'test'>, card: DownloadedCard | null | undefined): boolean {
   return !step.test || downloadTakes({ test: step.test }, card);
 }
 
@@ -3752,7 +3771,7 @@ export function examineTakes(step: Pick<ExamineDrawDeckStep, 'test'>, card: Down
  * An examine that `leaves` cards for a later step takes no more than the `examined` cards it does not leave.
  */
 export function examineTakeMax(
-  step: Pick<ExamineDrawDeckStep, 'take' | 'leaves'>,
+  step: Pick<ExamineDrawDeckInstruction, 'take' | 'leaves'>,
   facts: { coreCards?: CostCoreCard[] },
   examined = Infinity,
 ): number {
@@ -3768,7 +3787,7 @@ const keywordTitles = (coreCards: CostCoreCard[], keyword: string): number =>
  * examine that `leaves` cards, exactly its most, or each card it may take when fewer.
  */
 export const examineTakeMin = (
-  step: Pick<ExamineDrawDeckStep, 'mustTake' | 'leaves' | 'test'>,
+  step: Pick<ExamineDrawDeckInstruction, 'mustTake' | 'leaves' | 'test'>,
   examined: (DownloadedCard | null | undefined)[],
   max: number,
 ): number => {
@@ -3788,7 +3807,7 @@ const speciesWords = (card: DownloadedCard): string[] =>
 /** Whether a row's steps read the card of its `played` event (#2512): a `notSpeciesOfPlayed` download or an `andPlayed` draw. */
 export const readsPlayedCard = (steps: readonly { kind: string }[]): boolean =>
   steps.some((s) => {
-    const step = s as EffectStep;
+    const step = s as Instruction;
     return (
       (step.kind === 'download' && step.of.kind === 'test' && step.of.notSpeciesOfPlayed === true) ||
       (step.kind === 'draw' && step.count.kind === 'ifPicked' && step.count.andPlayed === true)
@@ -3879,11 +3898,11 @@ export function downloadPlaceShips<S extends DownloadShip>(to: DownloadTo, ships
 export const downloadTakesCount = (to: DownloadTo): boolean => to.kind === 'hand' || to.kind === 'each' || to.kind === 'headquarters';
 
 /** The cost of the play of a download with `play` (#1811): the printed cost less the discount, never below 0. */
-export const downloadPlayCost = (step: Pick<DownloadStep, 'play'>, printed: number): number | null =>
+export const downloadPlayCost = (step: Pick<DownloadInstruction, 'play'>, printed: number): number | null =>
   step.play ? Math.max(0, printed - step.play.discount) : null;
 
 /** The words of a download's destination for its panel (#1811, #2320), after the card: "and place it on this card". */
-export function downloadPlaceText(step: Pick<DownloadStep, 'to' | 'play'>): string {
+export function downloadPlaceText(step: Pick<DownloadInstruction, 'to' | 'play'>): string {
   const to = step.to;
   if (step.play) return `and play it at cost −${step.play.discount} ${to.kind === 'aboardThis' ? 'aboard this ship' : 'there'}`;
   switch (to.kind) {

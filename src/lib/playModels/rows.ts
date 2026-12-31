@@ -2,7 +2,7 @@
 // call them, so a templated card stays one short ability. A leaf: it imports the effect steps and the table view,
 // never `../cards` or a registry, since a registry imports `../cards` (`cards/model.ts` says why).
 
-import { discardFromHand, score, shuffle, type DownloadTest, type EffectStep } from '../effectSteps';
+import { discardFromHand, score, shuffle, type DownloadTest, type Instruction } from '../effectSteps';
 import { atThisMission, commands, missionRequires, missions, type Condition, type MissionQuery, type TableReader } from '../tableView';
 import type { PlayCondition, PlayModel, TableCondition } from './index';
 
@@ -10,7 +10,7 @@ import type { PlayCondition, PlayModel, TableCondition } from './index';
 export type PlayRow = Omit<PlayModel, 'title'>;
 
 /** "You may download <testText>", up to `upTo` cards, into hand, then the shuffle of the draw deck (#1810). */
-export const downloadSteps = (upTo: number, testText: string, test: DownloadTest[]): EffectStep[] => [
+export const downloadSteps = (upTo: number, testText: string, test: DownloadTest[]): Instruction[] => [
   { kind: 'download', of: { kind: 'test', test, testText }, upTo, to: { kind: 'hand' }, may: true },
   shuffle(),
 ];

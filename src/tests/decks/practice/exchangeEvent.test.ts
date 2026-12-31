@@ -10,7 +10,7 @@ import { initialGameState } from '../../../app/decks/practice/game/state';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
-import { exchangeDiscardWithDeck, isAutomaticStep, shuffle } from '../../../lib/effectSteps';
+import { exchangeDiscardWithDeck, isAutomaticInstruction, shuffle } from '../../../lib/effectSteps';
 import { STEP_OF_EVENT } from '../../../lib/triggers/model';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -62,7 +62,7 @@ describe('the exchange of the discard pile with the draw deck (#2303, Observatio
       original: { place: { kind: 'discardPile' }, pick: 'player', upTo: 3 },
       replacement: { place: { kind: 'drawDeck' }, pick: 'player' },
     });
-    expect(isAutomaticStep(step)).toBe(false);
+    expect(isAutomaticInstruction(step)).toBe(false);
     expect(exchangeRecordName(step)).toBe('fromDiscard');
   });
 

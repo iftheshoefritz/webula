@@ -13,13 +13,13 @@ import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import {
   draw,
-  isAutomaticStep,
+  isAutomaticInstruction,
   mayShuffleHandIntoDeckUnless,
   shuffle,
   shuffleDilemmaPile,
   shuffleHandIntoDeck,
   stagesOf,
-  type EffectStep,
+  type Instruction,
 } from '../../../lib/effectSteps';
 import { STEP_OF_EVENT } from '../../../lib/triggers/model';
 import { TIMING_EVENTS } from '../../../lib/cards';
@@ -58,7 +58,7 @@ const orderUsed = (...steps: EffectStepRecord[]): RecordEntry => ({
   order: 0,
   effect: { steps },
 });
-const order = (steps: EffectStep[], i = 0) => ({
+const order = (steps: Instruction[], i = 0) => ({
   kind: 'order' as const,
   pending: { id: 'src' } as PendingOrder,
   stage: stagesOf(steps)[i],
@@ -70,8 +70,8 @@ describe('the verb shuffle (#2356)', () => {
     expect(shuffle()).toEqual({ kind: 'shuffle' });
     expect(shuffleHandIntoDeck()).toEqual({ kind: 'shuffle', withHand: true });
     expect(shuffleDilemmaPile()).toEqual({ kind: 'shuffle', pile: 'dilemmaPile' });
-    expect(isAutomaticStep(shuffleHandIntoDeck())).toBe(true);
-    expect(isAutomaticStep(mayShuffleHandIntoDeckUnless('interrupt'))).toBe(false);
+    expect(isAutomaticInstruction(shuffleHandIntoDeck())).toBe(true);
+    expect(isAutomaticInstruction(mayShuffleHandIntoDeckUnless('interrupt'))).toBe(false);
     expect(recordStepName(shuffle())).toBe('shuffle');
     expect(STEP_OF_EVENT.shuffled).toBe('cards.shuffled');
     expect(TIMING_EVENTS).toContain('cards.shuffled');

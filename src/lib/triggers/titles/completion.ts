@@ -1,7 +1,7 @@
 // The helpers of the completion triggers (#1903): "When you complete a mission, … score N points." The rows are in
 // the card definitions (`src/lib/cards/`, #1999).
 
-import { downloadTakes, score, type DownloadTest, type EffectStep } from '../../effectSteps';
+import { downloadTakes, score, type DownloadTest, type Instruction } from '../../effectSteps';
 import { SKILL_INDEX } from '../../dilemmaBot/requirements';
 import { personnel } from '../../tableView';
 import type { TableView, ViewMission, ViewShip, ViewTableCard } from '../../tableView';
@@ -37,7 +37,7 @@ export const atThatMission: NonNullable<TriggerEvent<'missionCompleted'>['where'
  */
 export const onThisCompleted = (
   text: string,
-  steps: EffectStep[],
+  steps: Instruction[],
   extra: TriggerExtra & { where?: NonNullable<TriggerEvent<'missionCompleted'>['where']> } = {},
 ): AbilityInput => {
   const { where = atThatMission, ...rest } = extra;

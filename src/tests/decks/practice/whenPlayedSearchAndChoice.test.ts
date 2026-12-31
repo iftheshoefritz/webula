@@ -8,7 +8,7 @@ import { searchDilemmaCandidates } from '../../../app/decks/practice/game/search
 import { discardedCardsOf } from '../../../app/decks/practice/game/toDiscardPile';
 import { playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
 import { cardDefinitionOf } from '../../../lib/cards';
-import { isAutomaticStep } from '../../../lib/effectSteps';
+import { isAutomaticInstruction } from '../../../lib/effectSteps';
 import { renderHook } from '@testing-library/react';
 import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 
@@ -169,7 +169,7 @@ describe('the "when you play" clauses of #2911', () => {
       const t = table([], { drawDeck: deck(5) });
       expect(ids(discardedCardsOf(t, { kind: 'drawDeckBottom', count: 2 }, []))).toEqual(['d3', 'd4']);
       expect(ids(discardedCardsOf(table([], { drawDeck: deck(1) }), { kind: 'drawDeckBottom', count: 2 }, []))).toEqual(['d0']);
-      expect(isAutomaticStep({ kind: 'discard', of: { kind: 'drawDeckBottom', count: 2 } })).toBe(true);
+      expect(isAutomaticInstruction({ kind: 'discard', of: { kind: 'drawDeckBottom', count: 2 } })).toBe(true);
     });
   });
 

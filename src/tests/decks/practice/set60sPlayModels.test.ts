@@ -8,14 +8,14 @@ import { downloadTakes, playModelOf, PlayModel, playStagesOf } from '../../../li
 import { playModelCoverage } from '../../../lib/playModels/coverage';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import type { PendingPlayEffect } from '../../../app/decks/practice/game/pending';
-import { stepOf } from '../../../lib/effectSteps';
+import { instructionOf } from '../../../lib/effectSteps';
 
 // The stages of a model as the record names them (#1863), and whether each is a "may".
 const stageSummary = (m: PlayModel) => playStagesOf(m).map((s) => ({ step: recordStepName(s.lead), may: s.may }));
 const stageName = (p: PendingPlayEffect | null) => (p ? recordStepName(p.stage.lead) : undefined);
 // The test of a model's download step.
 const downloadOf = (m: PlayModel) => {
-  const of = stepOf(m.steps, 'download')?.of;
+  const of = instructionOf(m.steps, 'download')?.of;
   return of?.kind === 'test' ? of : { test: [] };
 };
 
@@ -80,7 +80,7 @@ describe('the 60S downloads (#1826)', () => {
     ['Tavana Reinvigorated Soldier', 'anthem'],
     ['Qartum Delegation Transport', 'latinum'],
   ])('%s downloads its named card only, a "may"', (name, id) => {
-    expect(stepOf(model(name).steps, 'download')).toMatchObject({ upTo: 1, to: { kind: 'hand' } });
+    expect(instructionOf(model(name).steps, 'download')).toMatchObject({ upTo: 1, to: { kind: 'hand' } });
     expect(stageSummary(model(name))).toEqual([{ step: 'download', may: true }]);
     expect(passing(name)).toEqual([id]);
   });

@@ -17,7 +17,7 @@ import {
   type TableState,
 } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
-import { unstopPickFits, type UnstopStep } from '../../../lib/effectSteps';
+import { unstopPickFits, type UnstopInstruction } from '../../../lib/effectSteps';
 import { cardData } from '../../fixtures/botFixtureTables';
 import { practiceFixtureOf } from '../../../app/decks/practice/practiceFixtures';
 
@@ -92,7 +92,7 @@ describe('Respect in Diversity (#2507)', () => {
     const game = used();
     const pending = pendingTriggerOf(game)!;
     expect(pending.stage.lead.kind).toBe('unstop');
-    const candidates = triggerUnstopCandidatesOf(game, pending, pending.stage.lead as UnstopStep).map((c) => c.id);
+    const candidates = triggerUnstopCandidatesOf(game, pending, pending.stage.lead as UnstopInstruction).map((c) => c.id);
     // Not the Klingon of no [SF], nor the Bolian at another mission.
     expect(candidates.sort()).toEqual(['h1', 'h2', 'vul']);
   });

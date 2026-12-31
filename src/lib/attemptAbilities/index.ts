@@ -74,7 +74,7 @@
 // - `forbid` (#3018): the verb stop forbidden of the effect steps, on the personnel the cost chose (`CostChooseOf`),
 //   "prevent one of your personnel present from being stopped by dilemmas until the end of this turn";
 // - `unstop` (#3018): the verb unstop on the personnel the cost chose (`CostChooseOf`), who then attempt;
-// - `score` (#2919): the verb score of the effect steps (`ScoreStep`) after the change, "then lose 5 points for each
+// - `score` (#2919): the verb score of the effect steps (`ScoreInstruction`) after the change, "then lose 5 points for each
 //   mission you have completed" (Dereth Determined Honatta, Sinaren), counted by `scoreStepPoints` as an order's.
 // - `killAtEndOfTurn`: a delayed trigger, "he is killed at the end of this turn". The use's log entry sets it up;
 //   the card's delayed trigger row, next to the ability in its definition (`killedAtEndOfTurn` of
@@ -146,12 +146,12 @@ import type {
   ChooseValueOf,
   DownloadTest,
   ExamineOf,
-  HandBeneathExchangeStep,
+  HandBeneathExchangeInstruction,
   PlaceTo,
-  PresentExchangeStep,
+  PresentExchangeInstruction,
   RevealedThisWayOf,
-  ForbidStopStep,
-  ScoreStep,
+  ForbidStopInstruction,
+  ScoreInstruction,
 } from '../effectSteps';
 import type { SelectionChange } from '../dilemmaBot/pile/model';
 import type { AmountQuantity, PersonnelQuantity } from '../modifiers/model';
@@ -580,24 +580,24 @@ export interface AttemptPlaceStep {
  * `count` of them, with their pick of a card beneath their mission of a title (`exchangeHandForBeneath`); its target is
  * the card itself.
  */
-export type AttemptExchangeStep = PresentExchangeStep | HandBeneathExchangeStep;
+export type AttemptExchangeStep = PresentExchangeInstruction | HandBeneathExchangeInstruction;
 
 /**
- * The verb score of the effect steps (#2919, `ScoreStep`) after the ability's change: "then lose 5 points for each mission
+ * The verb score of the effect steps (#2919, `ScoreInstruction`) after the ability's change: "then lose 5 points for each mission
  * you have completed" (Dereth Determined Honatta), `points: -5` with `perCompletedMission`. It counts with the effect
  * steps' score (`oneCardKinds.test.ts`).
  */
-export type AttemptScoreStep = Pick<ScoreStep, 'kind' | 'points' | 'perCompletedMission' | 'ifCommandsMission'>;
+export type AttemptScoreStep = Pick<ScoreInstruction, 'kind' | 'points' | 'perCompletedMission' | 'ifCommandsMission'>;
 
 /**
- * The verb stop of the effect steps, forbidden for a time (#3018, `ForbidStopStep`), for the personnel the cost chose
+ * The verb stop of the effect steps, forbidden for a time (#3018, `ForbidStopInstruction`), for the personnel the cost chose
  * (`CostChooseOf`): Tasha Yar Tactical Officer's "prevent one of your personnel present from being stopped by dilemmas
  * until the end of this turn".
  */
-export type AttemptForbidStep = Pick<ForbidStopStep, 'kind' | 'verb' | 'by' | 'until'> & { of: 'costCards' };
+export type AttemptForbidStep = Pick<ForbidStopInstruction, 'kind' | 'verb' | 'by' | 'until'> & { of: 'costCards' };
 
 /**
- * The verb unstop of the effect steps (#3018, `UnstopStep`) on the personnel the cost chose (`CostChooseOf`): Rudolph
+ * The verb unstop of the effect steps (#3018, `UnstopInstruction`) on the personnel the cost chose (`CostChooseOf`): Rudolph
  * Ransom Devious Captain's "unstop those two personnel. Those personnel join this mission attempt." They are of the
  * attempting away team or crew, so an unstopped one attempts, and it faces the dilemma already revealed.
  */
@@ -796,15 +796,15 @@ export const exchangeStepOf = (a: AttemptAbility): AttemptExchangeStep | undefin
   a.steps.find((s): s is AttemptExchangeStep => s.kind === 'exchange');
 
 /** The exchange of a personnel present of an ability (#2921), if any. */
-export const presentExchangeOf = (a: AttemptAbility): PresentExchangeStep | undefined => {
+export const presentExchangeOf = (a: AttemptAbility): PresentExchangeInstruction | undefined => {
   const step = exchangeStepOf(a);
-  return step?.original.place.kind === 'commandedPersonnel' ? (step as PresentExchangeStep) : undefined;
+  return step?.original.place.kind === 'commandedPersonnel' ? (step as PresentExchangeInstruction) : undefined;
 };
 
 /** The exchange of cards of the hand of an ability (#2921), if any. */
-export const handExchangeOf = (a: AttemptAbility): HandBeneathExchangeStep | undefined => {
+export const handExchangeOf = (a: AttemptAbility): HandBeneathExchangeInstruction | undefined => {
   const step = exchangeStepOf(a);
-  return step?.original.place.kind === 'hand' ? (step as HandBeneathExchangeStep) : undefined;
+  return step?.original.place.kind === 'hand' ? (step as HandBeneathExchangeInstruction) : undefined;
 };
 
 /** The `replace` step of an ability that replaces a personnel (#2085), if any. */

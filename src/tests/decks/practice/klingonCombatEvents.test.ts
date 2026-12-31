@@ -7,7 +7,7 @@ import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleO
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { chooseOnePayable } from '../../../app/decks/practice/orders';
 import { ruleWarningsOf } from '../../../app/decks/practice/playRules';
-import { stagesOf, type ChooseOneStep } from '../../../lib/effectSteps';
+import { stagesOf, type ChooseOneInstruction } from '../../../lib/effectSteps';
 import { orderModelOf } from '../../../lib/orderModels';
 import { playModelOf } from '../../../lib/playModels';
 import { cardDefinitionOf } from '../../../lib/cards';
@@ -160,7 +160,7 @@ describe('Born for Conquest (#2652): "Plays in your core. Order - ' + BFC + '"',
 });
 
 describe('All-Out War (#2652): "Lose 5 points to play in your core. Order - ' + AOW + '"', () => {
-  const choice = () => orderModelOf('All-Out War', 0)!.steps[0] as ChooseOneStep;
+  const choice = () => orderModelOf('All-Out War', 0)!.steps[0] as ChooseOneInstruction;
 
   it('models the play requirement, the points lost on its play, and the choice of combat or an engagement', () => {
     expect(cardDefinitionOf('All-Out War')?.abilities.map((a) => [a.clause, a.model?.concern ?? null])).toEqual([

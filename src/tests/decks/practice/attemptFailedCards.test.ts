@@ -19,7 +19,7 @@ import {
   type TableState,
 } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
-import type { UnstopStep } from '../../../lib/effectSteps';
+import type { UnstopInstruction } from '../../../lib/effectSteps';
 import { cardData } from '../../fixtures/botFixtureTables';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -108,7 +108,7 @@ describe('Fel Hands-on (#2197)', () => {
 
     const pending = pendingTriggerOf(used)!;
     expect(pending.stage.lead.kind).toBe('unstop');
-    const candidates = triggerUnstopCandidatesOf(used, pending, pending.stage.lead as UnstopStep).map((c) => c.id);
+    const candidates = triggerUnstopCandidatesOf(used, pending, pending.stage.lead as UnstopInstruction).map((c) => c.id);
     expect(candidates.sort()).toEqual(['b1', 'b2', 'd1', 'd2']);
   });
 

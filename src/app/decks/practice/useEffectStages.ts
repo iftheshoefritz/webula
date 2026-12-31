@@ -53,7 +53,7 @@ import {
   type RevealedThisWayOf,
   EffectStage,
   drawWanted,
-  stepOf,
+  instructionOf,
   discardableFromHand,
   handCount,
   fromHandWithCount,
@@ -75,9 +75,9 @@ import {
   unstopPickFits,
   cardSourceText,
   beneathPickedMission,
-  isAutomaticStep,
+  isAutomaticInstruction,
   type NameCardOf,
-  type PlaceStep,
+  type PlaceInstruction,
   equallySplit,
 } from '../../../lib/effectSteps';
 import { costPickCount, costStepWords, stepNeedsPick } from '../../../lib/costSteps';
@@ -299,7 +299,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         }
         // A discard of one card to draw (#1745): Downfallen Civilization draws 3 while no mission slot is completed.
-        const drawAfter = stepOf(stage.steps.slice(1), 'draw');
+        const drawAfter = instructionOf(stage.steps.slice(1), 'draw');
         if (drawAfter && step.of.count === 1)
           return {
             step: 'discardDraw',
@@ -1778,7 +1778,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         if (step.of.kind !== 'dilemmaPileTop') return undefined;
         const { revealed, removed } = revealedThisWayOf(table, stage.steps);
         // Field Studies (#2548): the place of the revealed dilemmas beneath a mission the player picks, the first by default.
-        const place = stage.steps.find((s): s is PlaceStep => s.kind === 'place' && s.of.kind === 'revealedThisWay');
+        const place = stage.steps.find((s): s is PlaceInstruction => s.kind === 'place' && s.of.kind === 'revealedThisWay');
         if (place && beneathPickedMission(place.to)) {
           const missions = placeBeneathMissionsOf(table, place.to).map((index) => ({
             index,
@@ -1835,7 +1835,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // I Don't Like to Lose (#2152, #2333): k off the attempt's draw, and the stage's spend change adds as many.
         if (!step.upTo) return undefined;
         return { step: 'drawToSpend', max: -step.n, draw: table.attempt?.draw ?? 0, onApply: (count) => send({ count }) };
-      // No panel: these run with no input (`isAutomaticStep`, `stageNeedsNoInput`).
+      // No panel: these run with no input (`isAutomaticInstruction`, `stageNeedsNoInput`).
       case 'preventEngagement':
       case 'flipMission':
       case 'beginSegment':
@@ -1861,7 +1861,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
   // own, and only the use runs such a stage, so the panel confirms it, with the chosen option's words, as an order's does.
   const triggerStage: ResolveStep | undefined = pendingTrigger
     ? (stageView(pendingTrigger.stage, null) ??
-      (isAutomaticStep(pendingTrigger.stage.lead)
+      (isAutomaticInstruction(pendingTrigger.stage.lead)
         ? automaticTriggerStep(pendingTrigger, () => dispatch({ type: 'effectStep' }))
         : undefined))
     : undefined;
@@ -1980,7 +1980,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
   // not run it at its use, so the panel confirms it: with no step, it showed only Skip and the order never resolved.
   const orderStep: ResolveStep | undefined = pendingOrder
     ? (stageView(pendingOrder.stage, null, pendingOrder.id) ??
-      (isAutomaticStep(pendingOrder.stage.lead)
+      (isAutomaticInstruction(pendingOrder.stage.lead)
         ? {
             step: 'orderCost',
             task: pendingOrder.model.text,

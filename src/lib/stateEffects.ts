@@ -8,7 +8,7 @@
 
 import { cardTitleOf } from './cardTitle';
 import { indexOf } from './cards';
-import type { EffectStep } from './effectSteps';
+import type { Instruction } from './effectSteps';
 import type { Condition } from './tableView';
 
 export interface StateEffectRow {
@@ -16,7 +16,7 @@ export interface StateEffectRow {
   /** Read with `at.id`, the card's own id, on the table after an action. */
   condition: Condition;
   /** Steps that need no input of the player (`runsWithNoInput`): the effect never opens a panel or waits. */
-  steps: EffectStep[];
+  steps: Instruction[];
 }
 
 /**
@@ -24,7 +24,7 @@ export interface StateEffectRow {
  * discard pile for now, "place this personnel in her owner's discard pile"; widen it, with the reducer's test, when a
  * card needs another step.
  */
-export const runsWithNoInput = (step: EffectStep): boolean =>
+export const runsWithNoInput = (step: Instruction): boolean =>
   step.kind === 'place' && step.of.kind === 'selected' && step.to.kind === 'discardPile';
 
 // Definition order; the reducer runs the rows of the cards in play in the order of the table.

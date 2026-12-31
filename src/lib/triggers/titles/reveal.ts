@@ -10,7 +10,7 @@
 
 import { cardTitleOf, rowCardTitleOf } from '../../cardTitle';
 import { personnel, type ViewTableCard } from '../../tableView';
-import type { GameEventOf, RevealedCardStep, TriggerContext } from '../model';
+import type { GameEventOf, RevealedCardInstruction, TriggerContext } from '../model';
 import { presentWithSource } from './aboutTo';
 
 export const rolled = (event: GameEventOf<'dilemmaRevealed'>): boolean => event.picks.some((p) => p.length > 0);
@@ -67,7 +67,7 @@ export const stfIcon = (p: ViewTableCard): boolean => iconsOf(p.icons).includes(
  * original card are transferred to the replacement" (Glossary › replace, p. 19), so the kept roll names it.
  */
 export function replacePickOf(
-  step: RevealedCardStep,
+  step: RevealedCardInstruction,
   event: GameEventOf<'dilemmaRevealed'>,
   { view, source }: TriggerContext,
 ): { from: string[]; to: string[] } | null {
@@ -89,9 +89,9 @@ export function replacePickOf(
  * The row of a `replacePick` step (#2917): its filter, a kept roll with a swap (`replacePickOf`), and its one step.
  */
 export const replacePickRow = (
-  step: Omit<RevealedCardStep, 'kind'>,
-): { where: (event: GameEventOf<'dilemmaRevealed'>, context: TriggerContext) => boolean; steps: [RevealedCardStep] } => {
-  const replace: RevealedCardStep = { kind: 'replacePick', ...step };
+  step: Omit<RevealedCardInstruction, 'kind'>,
+): { where: (event: GameEventOf<'dilemmaRevealed'>, context: TriggerContext) => boolean; steps: [RevealedCardInstruction] } => {
+  const replace: RevealedCardInstruction = { kind: 'replacePick', ...step };
   return { where: (event, context) => rolled(event) && !!replacePickOf(replace, event, context), steps: [replace] };
 };
 

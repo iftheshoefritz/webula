@@ -19,7 +19,7 @@ import {
   type TriggerContext,
   type TriggerExtra,
   type TriggerSource,
-  type TriggerStep,
+  type TriggerInstruction,
 } from '../model';
 
 /** The unstopped personnel `id` on the table, or null when it is stopped or not on the table. */
@@ -190,7 +190,7 @@ export const preventAboutTo = (
   ops: readonly AboutToOp[],
   where: (event: GameEventOf<'aboutTo'>, context: TriggerContext) => boolean,
   cost: Cost,
-  extra: TriggerExtra & { self?: true; steps?: TriggerStep[] } = {},
+  extra: TriggerExtra & { self?: true; steps?: TriggerInstruction[] } = {},
 ): AbilityInput => {
   const { self, steps = [], ...rest } = extra;
   return triggered(

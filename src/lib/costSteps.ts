@@ -5,7 +5,7 @@
 // N cards of the hand that pass a test, a choice among such options, one of your personnel, a card present, a card of
 // the discard pile, and the two random picks.
 //
-// A cost step is its own union, not an `EffectStep`: an effect step with the same verb takes other selectors (an
+// A cost step is its own union, not an `Instruction`: an effect step with the same verb takes other selectors (an
 // effect's discard of the top of the deck may count the downloaded card's cost), and an effect's interpreter cannot
 // run a cost's pick. So no cost step is accepted as an effect.
 //

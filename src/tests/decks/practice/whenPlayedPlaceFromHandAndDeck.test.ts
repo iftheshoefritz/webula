@@ -9,7 +9,7 @@ import { gameLogText } from '../../../app/decks/practice/gameLogText';
 import { placedEventsOf } from '../../../app/decks/practice/gameEvents';
 import { playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
 import { cardDefinitionOf } from '../../../lib/cards';
-import type { PlaceStep } from '../../../lib/effectSteps';
+import type { PlaceInstruction } from '../../../lib/effectSteps';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
@@ -223,7 +223,11 @@ describe('the place pairs of #2909 on a table', () => {
   const pick = (picked: string[], candidates: CardInstance[] = hand) => ({ ids: picked, candidates });
 
   it('drawDeckTop>beneathMission: the top cards beneath the titled mission; none with no such mission', () => {
-    const step: PlaceStep = { kind: 'place', of: { kind: 'drawDeckTop', count: 2 }, to: { kind: 'beneathMission', title: 'Ferenginar' } };
+    const step: PlaceInstruction = {
+      kind: 'place',
+      of: { kind: 'drawDeckTop', count: 2 },
+      to: { kind: 'beneathMission', title: 'Ferenginar' },
+    };
     const ran = runPlace(table([], { ferenginar: true }), undefined, undefined, step)!;
     expect(ids(ran.table.missions[2].underMission)).toEqual(['d0', 'd1']);
     expect(ran.record).toEqual({ step: 'cardsBeneath', cards: ['d0', 'd1'], mission: 'Ferenginar Financial Hub' });
@@ -236,7 +240,7 @@ describe('the place pairs of #2909 on a table', () => {
   });
 
   it('fromHand>beneathMission: the picked cards beneath the titled mission', () => {
-    const step: PlaceStep = {
+    const step: PlaceInstruction = {
       kind: 'place',
       of: { kind: 'fromHand', count: 1, upTo: true, text: 'a card' },
       to: { kind: 'beneathMission', title: 'Ferenginar' },
@@ -247,7 +251,7 @@ describe('the place pairs of #2909 on a table', () => {
   });
 
   it('fromHand>drawDeckTop: the picked cards on top, the first picked on top, exactly the count', () => {
-    const step: PlaceStep = { kind: 'place', of: { kind: 'fromHand', count: 2, text: 'two cards' }, to: { kind: 'drawDeckTop' } };
+    const step: PlaceInstruction = { kind: 'place', of: { kind: 'fromHand', count: 2, text: 'two cards' }, to: { kind: 'drawDeckTop' } };
     const ran = runPlace(table(hand), undefined, undefined, step, pick(['h2', 'h1']))!;
     expect(ids(ran.table.drawDeck).slice(0, 3)).toEqual(['h2', 'h1', 'd0']);
     expect(ran.record).toEqual({ step: 'bottom', count: 2, top: true });
@@ -258,7 +262,7 @@ describe('the place pairs of #2909 on a table', () => {
   });
 
   it('fromHand>aboardThis: aboard the source ship; nothing with no such ship', () => {
-    const step: PlaceStep = {
+    const step: PlaceInstruction = {
       kind: 'place',
       of: { kind: 'fromHand', count: 1, upTo: true, text: 'a card' },
       to: { kind: 'aboardThis' },

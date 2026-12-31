@@ -17,7 +17,7 @@ import { branchPicksOf, faceExcludedOf, faceHooksOf, faceSelectionChangesOf, rev
 import { CostPlace, drawCharge, moveCharge } from '../../../../lib/playCost';
 import { completedMissionSlots, namedDilemmaCopies, orderRandomCandidatesOf } from '../orders';
 import { revealedThisWayOf } from './examine';
-import { stepOf } from '../../../../lib/effectSteps';
+import { instructionOf } from '../../../../lib/effectSteps';
 import {
   dilemmaPreventionOf,
   faceKillCandidatesOf,
@@ -346,7 +346,7 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
     const subject = effectSubjectOf({ table, log });
     if (!subject) return action;
     const steps = subject.stage.steps;
-    const download = stepOf(steps, 'download');
+    const download = instructionOf(steps, 'download');
     let out = action;
     // Not Easily Avoided's search (#2152) shuffles the dilemma pile less the chosen dilemma, which goes on top.
     if (!action.order && steps[0]?.kind === 'searchDilemmaPile') {
@@ -360,7 +360,7 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
     // A stage that shuffles the dilemma pile (#2026) gets the order of the cards that stay in it: Krim's take of the named
     // copies (with `removeOne`, the first copy, #2513), and a shuffle after a reveal of the pile's top (#2308, Joachim),
     // less the cards revealed this way that the stage removes from the game. Undo, redo and a reload replay the order the action carries.
-    const takesNamed = stepOf(steps, 'takeNamedDilemmas');
+    const takesNamed = instructionOf(steps, 'takeNamedDilemmas');
     if (!action.order && (takesNamed || steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile'))) {
       const name = typeof action.name === 'string' ? action.name.trim() : '';
       const leaving = new Set(
@@ -378,17 +378,17 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
       return { ...action, order: shuffledIds(table.dilemmaPile.filter((c) => !leaving.has(c.id))) };
     }
     // Yelgrun Blunt Negotiator's exchange of the whole hand (#3055) carries the order the hand is shuffled in.
-    const exchanged = stepOf(steps, 'exchange');
+    const exchanged = instructionOf(steps, 'exchange');
     if (!action.order && exchanged?.original.place.kind === 'hand' && exchanged.original.all)
       return { ...action, order: shuffledIds(table.hand) };
     if (!action.order && steps.some((s) => s.kind === 'shuffle')) {
       // The cards a take into the draw deck takes (Elder T'Pol, #2282, #2360), a place of the discard pile's cards (#2015,
       // #2359, Three of Nine Tactician Drone), or an exchange of the discard pile (#2303, Observation Drone), join the draw
       // deck before its shuffle.
-      const exchange = stepOf(steps, 'exchange');
-      const place = stepOf(steps, 'place');
+      const exchange = instructionOf(steps, 'exchange');
+      const place = instructionOf(steps, 'place');
       const fromDiscard =
-        stepOf(steps, 'take')?.to.kind === 'drawDeck' ||
+        instructionOf(steps, 'take')?.to.kind === 'drawDeck' ||
         (place?.of.kind === 'pickedFromSource' && place.of.source.kind === 'discardPile') ||
         exchange?.original.place.kind === 'discardPile';
       const joining = fromDiscard && Array.isArray(action.ids) ? table.discard.filter((c) => action.ids!.includes(c.id)) : [];
@@ -405,7 +405,7 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
       if (place?.of.kind === 'fromHand' && place.to.kind === 'drawDeckTop' && Array.isArray(action.ids))
         joining.push(...table.hand.filter((c) => action.ids!.includes(c.id)));
       // The cards an examine takes into hand before the shuffle of the rest (#3089, Areel Shaw).
-      const taken = stepOf(steps, 'examine') && Array.isArray(action.take) ? action.take : [];
+      const taken = instructionOf(steps, 'examine') && Array.isArray(action.take) ? action.take : [];
       const leaving =
         download?.of.kind === 'copyOfCommanded'
           ? [downloadCopyOf(table, action.personnelId ?? '')?.id]

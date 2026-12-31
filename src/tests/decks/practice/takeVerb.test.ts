@@ -13,7 +13,13 @@ import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
-import { cardSourceText, fromDiscardOrBotBrigToHand, fromDiscardToHand, isAutomaticStep, removedToDeck } from '../../../lib/effectSteps';
+import {
+  cardSourceText,
+  fromDiscardOrBotBrigToHand,
+  fromDiscardToHand,
+  isAutomaticInstruction,
+  removedToDeck,
+} from '../../../lib/effectSteps';
 import { STEP_OF_EVENT } from '../../../lib/triggers/model';
 import { cardData } from '../../fixtures/botFixtureTables';
 
@@ -82,7 +88,7 @@ describe('the verb take (#2360)', () => {
     });
     for (const step of [toHand, kira, removed]) {
       expect(recordStepName(step)).toBe('fromDiscard');
-      expect(isAutomaticStep(step)).toBe(false);
+      expect(isAutomaticInstruction(step)).toBe(false);
     }
     expect(STEP_OF_EVENT.taken).toBe('cards.taken');
     expect(cardSourceText({ kind: 'removedFromGame' })).toBe('the cards removed from the game');

@@ -13,14 +13,14 @@ import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
 import { downloadTakes, playConditionLine, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import type { PendingPlayEffect } from '../../../app/decks/practice/game/pending';
-import { stepOf } from '../../../lib/effectSteps';
+import { instructionOf } from '../../../lib/effectSteps';
 
 // The stages of a model as the record names them (#1863), and whether each is a "may".
 const stageSummary = (m: PlayModel) => playStagesOf(m).map((s) => ({ step: recordStepName(s.lead), may: s.may }));
 const stageName = (p: PendingPlayEffect | null) => (p ? recordStepName(p.stage.lead) : undefined);
 // The test of a model's download step.
 const downloadOf = (m: PlayModel) => {
-  const of = stepOf(m.steps, 'download')?.of;
+  const of = instructionOf(m.steps, 'download')?.of;
   return of?.kind === 'test' ? of : { test: [] };
 };
 
@@ -103,10 +103,10 @@ describe('the download-to-a-place models (#1811)', () => {
   it('each title, its *VP too, is a "may" download', () => {
     for (const name of ['Gelnon Aloof Tactician', 'U.S.S. Enterprise Where She Belongs *VP', 'Reconnaissance Drone']) {
       const m = model(name);
-      expect(stepOf(m.steps, 'download')?.to.kind).not.toBe('hand');
+      expect(instructionOf(m.steps, 'download')?.to.kind).not.toBe('hand');
       expect(stageSummary(m)).toEqual([{ step: 'download', may: true }]);
     }
-    expect(stepOf(model('Gelnon Aloof Tactician *VP').steps, 'download')?.to).toEqual({
+    expect(instructionOf(model('Gelnon Aloof Tactician *VP').steps, 'download')?.to).toEqual({
       kind: 'aboardShip',
       affiliation: 'dominion',
       text: 'your [Dom] ship',
@@ -128,7 +128,13 @@ describe('the download-to-a-place models (#1811)', () => {
   it("Gelnon's ships are the [Dom] ships, his mission's first; the Enterprise's only itself", () => {
     const gelnon = playGelnon();
     expect(
-      ids(downloadPlaceShipsOf(gelnon.table, pendingPlayEffectOf(gelnon)!, stepOf(model('Gelnon Aloof Tactician').steps, 'download')!.to)),
+      ids(
+        downloadPlaceShipsOf(
+          gelnon.table,
+          pendingPlayEffectOf(gelnon)!,
+          instructionOf(model('Gelnon Aloof Tactician').steps, 'download')!.to,
+        ),
+      ),
     ).toEqual(['dom3', 'dom0']);
     const ent = playEnterprise();
     expect(
@@ -136,7 +142,7 @@ describe('the download-to-a-place models (#1811)', () => {
         downloadPlaceShipsOf(
           ent.table,
           pendingPlayEffectOf(ent)!,
-          stepOf(model('U.S.S. Enterprise Where She Belongs').steps, 'download')!.to,
+          instructionOf(model('U.S.S. Enterprise Where She Belongs').steps, 'download')!.to,
         ),
       ),
     ).toEqual(['ent']);

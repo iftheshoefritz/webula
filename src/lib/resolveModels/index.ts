@@ -15,12 +15,12 @@
 
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
-import { EffectStage, EffectStep, stagesOf } from '../effectSteps';
+import { EffectStage, Instruction, stagesOf } from '../effectSteps';
 
 export interface ResolveModel {
   /** The title of the event, `cardTitleOf` of its name, the key of the registry. */
   title: string;
-  steps: EffectStep[];
+  steps: Instruction[];
   /**
    * How the table shows the steps (#2112): `'inPlace'` resolves the draws in the thin prompt bar, and the download and
    * the exchange's table side in the carousel when it is on, with no panel (`presentationOf`, #1870, #2464); absent,

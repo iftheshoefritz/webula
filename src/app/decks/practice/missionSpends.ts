@@ -6,7 +6,7 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { rowCardTitleOf } from '../../../lib/cardTitle';
-import { downloadTakes, type DownloadOf, type DownloadStep, type EffectStep } from '../../../lib/effectSteps';
+import { downloadTakes, type DownloadOf, type DownloadInstruction, type Instruction } from '../../../lib/effectSteps';
 import type { MissionSpendModel } from '../../../lib/missionModels';
 import { commands, missions } from '../../../lib/tableView';
 import type { TableState } from './tableReducer';
@@ -26,14 +26,14 @@ export interface SpendCandidate {
 }
 
 /** A download of the draw deck by a test, the step of a spend that needs the player's choice. */
-export type SpendChoiceStep = DownloadStep & { of: Extract<DownloadOf, { kind: 'test' }> };
+export type SpendChoiceInstruction = DownloadInstruction & { of: Extract<DownloadOf, { kind: 'test' }> };
 
 /** The step of a spend that needs the player's choice, or undefined. */
-export const spendChoiceStep = (steps: EffectStep[]): SpendChoiceStep | undefined =>
-  steps.find((s): s is SpendChoiceStep => s.kind === 'download' && s.of.kind === 'test');
+export const spendChoiceStep = (steps: Instruction[]): SpendChoiceInstruction | undefined =>
+  steps.find((s): s is SpendChoiceInstruction => s.kind === 'download' && s.of.kind === 'test');
 
 /** The cards a download step may take: the first copy of each card title in the draw deck that passes its test. */
-export function spendCandidatesOf(table: TableState, step: SpendChoiceStep): SpendCandidate[] {
+export function spendCandidatesOf(table: TableState, step: SpendChoiceInstruction): SpendCandidate[] {
   const seen = new Set<string>();
   return table.drawDeck.flatMap((c) => {
     if (!c.card || !downloadTakes(step.of, c.card)) return [];
@@ -47,7 +47,7 @@ export function spendCandidatesOf(table: TableState, step: SpendChoiceStep): Spe
 const countersText = (n: number): string => `${n} ${n === 1 ? 'counter' : 'counters'}`;
 
 // The words of a spend's steps: "draw 2 cards", "download Caithlin Dar, Korrd, or St. John Talbot".
-const stepPhrases = (steps: EffectStep[]): string[] =>
+const stepPhrases = (steps: Instruction[]): string[] =>
   steps.flatMap((s) => {
     if (s.kind === 'draw' && s.count.kind === 'fixed') return [`draw ${s.count.count} ${s.count.count === 1 ? 'card' : 'cards'}`];
     if (s.kind === 'download' && s.of.kind === 'test') return [`download ${s.of.testText}`];

@@ -21,7 +21,7 @@ import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
 import type { CostFacts } from '../costModels/model';
 import { costFactsSource } from '../costModels/factsSource';
-import { EffectStep, EffectStage, PlayedAt, stagesOf } from '../effectSteps';
+import { Instruction, EffectStage, PlayedAt, stagesOf } from '../effectSteps';
 import { Condition } from '../tableView';
 
 /** A condition the table cannot read, such as one of the opponent's: shown as not checked. */
@@ -52,7 +52,7 @@ export interface PlayModel {
   /** The effect's text, for the panel. */
   text: string;
   condition?: PlayCondition;
-  steps: EffectStep[];
+  steps: Instruction[];
   /** Whether the play's cost choice ignores this ability (#1811): "You may play this ship at cost -4 to ignore its next ability." */
   ignoredByCostChoice?: true;
   /**

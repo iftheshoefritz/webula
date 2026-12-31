@@ -5,7 +5,7 @@ import { pendingPlayEffectOf } from '../../../app/decks/practice/game/pending';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { downloadTakes, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
-import { stepOf, type EffectStep } from '../../../lib/effectSteps';
+import { instructionOf, type Instruction } from '../../../lib/effectSteps';
 import { cardDefinitionOf } from '../../../lib/cards';
 import { renderHook } from '@testing-library/react';
 import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
@@ -83,8 +83,8 @@ const panelOf = (game: GameState) =>
 const model = (name: string): PlayModel => playModelOf(name)!;
 const stages = (name: string, choices: number[] = []) =>
   playStagesOf(model(name), choices).map((s) => ({ step: recordStepName(s.lead), may: s.may }));
-const passingOf = (steps: EffectStep[]) => {
-  const of = stepOf(steps, 'download')?.of;
+const passingOf = (steps: Instruction[]) => {
+  const of = instructionOf(steps, 'download')?.of;
   return DECK.filter((c) => of?.kind === 'test' && downloadTakes(of, c.card)).map((c) => c.id);
 };
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
@@ -225,7 +225,7 @@ describe('the "when you play" clauses of #2877', () => {
       expect(stages(ORFIL, [1]).slice(1)).toEqual([{ step: 'draw', may: false }]);
       expect(stages(ORFIL, [2]).slice(1)).toEqual([{ step: 'shuffle', may: false }]);
       expect(stages(ORFIL, [3]).slice(1)).toEqual([{ step: 'shuffle', may: false }]);
-      expect(passingOf(stepOf(model(ORFIL).steps, 'chooseOne')!.options[0].steps)).toEqual(['maqship']);
+      expect(passingOf(instructionOf(model(ORFIL).steps, 'chooseOne')!.options[0].steps)).toEqual(['maqship']);
     });
 
     it('has no Skip of the choice', () => {

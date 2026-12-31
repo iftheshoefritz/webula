@@ -13,7 +13,7 @@
 // entry's `removed` says the event left the game. A trigger's own card (#2457) records `remove` with `ownCard`. `removedFromGameEventsOf` (`gameEvents.ts`) reads them back as `removedFromGame`, never
 // `discarded`.
 
-import { downloadTakes, type RemoveFromGameStep } from '../../../../lib/effectSteps';
+import { downloadTakes, type RemoveFromGameInstruction } from '../../../../lib/effectSteps';
 import { removableDilemmasOf } from '../orders';
 import { type CardInstance, findInstanceAnywhere, tableReducer, type TableState } from '../tableReducer';
 import { removedThisWay } from './examine';
@@ -66,7 +66,7 @@ export function removeOrderCard(table: TableState, id: string): { table: TableSt
  */
 export function removedCardsOf(
   table: TableState,
-  step: RemoveFromGameStep,
+  step: RemoveFromGameInstruction,
   ids: readonly string[] | undefined,
   revealed: readonly CardInstance[],
   used?: RecordEntry,
@@ -135,7 +135,7 @@ export function removedCardsOf(
  */
 export function runRemoveFromGame(
   table: TableState,
-  step: RemoveFromGameStep,
+  step: RemoveFromGameInstruction,
   ids: readonly string[] | undefined,
   revealed: readonly CardInstance[],
   used?: RecordEntry,

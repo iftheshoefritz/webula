@@ -10,7 +10,7 @@ import { cardDefinitionOf } from '../../../lib/cards';
 import { MODIFIER_ROWS } from '../../../lib/modifiers';
 import { costFactsSource } from '../../../lib/costModels/factsSource';
 import { costFactsOf } from '../../../app/decks/practice/costFacts';
-import { drawPerDiscardCard, isAutomaticStep, removeEachFromDiscard } from '../../../lib/effectSteps';
+import { drawPerDiscardCard, isAutomaticInstruction, removeEachFromDiscard } from '../../../lib/effectSteps';
 
 // Issue #2639 (17b-2 of #2361): two interrupts whose Order reads the discard pile. An interrupt's order is used from the
 // hand, and its use plays it: "You may execute only one order at a time. This includes playing interrupts" (Rulebook v4,
@@ -186,13 +186,13 @@ describe('the engine options of #2639', () => {
 
   it('removes each card of a source that passes the test, with no pick, an automatic step', () => {
     const step = removeEachFromDiscard('interrupt', [{ types: ['interrupt'] }]);
-    expect(isAutomaticStep(step)).toBe(true);
+    expect(isAutomaticInstruction(step)).toBe(true);
     expect(ids(removedCardsOf(t, step, undefined, [])!)).toEqual(['i1']);
   });
 
   it('draws one card per card of a source as the stage started, capped at the limit', () => {
     const step = drawPerDiscardCard([{ types: ['interrupt', 'event'] }], 1);
-    expect(isAutomaticStep(step)).toBe(true);
+    expect(isAutomaticInstruction(step)).toBe(true);
     // Counted on `start`, not on the table the draw runs on.
     const empty = { ...t, discard: [] };
     expect(runDraw(empty, step, {}, { start: t, anyCompleted: false })?.count).toBe(1);

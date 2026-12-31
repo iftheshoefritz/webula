@@ -13,7 +13,7 @@ import { initialGameState } from '../../../app/decks/practice/game/state';
 import { downloadedEventsOf, gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
-import { download, shuffle, stagesOf, type DownloadStep, type EffectStep } from '../../../lib/effectSteps';
+import { download, shuffle, stagesOf, type DownloadInstruction, type Instruction } from '../../../lib/effectSteps';
 import { STEP_OF_EVENT } from '../../../lib/triggers/model';
 import { TIMING_EVENTS } from '../../../lib/cards';
 
@@ -50,13 +50,13 @@ const orderUsed = (...steps: EffectStepRecord[]): RecordEntry => ({
   order: 0,
   effect: { steps },
 });
-const order = (steps: EffectStep[], i = 0) => ({
+const order = (steps: Instruction[], i = 0) => ({
   kind: 'order' as const,
   pending: { id: 'src' } as PendingOrder,
   stage: stagesOf(steps)[i],
 });
 const events = (upTo: number) => download(upTo, 'an event', [{ types: ['event'] }]);
-const onTop: DownloadStep = { ...events(1), to: { kind: 'drawDeckTop' } };
+const onTop: DownloadInstruction = { ...events(1), to: { kind: 'drawDeckTop' } };
 
 describe('the verb download into the hand and onto the draw deck (#2357)', () => {
   it('keeps the kind, its builder and its record name, and has a step of its own', () => {
@@ -154,8 +154,8 @@ const placesTable = (): TableState => ({
     ...initialTableState.missions.slice(1),
   ],
 });
-const stage = (...steps: EffectStep[]) => stagesOf(steps)[0];
-const spend = (...steps: EffectStep[]) => ({ kind: 'spend' as const, slot: 0, stage: stage(...steps) });
+const stage = (...steps: Instruction[]) => stagesOf(steps)[0];
+const spend = (...steps: Instruction[]) => ({ kind: 'spend' as const, slot: 0, stage: stage(...steps) });
 const downloadedOf = (t: TableState, ...steps: EffectStepRecord[]) => downloadedEventsOf(t, { steps });
 
 describe('the verb download to a place and with play (#2358)', () => {
@@ -259,7 +259,7 @@ describe('the verb download to a place and with play (#2358)', () => {
   });
 
   it('replays a saved copy of a commanded personnel into the hand', () => {
-    const copy: DownloadStep = { ...events(1), of: { kind: 'copyOfCommanded' } } as DownloadStep;
+    const copy: DownloadInstruction = { ...events(1), of: { kind: 'copyOfCommanded' } } as DownloadInstruction;
     const ran = runStage(initialGameState(placesTable()), order([copy]), { personnelId: 'p1' })!;
     expect(ids(ran.table.hand)).toEqual(['h1', 'o2']);
     expect(ran.record).toEqual({ step: 'download', cards: ['Odo'], copyOf: 'Odo', shuffled: false });
@@ -278,7 +278,9 @@ describe('the verb download to a place and with play (#2358)', () => {
     // Not a spend; a card not in the draw deck; a commanded personnel with no copy in the draw deck.
     expect(runStage(state, order([toTeam]), { ids: ['d0'] })).toBeNull();
     expect(runStage(state, spend(toTeam), { ids: ['h1'] })).toBeNull();
-    expect(runStage(state, order([{ ...events(1), of: { kind: 'copyOfCommanded' } } as DownloadStep]), { personnelId: 'c1' })).toBeNull();
+    expect(
+      runStage(state, order([{ ...events(1), of: { kind: 'copyOfCommanded' } } as DownloadInstruction]), { personnelId: 'c1' }),
+    ).toBeNull();
     expect(ids(t.hand)).toEqual(['h1']);
     expect(ids(t.missions[0].awayTeam)).toEqual(['p1']);
     expect(ids(t.drawDeck)).toEqual(['d0', 'q0', 'o2', 'd1']);

@@ -19,7 +19,7 @@ import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { attemptingCards, findInstanceAnywhere, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { aboutToTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { cardDefinitionOf } from '../../../lib/cards';
-import type { UnstopStep } from '../../../lib/effectSteps';
+import type { UnstopInstruction } from '../../../lib/effectSteps';
 import { dilemmaList, D } from '../../../lib/dilemmaBot/pile/define';
 import type { PlayState } from '../../../lib/dilemmaBot/pile/play';
 import { REGISTRY } from '../../../lib/dilemmaBot/pile/registry';
@@ -127,7 +127,7 @@ describe("B'Etor Romulan Conspirator (#2870)", () => {
     const used = take(s, BETOR);
     const pending = pendingTriggerOf(used)!;
     expect(pending.stage.lead.kind).toBe('unstop');
-    expect(triggerUnstopCandidatesOf(used, pending, pending.stage.lead as UnstopStep).map((c) => c.id)).toEqual([romulan]);
+    expect(triggerUnstopCandidatesOf(used, pending, pending.stage.lead as UnstopInstruction).map((c) => c.id)).toEqual([romulan]);
     const unstopped = dispatch(used, { type: 'effectStep', ids: [romulan] });
     // An unstopped personnel of the attempting group attempts (`attemptingCards`).
     expect(stoppedOf(unstopped, romulan)).toBe(false);
@@ -144,9 +144,9 @@ describe("B'Etor Romulan Conspirator (#2870)", () => {
     );
     const used = take(s, BETOR);
     const pending = pendingTriggerOf(used)!;
-    const candidates = triggerUnstopCandidatesOf(used, pending, pending.stage.lead as UnstopStep).map((c) => c.id);
+    const candidates = triggerUnstopCandidatesOf(used, pending, pending.stage.lead as UnstopInstruction).map((c) => c.id);
     expect(candidates.sort()).toEqual([idOf(s, ROMULAN.originalName), idOf(s, ROMULAN_2.originalName)].sort());
-    expect((pending.stage.lead as UnstopStep).upTo).toBe(1);
+    expect((pending.stage.lead as UnstopInstruction).upTo).toBe(1);
   });
 
   it('is not offered when another personnel is about to be stopped, nor on a removal', () => {

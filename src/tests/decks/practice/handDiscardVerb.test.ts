@@ -12,7 +12,7 @@ import { runDiscardFromHand } from '../../../app/decks/practice/game/toDiscardPi
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
-import { discardFromHand, discardFromHandOf, draw, isAutomaticStep, stagesOf, type EffectStep } from '../../../lib/effectSteps';
+import { discardFromHand, discardFromHandOf, draw, isAutomaticInstruction, stagesOf, type Instruction } from '../../../lib/effectSteps';
 import type { HandPick } from '../../../lib/costSteps';
 import { STEP_OF_EVENT } from '../../../lib/triggers/model';
 
@@ -41,7 +41,7 @@ const orderUsed = (record: EffectStepRecord): RecordEntry => ({
   order: 0,
   effect: { steps: [record] },
 });
-const order = (steps: EffectStep[]) => ({ kind: 'order' as const, pending: { id: 'src' } as PendingOrder, stage: stagesOf(steps)[0] });
+const order = (steps: Instruction[]) => ({ kind: 'order' as const, pending: { id: 'src' } as PendingOrder, stage: stagesOf(steps)[0] });
 
 describe('the verb discard on the hand (#2353)', () => {
   it('is the verb discard with the selector of the cost steps, and keeps the record name of the kind it replaced', () => {
@@ -50,7 +50,7 @@ describe('the verb discard on the hand (#2353)', () => {
     // A cost's hand pick is the same selector with the words of its panel.
     const pick: HandPick = { ...discardFromHand(1).of, text: 'a card' };
     expect(discardFromHandOf(discardFromHand(1))).toEqual({ kind: pick.kind, count: pick.count });
-    expect(isAutomaticStep(discardFromHand(1))).toBe(false);
+    expect(isAutomaticInstruction(discardFromHand(1))).toBe(false);
     expect(stagesOf([discardFromHand(1), draw(2)]).map((s) => [s.lead.kind, s.steps.length])).toEqual([['discard', 2]]);
     expect(stagesOf([discardFromHand(1, true)])[0].may).toBe(true);
     expect(recordStepName(discardFromHand(1))).toBe('discard');

@@ -36,8 +36,8 @@ import {
   type HeadquartersTo,
   type PickedFromSourceOf,
   type RevealedThisWayOf,
-  type EffectStep,
-  type PlaceStep,
+  type Instruction,
+  type PlaceInstruction,
   type DownloadTo,
   type PlaceTo,
   equallySplit,
@@ -59,7 +59,7 @@ import { selectedCardsOf, sourceCardsOf } from './select';
 
 /** The name a record gives a place stage: the shape its selector and destination wrote before the verb. */
 export const placeRecordName = (
-  step: PlaceStep,
+  step: PlaceInstruction,
 ): Extract<
   EffectRecordStepName,
   | 'beneath'
@@ -194,7 +194,7 @@ export const drawnCountOf = (records: readonly EffectStepRecord[]): number =>
  * A place of `fromHand` with `perDrawn` (#2916, Jadzia Dax's "then place the same number of cards from hand on the
  * bottom of your deck") with its count read from the effect's records so far; any other step as it is.
  */
-export const withDrawnCount = <S extends EffectStep>(step: S, records: () => readonly EffectStepRecord[]): S =>
+export const withDrawnCount = <S extends Instruction>(step: S, records: () => readonly EffectStepRecord[]): S =>
   step.kind === 'place' && step.of.kind === 'fromHand' && step.of.perDrawn
     ? { ...step, of: { ...step.of, count: drawnCountOf(records()) } }
     : step;
@@ -215,7 +215,7 @@ export const placeAtHeadquartersActions = (ids: string[], to: HeadquartersDestin
  * (#2547), only those with a destination there (`headquartersDestinationsOf`), so Common Ground offers no personnel that
  * no headquarters admits.
  */
-export const handPlaceCandidates = (table: TableState, step: PlaceStep): CardInstance[] => {
+export const handPlaceCandidates = (table: TableState, step: PlaceInstruction): CardInstance[] => {
   if (step.of.kind !== 'fromHand') return [];
   const cards = discardableFromHand(step.of, table.hand);
   const to = step.to;
@@ -242,7 +242,7 @@ const titledMissionOf = (table: TableState, title: string): number =>
   table.missions.findIndex((m) => !!m.mission?.card && rowCardTitleOf(m.mission.card) === title.toLowerCase());
 
 /**
- * "You now command that personnel" (#2605, `PlaceStep.takesCommand`): each card of `ids` in an away team or a crew gets
+ * "You now command that personnel" (#2605, `PlaceInstruction.takesCommand`): each card of `ids` in an away team or a crew gets
  * the player as its commander, so `commanderOf` reads the player for a card the bot owns.
  */
 function commandedByPlayer(table: TableState, ids: readonly string[]): TableState {
@@ -272,7 +272,7 @@ export const downloadHeadquartersTakes = (table: TableState, to: DownloadTo, car
 export const pickedFromSourceCandidates = (
   table: TableState,
   of: PickedFromSourceOf,
-  to?: PlaceStep['to'],
+  to?: PlaceInstruction['to'],
   costDiscarded: readonly string[] = [],
   sourceId?: string,
 ): CardInstance[] => {
@@ -304,7 +304,7 @@ const commandedPersonnelOf = (table: TableState): CardInstance[] =>
 export const atOneMissionShips = (
   table: TableState,
   of: AtOneMissionOf,
-  to?: PlaceStep['to'],
+  to?: PlaceInstruction['to'],
   sourceId?: string,
 ): { missionIndex: number; ship?: CardInstance }[] => {
   const here = of.here ? (sourceId === undefined ? undefined : missionOfCard(table, sourceId)) : null;
@@ -398,7 +398,7 @@ export function shipsThereFor(table: TableState, id: string | undefined): { miss
 }
 
 /** Whether a place with no pick of its cards waits for the player's pick of a ship (#2881, `shipsThereFor`). */
-export const placeWaitsForShip = (table: TableState, step: EffectStep, used: RecordEntry | undefined): boolean =>
+export const placeWaitsForShip = (table: TableState, step: Instruction, used: RecordEntry | undefined): boolean =>
   step.kind === 'place' &&
   step.of.kind === 'selected' &&
   step.to.kind === 'aboardShipThere' &&
@@ -425,7 +425,7 @@ export function runPlace(
   table: TableState,
   used: RecordEntry | undefined,
   source: string | undefined,
-  step: PlaceStep,
+  step: PlaceInstruction,
   pick?: PlacePick,
   picks = 0,
 ): { table: TableState; record: EffectStepRecord } | null {

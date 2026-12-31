@@ -18,12 +18,12 @@ import {
   examineTakeMin,
   examineTakes,
   examineOf,
-  type EffectStep,
-  type ExamineDrawDeckStep,
-  type ExamineInPlaceStep,
-  type ExamineStep,
-  type RemoveFromGameStep,
-  type RevealStep,
+  type Instruction,
+  type ExamineDrawDeckInstruction,
+  type ExamineInPlaceInstruction,
+  type ExamineInstruction,
+  type RemoveFromGameInstruction,
+  type RevealInstruction,
 } from '../../../../lib/effectSteps';
 import type { AttemptExamineStep } from '../../../../lib/attemptAbilities';
 import { printedCost } from '../../../../lib/playCost';
@@ -38,17 +38,17 @@ import type { EffectStepInput } from './state';
 import { toDiscardPile } from './toDiscardPile';
 
 /** The name a record gives an examine stage: the shape its selector wrote before the verb. */
-export const examineRecordName = (step: ExamineStep): EffectRecordStepName => {
+export const examineRecordName = (step: ExamineInstruction): EffectRecordStepName => {
   const of = examineOf(step);
   return of.kind === 'unchosenDilemmas' ? 'examineUnchosen' : of.kind === 'dilemmaStack' ? 'examineStack' : 'examine';
 };
 
 /** The name a record gives a reveal stage. */
-export const revealRecordName = (step: RevealStep): EffectRecordStepName =>
+export const revealRecordName = (step: RevealInstruction): EffectRecordStepName =>
   step.of.kind === 'dilemmaPileTop' ? 'revealDilemmas' : step.of.kind === 'drawDeckTop' ? 'revealTop' : 'revealHand';
 
 /**
- * Runs an examine that moves nothing (`ExamineInPlaceStep`): the cards of its selector, shown to the player; the record
+ * Runs an examine that moves nothing (`ExamineInPlaceInstruction`): the cards of its selector, shown to the player; the record
  * counts them. `used` is the trigger entry of a trigger's stage. `discardedCost` is the count of a `discardedCost` top of
  * the dilemma pile (#2604, Improved Scenery), whose record is Tampering With Time's examine of the pile (#2567), the
  * cards put back on top as they were. Null for a selector with no record shape.
@@ -56,7 +56,7 @@ export const revealRecordName = (step: RevealStep): EffectRecordStepName =>
 export function runExamineInPlace(
   table: TableState,
   used: RecordEntry | undefined,
-  step: ExamineInPlaceStep,
+  step: ExamineInPlaceInstruction,
   discardedCost = 0,
 ): { table: TableState; record: EffectStepRecord } | null {
   if (step.of.kind === 'unchosenDilemmas' && used?.kind !== 'triggerUsed') return null;
@@ -88,7 +88,7 @@ export function runExamineInPlace(
  * The cards an examine of the top of the draw deck shows (#1809), or of one end of the dilemma pile (#2567): with
  * fewer cards there, those there are (`examineCount`). The bottom's are in pile order, the very bottom card last.
  */
-export function examinedCardsOf(table: TableState, step: ExamineDrawDeckStep): CardInstance[] {
+export function examinedCardsOf(table: TableState, step: ExamineDrawDeckInstruction): CardInstance[] {
   if (!step.dilemmaPile) {
     const top = shownCardsOf(table, { kind: 'drawDeckTop' }, { count: examineCount(step, table.drawDeck.length) });
     if (!step.andBottom) return top;
@@ -103,8 +103,11 @@ export function examinedCardsOf(table: TableState, step: ExamineDrawDeckStep): C
  * The examine with its count read now (#3051): a `countOf` replaces `count`, read with the ability's card `sourceId`
  * (`shownCountOf`). Any other examine as it is.
  */
-export const withExamineCount = (table: TableState, step: ExamineDrawDeckStep, sourceId: string | undefined): ExamineDrawDeckStep =>
-  step.countOf ? { ...step, count: shownCountOf(table, step.countOf, { sourceId }) } : step;
+export const withExamineCount = (
+  table: TableState,
+  step: ExamineDrawDeckInstruction,
+  sourceId: string | undefined,
+): ExamineDrawDeckInstruction => (step.countOf ? { ...step, count: shownCountOf(table, step.countOf, { sourceId }) } : step);
 
 /**
  * Runs an examine of one end of the dilemma pile (#2567): the examined cards back on the pile, `input.top` on its top
@@ -113,7 +116,7 @@ export const withExamineCount = (table: TableState, step: ExamineDrawDeckStep, s
  */
 function runDilemmaPileExamine(
   table: TableState,
-  step: ExamineDrawDeckStep,
+  step: ExamineDrawDeckInstruction,
   input: EffectStepInput,
 ): { table: TableState; record: EffectStepRecord } | null {
   const toTop = input.top ?? [];
@@ -135,7 +138,7 @@ function runDilemmaPileExamine(
 
 export function runDrawDeckExamine(
   table: TableState,
-  step: ExamineDrawDeckStep,
+  step: ExamineDrawDeckInstruction,
   input: EffectStepInput,
 ): { table: TableState; record: EffectStepRecord } | null {
   if (step.dilemmaPile) return runDilemmaPileExamine(table, step, input);
@@ -200,7 +203,7 @@ export function runDrawDeckExamine(
  */
 export function runReveal(
   table: TableState,
-  step: RevealStep,
+  step: RevealInstruction,
   input: EffectStepInput = {},
 ): { table: TableState; record: EffectStepRecord } | null {
   if (step.byCoreEventCost || step.takeEach || step.discardEach) return runRevealAndTake(table, step, input);
@@ -237,7 +240,7 @@ export const coreEventsOf = (table: TableState): CardInstance[] =>
  */
 function runRevealAndTake(
   table: TableState,
-  step: RevealStep,
+  step: RevealInstruction,
   input: EffectStepInput,
 ): { table: TableState; record: EffectStepRecord } | null {
   if (step.of.kind !== 'drawDeckTop') return null;
@@ -286,7 +289,7 @@ function runRevealAndTake(
  * required skill. The others stay where they were revealed: "after you reveal a card, it returns to the location it was
  * revealed from" (Glossary › reveal, p. 19).
  */
-export const removedThisWay = (table: TableState, revealed: CardInstance[], step: RemoveFromGameStep): CardInstance[] => {
+export const removedThisWay = (table: TableState, revealed: CardInstance[], step: RemoveFromGameInstruction): CardInstance[] => {
   const of = step.of;
   if (of.kind !== 'revealedThisWay') return [];
   if ('withCopyBeneath' in of) return withCopyBeneathPlanetMission(table, revealed);
@@ -297,10 +300,10 @@ export const removedThisWay = (table: TableState, revealed: CardInstance[], step
  * What a stage's reveal shows and what its removal of the cards revealed this way takes, read before the stage runs
  * (#2308, Joachim): for the panel, and for the order of the dilemma pile's shuffle after them (`withShuffleOrders`).
  */
-export function revealedThisWayOf(table: TableState, steps: readonly EffectStep[]): { revealed: CardInstance[]; removed: CardInstance[] } {
-  const reveal = steps.find((s): s is RevealStep => s.kind === 'reveal');
+export function revealedThisWayOf(table: TableState, steps: readonly Instruction[]): { revealed: CardInstance[]; removed: CardInstance[] } {
+  const reveal = steps.find((s): s is RevealInstruction => s.kind === 'reveal');
   const revealed = reveal ? shownCardsOf(table, reveal.of) : [];
-  const removal = steps.find((s): s is RemoveFromGameStep => s.kind === 'removeFromGame' && s.of.kind === 'revealedThisWay');
+  const removal = steps.find((s): s is RemoveFromGameInstruction => s.kind === 'removeFromGame' && s.of.kind === 'revealedThisWay');
   return { revealed, removed: removal ? removedThisWay(table, revealed, removal) : [] };
 }
 
