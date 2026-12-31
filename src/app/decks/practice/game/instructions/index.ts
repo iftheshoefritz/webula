@@ -42,6 +42,8 @@ import { nameCardRunner, type NameCardRecord } from './nameCard';
 import { removeDamageRunner, type RemoveDamageRecord } from './removeDamage';
 import { chooseValueRunner, type ChooseValueRecord } from './chooseValue';
 import { takeRunner, type FromDiscardRecord } from './take';
+import { modifyRunner, type ModifyRecord } from './modify';
+import { downloadRunner, type DownloadRecord } from './download';
 import { chooseOneRunner, type OptionRecord } from './chooseOne';
 import { searchDilemmaPileRunner, type SearchDilemmasRecord } from './searchDilemmaPile';
 import { takeNamedDilemmasRunner, type TakeDilemmasRecord } from './takeNamedDilemmas';
@@ -78,6 +80,8 @@ type MovedRecordOf = {
   removeDamage: RemoveDamageRecord;
   chooseValue: ChooseValueRecord;
   take: FromDiscardRecord;
+  modify: ModifyRecord;
+  download: DownloadRecord;
   chooseOne: OptionRecord;
   searchDilemmaPile: SearchDilemmasRecord;
   takeNamedDilemmas: TakeDilemmasRecord;
@@ -126,6 +130,8 @@ const runners = (): InstructionRunners => ({
   removeDamage: removeDamageRunner,
   chooseValue: chooseValueRunner,
   take: takeRunner,
+  modify: modifyRunner,
+  download: downloadRunner,
   chooseOne: chooseOneRunner,
   searchDilemmaPile: searchDilemmaPileRunner,
   takeNamedDilemmas: takeNamedDilemmasRunner,
@@ -163,6 +169,8 @@ const recordSpecs = (): RecordSpecs => ({
   ...removeDamageRunner.records,
   ...chooseValueRunner.records,
   ...takeRunner.records,
+  ...modifyRunner.records,
+  ...downloadRunner.records,
   ...chooseOneRunner.records,
   ...searchDilemmaPileRunner.records,
   ...takeNamedDilemmasRunner.records,
@@ -196,19 +204,21 @@ export const movedRecordClauses = (s: MovedRecord, event?: string): string[] =>
  * action with them, or undefined when none rolls, and whether a roll ended them. A roll whose runner says it ends them
  * (`rollEnds`), such as a draw of dilemmas' or a shuffle of the dilemma pile's order, is the stage's: the rolls after it,
  * and the rest of `withShuffleOrders`, do not run. Any other roll goes on, such as a random discard's `roll` (#3222) or a
- * shuffle of the draw deck's order (#3225). `subject` is what the stage belongs to, which a shuffle's order reads.
+ * shuffle of the draw deck's order (#3225). `subject` is what the stage belongs to, which a shuffle's order reads, and
+ * `checkRules` the setting a download's warnings read (#3229).
  */
 export function movedRolls(
   steps: readonly Instruction[],
   table: TableState,
   action: EffectStepAction,
   subject?: RollStage['subject'],
+  checkRules = false,
 ): { action: EffectStepAction | undefined; ends: boolean } {
   let out: EffectStepAction | undefined;
   for (const step of steps) {
     if (!isMovedInstruction(step)) continue;
     const runner = runnerOf(step);
-    const rolled = runner.roll?.(step, table, out ?? action, { steps, subject });
+    const rolled = runner.roll?.(step, table, out ?? action, { steps, subject, checkRules });
     if (!rolled) continue;
     out = rolled;
     if (runner.rollEnds?.(step)) return { action: out, ends: true };
@@ -222,4 +232,5 @@ export const movedRollOf = (
   table: TableState,
   action: EffectStepAction,
   subject?: RollStage['subject'],
-): EffectStepAction | undefined => movedRolls(steps, table, action, subject).action;
+  checkRules = false,
+): EffectStepAction | undefined => movedRolls(steps, table, action, subject, checkRules).action;

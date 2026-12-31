@@ -35,6 +35,8 @@ import { nameCardSpec, type NameCardInstruction } from './nameCard';
 import { removeDamageSpec, type RemoveDamageInstruction } from './removeDamage';
 import { chooseValueSpec, type ChooseValueInstruction } from './chooseValue';
 import { takeSpec, type TakeInstruction } from './take';
+import { modifySpec, type ModifyEffectInstruction } from './modify';
+import { downloadSpec, type DownloadInstruction } from './download';
 import { chooseOneSpec, type ChooseOneInstruction } from './chooseOne';
 import { searchDilemmaPileSpec, type SearchDilemmaPileInstruction } from './searchDilemmaPile';
 import { takeNamedDilemmasSpec, type TakeNamedDilemmasInstruction } from './takeNamedDilemmas';
@@ -80,6 +82,8 @@ export type MovedInstruction =
   | RemoveDamageInstruction
   | ChooseValueInstruction
   | TakeInstruction
+  | ModifyEffectInstruction
+  | DownloadInstruction
   | ChooseOneInstruction
   | SearchDilemmaPileInstruction
   | TakeNamedDilemmasInstruction;
@@ -116,6 +120,8 @@ export const INSTRUCTION_SPECS: { [K in MovedInstruction['kind']]: InstructionSp
   removeDamage: removeDamageSpec,
   chooseValue: chooseValueSpec,
   take: takeSpec,
+  modify: modifySpec,
+  download: downloadSpec,
   chooseOne: chooseOneSpec,
   searchDilemmaPile: searchDilemmaPileSpec,
   takeNamedDilemmas: takeNamedDilemmasSpec,

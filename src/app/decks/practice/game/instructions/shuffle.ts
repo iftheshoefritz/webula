@@ -11,7 +11,6 @@
 
 import { instructionOf, type ShuffleInstruction } from '../../../../../lib/effectSteps';
 import { shuffledIds, tableReducer, type TableState } from '../../tableReducer';
-import { downloadCopyOf } from '../../personnelChoice';
 import { cardsCountText } from '../../logWords';
 import { isIndex } from '../record/entries';
 import { revealedThisWayOf } from '../examine';
@@ -126,7 +125,6 @@ function shuffleRoll(
   // #2359, Three of Nine Tactician Drone), or an exchange of the discard pile (#2303, Observation Drone), join the draw
   // deck before its shuffle.
   const place = instructionOf(steps, 'place');
-  const download = instructionOf(steps, 'download');
   const fromDiscard =
     instructionOf(steps, 'take')?.to.kind === 'drawDeck' ||
     (place?.of.kind === 'pickedFromSource' && place.of.source.kind === 'discardPile') ||
@@ -146,14 +144,12 @@ function shuffleRoll(
     joining.push(...table.hand.filter((c) => action.ids!.includes(c.id)));
   // The cards an examine takes into hand before the shuffle of the rest (#3089, Areel Shaw).
   const taken = instructionOf(steps, 'examine') && Array.isArray(action.take) ? action.take : [];
-  const leaving =
-    download?.of.kind === 'copyOfCommanded'
-      ? [downloadCopyOf(table, action.personnelId ?? '')?.id]
-      : [
-          ...(Array.isArray(action.ids) && !joining.length ? action.ids : []),
-          ...(Array.isArray(action.deckIds) ? action.deckIds : []),
-          ...taken,
-        ];
+  // A stage that a download leads gets the deck's order from the download's roll (#3229), before this one.
+  const leaving = [
+    ...(Array.isArray(action.ids) && !joining.length ? action.ids : []),
+    ...(Array.isArray(action.deckIds) ? action.deckIds : []),
+    ...taken,
+  ];
   return { ...action, order: shuffledIds([...table.drawDeck.filter((c) => !leaving.includes(c.id)), ...joining]) };
 }
 

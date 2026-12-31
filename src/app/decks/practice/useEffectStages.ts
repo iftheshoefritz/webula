@@ -1,8 +1,5 @@
-import { SKILLS } from '../../../lib/missionRequirements';
-import { shownCardsOf } from './game/show';
 import { isMovedInstruction, runnerOf } from './game/instructions';
-import { tableViewOf } from './tableView';
-import { costDiscardedIdsOf, discardedCountOf } from './game/record/entries';
+import { costDiscardedIdsOf } from './game/record/entries';
 import {
   coreExchangeCandidatesOf,
   discardExchangeCandidatesOf,
@@ -14,61 +11,40 @@ import {
 import {
   atOneMissionCandidates,
   atOneMissionShips,
-  downloadHeadquartersTakes,
   headquartersDestinationsOf,
   handPlaceCandidates,
   pickedFromSourceCandidates,
   placedShipCrewCandidates,
   placedShipIdOf,
   withDrawnCount,
-  revealedBeneathCandidates,
   shipsThereFor,
 } from './game/place';
-import { gainsSkillsCandidates, modifyPickCandidates, selectedCardsOf } from './game/select';
+import { selectedCardsOf } from './game/select';
 import {
   pendingPlayEffectOf,
   pendingOrderOf,
   pendingTriggerOf,
   type PendingPlayEffect,
   type PendingTrigger,
-  downloadPlaceShipsOf,
   unchosenCandidatesOf,
   faceExchangeCandidatesOf,
   effectSubjectOf,
-  costRecordDiscardedCost,
-  eventDownloadOf,
 } from './game/pending';
 import { useState } from 'react';
 import {
-  type RevealedThisWayOf,
   EffectStage,
   handCount,
-  examinesDrawDeck,
-  examineTakeMax,
-  examineTakeMin,
-  examineTakes,
-  downloadMayTakeNone,
-  downloadMost,
-  downloadNoneText,
-  downloadTakesCount,
-  downloadPickAllows,
-  downloadPlaceText,
-  downloadTakes,
   exchangeAffiliationOf,
   cardSourceText,
   beneathPickedMission,
   isAutomaticInstruction,
   type NameCardOf,
-  type PlaceInstruction,
   equallySplit,
 } from '../../../lib/effectSteps';
-import { costPickCount, costStepWords, stepNeedsPick } from '../../../lib/costSteps';
 import { ResolveStep } from './ResolvingPanel';
-import { skillsNowOf, skillsOfItsMissionOf } from './attemptAbilities';
 import { type EffectStepInput, GameAction } from './game/state';
-import { personnelCandidateGroups, presentPersonnelGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
-import { costFactsOf } from './costFacts';
-import { CardInstance, findInstanceAnywhere, handLimitOf, resolvingTop } from './tableReducer';
+import { personnelCandidateGroups, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
+import { handLimitOf, resolvingTop } from './tableReducer';
 import { resolvingTopRecord } from './game/effectInProgress';
 import { discardPileCards, placeBeneathMissionsOf, placeShipMissionsOf, yourShipCandidates } from './orders';
 import { nameableDilemmaTitles } from './dilemmaTitles';
@@ -155,52 +131,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
     // A moved kind (#3217) has its prompt in its game half (`game/instructions/`).
     if (isMovedInstruction(step)) return runnerOf(step).prompt(step, ctx);
     switch (step.kind) {
-      case 'download': {
-        if (step.of.kind === 'copyOfCommanded')
-          return {
-            step: 'download',
-            groups: personnelCandidateGroups(table),
-            // Second Edition (#1746): the personnel with a copy in the draw deck.
-            available: (id) => downloadCopyOf(table, id) !== null,
-            onDownload: (personnelId) => send({ personnelId }),
-          };
-        // The download of #1810: the cards of the draw deck that pass the instruction's test, in deck order. A download to
-        // a place (#1811) takes one card, and the ship it goes aboard, the played card's mission first.
-        // A download "with that skill" (#2284) reads the skills the trigger's use recorded, one "of a different species"
-        // (#2512) the played card.
-        const of = eventDownloadOf({ log: game.log, table }, pendingTrigger ?? pendingOrder, step.of);
-        const to = step.to;
-        const max = downloadTakesCount(to)
-          ? downloadMost(step.upTo, {
-              // Regency 1 Alliance Flagship, Amaros Freedom Fighter (#2877): the missions of a test, the discard's cards.
-              ...(typeof step.upTo === 'object' && step.upTo.kind === 'perMission' ? { reader: tableViewOf(table) } : {}),
-              discarded: discardedCountOf(pendingOrder?.steps ?? pendingTrigger?.steps ?? played?.steps ?? []),
-            })
-          : 1;
-        return {
-          step: 'downloadCards',
-          cards: table.drawDeck.filter((c) => downloadTakes(of, c.card) && downloadHeadquartersTakes(table, to, c)),
-          max,
-          testText: of.testText,
-          // A counted download with nothing to count (#2022): no card may be taken, and the player ends the stage.
-          ...(max === 0 ? { noneText: downloadNoneText(step.upTo) } : {}),
-          ...(to.kind === 'hand' ? {} : { placeText: downloadPlaceText(step) }),
-          ...((to.kind === 'aboardShip' || to.kind === 'aboardThis') && played ? { ships: downloadPlaceShipsOf(table, played, to) } : {}),
-          onDownload: (ids: string[], shipId?: string) => send({ ids, ...(shipId ? { shipId } : {}) }),
-          ...(downloadMayTakeNone(stage) ? { onNone: () => send({ ids: [] }) } : {}),
-          // A rule of the cards picked together (#2876): the panel refuses a pick that breaks it.
-          ...(step.pick
-            ? {
-                allows: (cards: CardInstance[]) =>
-                  downloadPickAllows(
-                    step.pick,
-                    cards.map((c) => c.card),
-                    table.hand.length,
-                  ),
-              }
-            : {}),
-        };
-      }
       case 'place': {
         const to = step.to;
         if (step.of.kind === 'atOneMission') {
@@ -633,76 +563,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const count = of.upTo === 'any' ? cards.length : of.upTo;
         const task = of.upTo === 'any' ? `Place any ${of.testText} on this event` : `Place up to ${of.upTo} ${of.testText} on this event`;
         return { step: 'orderCost', task, action: 'Place', count, upTo: true, cards, onPay: (ids) => send({ ids }) };
-      }
-      case 'modify': {
-        // Kathryn Janeway Mostly Assimilated (#2949): any skill.
-        if (step.gainsSkillOf?.kind === 'anySkill')
-          return { step: 'chooseSkill', prompt: 'Choose a skill to gain', skills: SKILLS, onChoose: (skill) => send({ skill }) };
-        // Brathaw First Mate (#3073): a skill the mission the source is at requires; with none, a confirm that gains none.
-        if (step.gainsSkillOf?.kind === 'itsMission') {
-          const skills = skillsOfItsMissionOf(table, pendingTrigger?.target.source);
-          if (skills.length) return { step: 'chooseSkill', prompt: 'Choose a skill to gain', skills, onChoose: (skill) => send({ skill }) };
-        }
-        // Lursa Romulan Conspirator (#2865): one skill of the personnel the use named; with none, a confirm that gains none.
-        // Hoshi Sato Damaged Linguist (#2949): of the personnel present the use named.
-        if (step.gainsSkillOf && step.gainsSkillOf.kind !== 'itsMission') {
-          const used = pendingTrigger ? game.log[pendingTrigger.entry] : undefined;
-          const from = selectedCardsOf(step.gainsSkillOf, used, table)[0];
-          const card = from === undefined ? undefined : findInstanceAnywhere(table, from)?.instance;
-          const skills = skillsNowOf(table, from);
-          if (skills.length) return { step: 'chooseSkill', ...(card ? { card } : {}), skills, onChoose: (skill) => send({ skill }) };
-        }
-        // Full Throttle (#2624): the player picks the ship among the candidates; with none, a confirm that changes none.
-        if (step.of.kind === 'yourShip') {
-          const ships = yourShipCandidates(table, step.of);
-          return {
-            step: 'orderCost',
-            task: `Choose ${step.of.text}: ${step.text}`,
-            action: 'Apply',
-            count: Math.min(1, ships.length),
-            cards: ships,
-            ...(ships.length ? {} : { noPick: true as const }),
-            onPay: (ids) => send({ ids }),
-          };
-        }
-        // Torture (#2605): the player picks the card whose skills the targets gain; with none, a confirm that gives none.
-        if (step.gainsSkillsOf) {
-          const sources = gainsSkillsCandidates(table, step.gainsSkillsOf);
-          return {
-            step: 'orderCost',
-            task: `Choose ${step.gainsSkillsOf.text}: ${step.text}`,
-            action: 'Apply',
-            count: Math.min(1, sources.length),
-            cards: sources,
-            ...(sources.length ? {} : { noPick: true as const }),
-            onPay: (ids) => send({ ids }),
-          };
-        }
-        // Vision of Violence (#2655): the player picks the card whose printed values are added; with none, a confirm that
-        // adds nothing.
-        if (step.byPickedAttributeOf) {
-          const sources = modifyPickCandidates(table, step.byPickedAttributeOf);
-          return {
-            step: 'orderCost',
-            task: `Choose ${step.byPickedAttributeOf.text}: ${step.text}`,
-            action: 'Add',
-            count: Math.min(1, sources.length),
-            cards: sources,
-            ...(sources.length ? {} : { noPick: true as const }),
-            onPay: (ids) => send({ ids }),
-          };
-        }
-        // Preeminent Precision, Face Off (#2557): a confirm in the card's words, which the definition keeps to one short
-        // clause (#2660), so it serves as the prompt.
-        return {
-          step: 'orderCost',
-          task: step.text.charAt(0).toUpperCase() + step.text.slice(1),
-          action: 'Apply',
-          count: 0,
-          noPick: true,
-          cards: [],
-          onPay: () => send({}),
-        };
       }
       case 'exchange': {
         // The verb exchange (#2302) owns its prompt, by its places.

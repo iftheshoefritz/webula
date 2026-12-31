@@ -5,7 +5,12 @@ import { isEffectStepRecord, type EffectStepRecord } from '../../../app/decks/pr
 import { playEffectText } from '../../../app/decks/practice/gameLogText';
 import { recordStepName, runStage } from '../../../app/decks/practice/game/runStage';
 import { isMovedRecordName, movedRollOf, movedRolls } from '../../../app/decks/practice/game/instructions';
+import { CARD_DEFINITIONS } from '../../../lib/cards';
+import { RULE_TRIGGER_ROWS } from '../../../lib/triggers/rules';
 import {
+  addToCombatTotal,
+  download,
+  stagesOf,
   beginCombat,
   beginDiscardKeepingAnyHand,
   changeDraw,
@@ -857,6 +862,142 @@ describe('the records of a moved chooseOne, searchDilemmaPile and takeNamedDilem
       expect(movedRollOf([searchDilemmaPile()], table, { ...action, order: ['p3', 'p1', 'p2'] })).toBeUndefined();
       expect(movedRollOf([takeNamedDilemmas()], table, { ...action, name: 'Invented Dilemma', order: ['p3', 'p1', 'p2'] })).toBeUndefined();
     });
+  });
+});
+
+describe('the records of a moved modify and download (#3229)', () => {
+  it.each<[EffectStepRecord, string]>([
+    [{ step: 'modify', cards: ['Invented Ship'], changes: { range: 2 } }, 'made Invented Ship Range +2'],
+    [
+      { step: 'modify', cards: ['Invented A'], changes: {}, skills: ['Medical', 'Medical'], from: 'Invented B' },
+      'made Invented A gain Medical and Medical from Invented B',
+    ],
+    [
+      { step: 'modify', cards: [], changes: { strength: 5 }, total: true, from: 'Invented B' },
+      'added 5 Strength of Invented B to the total of the combat',
+    ],
+    [
+      { step: 'modify', cards: ['Invented Mission'], changes: {}, requirementAttributes: -3 },
+      'reduced each attribute requirement of Invented Mission by 3',
+    ],
+    [{ step: 'download', cards: ['Invented Card'] }, 'downloaded Invented Card, shuffled the draw deck'],
+    [{ step: 'download', cards: [] }, 'downloaded no card, shuffled the draw deck'],
+    [
+      { step: 'download', cards: ['Invented Card'], placed: 'aboard Invented Ship', shipId: 'card-1' },
+      'downloaded Invented Card, shuffled the draw deck, placed it aboard Invented Ship',
+    ],
+    [{ step: 'download', cards: ['Invented Card'], copyOf: 'Invented Personnel' }, 'downloaded Invented Personnel, shuffled the draw deck'],
+    [
+      { step: 'download', cards: ['Invented A', 'Invented B'], placed: 'in the core', discarded: 'Invented B' },
+      'downloaded Invented A and Invented B, shuffled the draw deck, placed Invented A in the core, discarded Invented B',
+    ],
+    [
+      {
+        step: 'download',
+        cards: ['Invented A', 'Invented B'],
+        placeEach: ['beneath Invented Mission', 'into the hand'],
+        forOpponent: true,
+      },
+      'downloaded Invented A and Invented B, shuffled the draw deck, selected for the opponent, placed Invented A beneath Invented Mission, placed Invented B into the hand',
+    ],
+  ])('loads %j and reads it as before', (record, expected) => {
+    expect(isEffectStepRecord(JSON.parse(JSON.stringify(record)))).toBe(true);
+    expect(text(record)).toBe(expected);
+  });
+
+  it('reads a download as shuffled unless the stage says that it did not shuffle', () => {
+    const record: EffectStepRecord = { step: 'download', cards: ['Invented Card'], shuffled: false };
+    expect(isEffectStepRecord(record)).toBe(true);
+    expect(text(record)).toBe('downloaded Invented Card');
+  });
+
+  it.each([
+    { step: 'modify', cards: ['Invented Ship'], changes: { range: null } },
+    { step: 'modify', cards: 'Invented Ship', changes: {} },
+    { step: 'modify', cards: ['Invented Mission'], changes: {}, requirementAttributes: 0 },
+    { step: 'modify', cards: [], changes: { strength: 5 }, total: true, skills: ['Medical'] },
+    { step: 'download', cards: 'Invented Card' },
+    { step: 'download', cards: ['Invented Card'], shipId: 1 },
+  ])('refuses %j', (record) => {
+    expect(isEffectStepRecord(record)).toBe(false);
+  });
+
+  it('names the stage of each kind as before', () => {
+    expect(recordStepName(addToCombatTotal('strength', { own: 'strength' }, 'add its Strength'))).toBe('modify');
+    expect(recordStepName(download(1, 'card', []))).toBe('download');
+  });
+
+  // A download leads its stage, as it did below the guard of `runStage` before the move: a stage that holds one after
+  // another instruction is refused whole.
+  it('refuses a download that does not lead its stage', () => {
+    const run = (steps: Instruction[]) => {
+      const stage = { index: 0, lead: steps[0], steps, may: false };
+      const pending = { entry: 0, name: 'src', target: { source: 'src', index: 0 }, stage };
+      const subject = { kind: 'trigger', pending, stage };
+      const cards = ['d1', 'd2'].map((id) => ({ id, face: 'down', card: { name: id, type: 'personnel' } }) as unknown as CardInstance);
+      const table: TableState = { ...initialTableState, drawDeck: cards };
+      return runStage(initialGameState(table), subject as unknown as Parameters<typeof runStage>[1], { ids: ['d2'] });
+    };
+    const step = download(1, 'personnel', [{ types: ['personnel'] }]);
+    expect(run([step])).not.toBeNull();
+    expect(run([draw(1)])).not.toBeNull();
+    expect(run([draw(1), step])).toBeNull();
+  });
+});
+
+describe('the roll of a moved download (#3229)', () => {
+  const card = (id: string, row: Record<string, unknown> = {}): CardInstance =>
+    ({ id, face: 'up', card: { name: id, originalName: id, type: 'personnel', unique: 'n', ...row } }) as unknown as CardInstance;
+  const table: TableState = { ...initialTableState, drawDeck: ['d1', 'd2', 'd3'].map((id) => card(id)) };
+  const action = { type: 'effectStep' as const };
+  const stage = [download(2, 'card', []), shuffle()];
+
+  it('rolls the draw deck less the cards it takes, and goes on', () => {
+    const rolled = movedRolls([...stage, returnRandomPresent()], table, { ...action, ids: ['d2'] });
+    expect(rolled.ends).toBe(false);
+    expect([...rolled.action!.order!].sort()).toEqual(['d1', 'd3']);
+    expect(typeof rolled.action!.roll).toBe('number');
+  });
+
+  it('keeps the order an action holds, and rolls none for a stage that does not shuffle', () => {
+    expect(movedRollOf(stage, table, { ...action, ids: ['d2'], order: ['d3', 'd1'] })).toBeUndefined();
+    expect(movedRollOf([download(1, 'card', [])], table, { ...action, ids: ['d2'] })).toBeUndefined();
+  });
+
+  it('warns of a second copy aboard a ship, only with the setting of the rules on', () => {
+    const row = { name: 'invented one', originalName: 'Invented One', unique: 'y' };
+    const ship = { ...card('s1', { type: 'ship' }), crew: [card('c1', row)] } as CardInstance;
+    const missions = table.missions.map((m, i) => (i === 0 ? { ...m, ships: [ship] } : m));
+    const withCopy: TableState = { ...table, missions, drawDeck: [card('d9', row)] };
+    const aboard = { ...action, ids: ['d9'], shipId: 's1' };
+    const only = [download(1, 'card', [])];
+    expect(movedRollOf(only, withCopy, aboard, undefined, true)?.ruleWarnings).toHaveLength(1);
+    expect(movedRollOf(only, withCopy, aboard)).toBeUndefined();
+  });
+
+  // The download's roll orders the deck as it is, so a stage that also brings a card into the deck would lose that card.
+  it('leads no stage of a card that brings a card into the deck before its shuffle', () => {
+    const adds = (s: Instruction) =>
+      s.kind === 'take' || s.kind === 'place' || s.kind === 'exchange' || s.kind === 'examine' || (s.kind === 'shuffle' && !!s.withHand);
+    const seen = new Set<unknown>();
+    let found = 0;
+    const bad: Instruction[][] = [];
+    const walk = (v: unknown): void => {
+      if (!v || typeof v !== 'object' || seen.has(v)) return;
+      seen.add(v);
+      if (Array.isArray(v) && v.some((x) => (x as Instruction | null)?.kind === 'download' && 'upTo' in (x as object))) {
+        for (const s of stagesOf(v as Instruction[])) {
+          if (s.lead.kind !== 'download') continue;
+          found += 1;
+          if (s.steps.some((x) => x.kind === 'shuffle') && s.steps.some(adds)) bad.push(s.steps);
+        }
+      }
+      Object.values(v).forEach(walk);
+    };
+    walk(CARD_DEFINITIONS);
+    walk(RULE_TRIGGER_ROWS);
+    expect(found).toBeGreaterThan(50);
+    expect(bad).toEqual([]);
   });
 });
 

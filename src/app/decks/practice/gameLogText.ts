@@ -14,12 +14,10 @@ import { affiliationLabel } from './keptAffiliation';
 import { triggerRowsFor } from '../../../lib/triggers';
 import { changesText } from '../../../lib/attemptAbilities';
 import type { CostSource } from '../../../lib/costModels/model';
-import type { AmountQuantity } from '../../../lib/modifiers/model';
 import {
   type AttemptAbilityUse,
   type DilemmaResolvedFields,
   type EffectStepRecord,
-  type RecordCard,
   type RecordEntry,
   type RecordMove,
   type RecordPlace,
@@ -49,9 +47,8 @@ import {
   moveSources,
 } from './game/record/entries';
 import { effectiveRecord } from './game/record/facts';
-import { BACK_INTO_THE_DRAW_DECK } from './game/download';
 import { unhandledKind } from '../../../lib/unhandledKind';
-import { cardsCountText, cardsText } from './logWords';
+import { cardsCountText, cardsText, modifiedText } from './logWords';
 import { isMovedRecord, movedRecordClauses } from './game/instructions';
 
 export { cardsText };
@@ -121,37 +118,6 @@ export function placeText(place: RecordPlace): string {
     case 'on':
       return `the cards on ${place.card}`;
   }
-}
-
-// A `modify` step's change (#2557): "made U.S.S. Defiant Range +2"; with gained skills (#2605, Torture), "made Invented
-// Spy gain Biology and Medical from Invented Captive".
-function modifiedText(m: {
-  cards: string[];
-  changes: Partial<Record<AmountQuantity, number>>;
-  skills?: string[];
-  from?: string;
-  keywords?: string[];
-  total?: true;
-  granted?: true;
-  requirementAttributes?: number;
-}): string {
-  // Vision of Violence (#2655): "added 6 Strength of Kira Nerys to the total of the combat".
-  if (m.total) {
-    if (!m.from) return 'added nothing to the total of the combat: no card to pick';
-    const added = Object.entries(m.changes).map(([q, n]) => `${n} ${q.charAt(0).toUpperCase()}${q.slice(1)}`);
-    return `added ${added.length ? added.join(' and ') : 'nothing'} of ${m.from} to the total of the combat`;
-  }
-  if (!m.cards.length) return 'changed no card';
-  // Chakotay Steadfast Commander (#2954): "reduced each attribute requirement of Moab IV by 4".
-  if (m.requirementAttributes)
-    return `${m.requirementAttributes < 0 ? 'reduced' : 'raised'} each attribute requirement of ${cardsText(m.cards)} by ${Math.abs(m.requirementAttributes)}`;
-  const changes = Object.keys(m.changes).length ? [changesText(m.changes)] : [];
-  const skills = m.skills?.length ? [`gain ${cardsText(m.skills)}${m.from ? ` from ${m.from}` : ''}`] : [];
-  // T'Les Syrrannite (#2949): "made Invented Vulcan gain Dissident".
-  const keywords = m.keywords?.length ? [`gain ${cardsText(m.keywords.map((k) => k.replace(/\b\w/g, (c) => c.toUpperCase())))}`] : [];
-  // James T. Kirk Experienced Commander (#2913): "let James T. Kirk exclude personnel from random selections this turn".
-  if (m.granted && !changes.length && !skills.length) return `let ${cardsText(m.cards)} exclude personnel from random selections this turn`;
-  return `made ${cardsText(m.cards)} ${[...changes, ...skills, ...keywords].join(' and ')}`;
 }
 
 const destinationText = (move: RecordMove): string =>
@@ -751,34 +717,13 @@ const SKIPPED_WORDS: Partial<Record<EffectStepRecord['step'], string>> = {
 // the resolving event whose stage it is, for the words of its entries, "Drew 4 cards (Miracle Working)".
 function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
   if ('skipped' in s) return [`skipped the ${SKIPPED_WORDS[s.step] ?? s.step}`];
-  const shuffled = s.step === 'download' ? s.shuffled !== false : s.shuffled === true;
+  const shuffled = s.shuffled === true;
   const own: string[] = (() => {
     // A moved kind's record (#3217) has its clauses in its game half (`game/instructions/`).
     if (isMovedRecord(s)) return movedRecordClauses(s, event);
     switch (s.step) {
       case 'bottom':
         return s.count > 0 ? [`put ${cardsCountText(s.count)} on the ${s.top ? 'top' : 'bottom'} of the draw deck`] : [];
-      case 'download': {
-        const what = typeof s.copyOf === 'string' && s.copyOf ? s.copyOf : s.cards.length ? cardsText(s.cards) : 'no card';
-        // Kreetassa (#2175): "placed Ritual A in the core, discarded Ritual B".
-        const discarded = typeof s.discarded === 'string' && s.discarded ? s.discarded : '';
-        const placed = typeof s.placed === 'string' && s.placed ? `placed ${discarded ? s.cards[0] : 'it'} ${s.placed}` : '';
-        // Call of the Nagus (#2538): "selected for the opponent, placed A beneath Ferenginar, placed C into the hand".
-        const each = Array.isArray(s.placeEach)
-          ? s.placeEach.flatMap((p, i) => (typeof p === 'string' && s.cards[i] ? [`placed ${s.cards[i]} ${p}`] : []))
-          : [];
-        // One-Upsmanship (#2603): "downloaded A, placed it back into the draw deck, shuffled the draw deck".
-        const placedFirst = s.placed === BACK_INTO_THE_DRAW_DECK;
-        return [
-          `downloaded ${what}${event ? ` (${event})` : ''}`,
-          ...(placed && placedFirst ? [placed] : []),
-          ...(shuffled ? ['shuffled the draw deck'] : []),
-          ...(s.forOpponent === true ? ['selected for the opponent'] : []),
-          ...(placed && !placedFirst ? [placed] : []),
-          ...(discarded ? [`discarded ${discarded}`] : []),
-          ...each,
-        ];
-      }
       case 'fromBotBrig':
         return [
           s.cards.length && s.ship
@@ -843,9 +788,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             ? `placed ${s.card} beneath ${s.mission}`
             : `kept ${s.card} where it was, with no mission of that title to place it beneath`,
         ];
-      case 'modify':
-        // Preeminent Precision, Face Off (#2557): "made U.S.S. Defiant Range +2", "made Joret Dal attributes +1".
-        return [modifiedText(s)];
       case 'place':
         return s.ship
           ? [
@@ -934,6 +876,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
   return [
     ...own,
     ...(isIndex(s.discardedTop) ? [`discarded ${cardsCountText(s.discardedTop)} from the top of the draw deck`] : []),
+    // A download's own clauses name its shuffle, in their order (`game/instructions/download.ts`), so the tail adds none.
     ...(s.step !== 'download' && shuffled ? ['shuffled the draw deck'] : []),
     ...(isNames(s.discardedAtRandom)
       ? [`discarded ${s.discardedAtRandom.length ? cardsText(s.discardedAtRandom) : 'no card'} at random from hand`]

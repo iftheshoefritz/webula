@@ -1,54 +1,23 @@
 // One stage of an effect (#1863, #2219): `runStage` applies a stage of a play, an order, a trigger, a resolve
 // or a mission spend to the table, with the player's input, and returns what the record keeps of it.
 
-import { CardInstance, facedDilemmaOf, findInstanceAnywhere, TableAction, TableState } from '../tableReducer';
-import { printedCost } from '../../../../lib/playCost';
-import { SKILLS } from '../../../../lib/missionRequirements';
-import { skillLevelsOf } from '../../../../lib/attemptAbilities';
-import { skillsNowOf, skillsOfItsMissionOf } from '../attemptAbilities';
-import { discardPileCards, placeBeneathMissionsOf, placeShipMissionsOf, yourShipCandidates, commandedShipsOf } from '../orders';
+import { findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
+import { placeBeneathMissionsOf, placeShipMissionsOf, yourShipCandidates } from '../orders';
 import {
-  downloadMayTakeNone,
-  downloadPlayCost,
   downloadTakes,
   withNamedSkill,
-  downloadMost,
-  downloadTakesCount,
   Instruction,
-  examinesDrawDeck,
-  handCount,
-  type DownloadRoute,
-  downloadPickAllows,
-  pairedPickFits,
-  coverUsers,
   placeNeedsNoPick,
   beneathPickedMission,
   type CostBound,
-  readsDownloadedCost,
-  modifyChangesOf,
-  pickedAttributeChangesOf,
 } from '../../../../lib/effectSteps';
-import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
-import { costFactsOf } from '../costFacts';
-import {
-  type EffectRecordStepName,
-  type EffectStepRecord,
-  type EffectStepTail,
-  costDiscardedIdsOf,
-  discardedCountOf,
-} from './record/entries';
+import { type EffectRecordStepName, type EffectStepRecord, costDiscardedIdsOf } from './record/entries';
 import { cardName } from './record/entryFor';
 import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
-import { shownCardsOf } from './show';
-import { gainsSkillsCandidates, modifyPickCandidates, selectedCardsOf } from './select';
-import { runRequirementAttributesChange, setStatus, setUntil } from './stop';
-import { attemptedMissionRequirementSkillsOf, withAttemptedMissionSpan } from '../attempt';
 import {
-  downloadHeadquartersTakes,
   handPlaceCandidates,
   pickedFromSourceCandidates,
-  placeDownloaded,
   placeRecordName,
   placeRevealedBeneath,
   placeOnDrawDeckTop,
@@ -58,29 +27,12 @@ import {
   type PlacePick,
   withDrawnCount,
 } from './place';
-import { ownAttributeOf, strengthCombatOf, withCombatAddition } from './combat';
-import { tableViewOf } from '../tableView';
+import { removeFromGame } from './removeFromGame';
 import { isMovedInstruction, runnerOf } from './instructions';
 import type { StageRun } from './instructions/stage';
-import {
-  downloadAboard,
-  downloadIntoAwayTeam,
-  downloadIntoHand,
-  downloadOntoDrawDeck,
-  INTO_ITS_AWAY_TEAM,
-  ON_TOP_OF_THE_DRAW_DECK,
-} from './download';
-import { removedThisWay } from './examine';
+import { downloadOntoDrawDeck } from './download';
 import type { EffectStepInput, GameState } from './state';
-import {
-  type StageSubject,
-  costRecordBound,
-  recordsSoFar,
-  costRecordDiscardedCost,
-  downloadPlaceShipsOf,
-  unchosenCandidatesOf,
-  eventDownloadOf,
-} from './pending';
+import { type StageSubject, costRecordBound, recordsSoFar, unchosenCandidatesOf } from './pending';
 import { unhandledKind } from '../../../../lib/unhandledKind';
 
 /** The name a record gives the stage led by `step` (#1863). */
@@ -91,7 +43,8 @@ export const recordStepName = (step: Instruction): EffectRecordStepName =>
       ? placeRecordName(step)
       : step.kind === 'exchange'
         ? exchangeRecordName(step)
-        : step.kind;
+        : // Every kind is named above (#3166); a kind the code no longer knows, from a saved game, keeps its own name.
+          (unhandledKind(step) ?? (step as { kind: EffectRecordStepName }).kind);
 
 // Applies the instructions of a stage in order (#1863), checked against the table as each per-kind reducer before it
 // checked them: null when the input does not fit the stage, so a stale dispatch changes nothing. The first instruction
@@ -336,357 +289,8 @@ export function runStage(
       if (lead) run.record = ran.record;
       continue;
     }
-    if (step.kind === 'modify') {
-      // The verb modify of an order (#2557): the change on each card of the selector until `nextTurn` (`turnTimed`).
-      // Preeminent Precision's "that ship", the ship its cost recorded; Face Off's "each of your [Vid] personnel", the
-      // unstopped personnel the player commands now (`ModifyOf`).
-      // Full Throttle (#2624): the ship the player picks among `yourShipCandidates`, none with no candidate; Hidden
-      // Resource: each ship of the test the player commands now.
-      // Warrior's Resolve (#2689): with `byPickedCost`, the cost of the card the removal before it took, after it.
-      // A Royal Welcome (#2698): "That personnel", the card the download of this stage placed, where it is now; as a
-      // lead it has none.
-      const of = step.of;
-      if (step.gainsSkillOf) {
-        // Lursa Romulan Conspirator (#2865): one skill of the personnel the use named, the player's pick, on her own card
-        // for the attempt; a subject with no skill gives none. Hoshi Sato Damaged Linguist (#2949): of the personnel
-        // present the use named; Kathryn Janeway Mostly Assimilated (#2949): any skill.
-        if (!lead || subject.kind !== 'trigger') return null;
-        const { source } = subject.pending.target;
-        const gainOf = step.gainsSkillOf;
-        // Brathaw First Mate (#3073): those the mission the source is at requires.
-        const [from] =
-          gainOf.kind === 'anySkill' || gainOf.kind === 'itsMission'
-            ? []
-            : selectedCardsOf(gainOf, state.log[subject.pending.entry], run.table);
-        const options =
-          gainOf.kind === 'anySkill'
-            ? SKILLS
-            : gainOf.kind === 'itsMission'
-              ? skillsOfItsMissionOf(run.table, source)
-              : skillsNowOf(run.table, from);
-        if (options.length ? typeof input.skill !== 'string' || !options.includes(input.skill) : input.skill !== undefined) return null;
-        const skills = input.skill !== undefined ? [input.skill] : [];
-        if (skills.length)
-          run.table = setUntil(
-            run.table,
-            { title: subject.pending.name, sourceId: source, targetId: source, changes: {}, skills },
-            step.until !== 'attempt',
-          );
-        run.record = {
-          step: 'modify',
-          cards: skills.length ? [cardName(run.table, source)] : [],
-          changes: {},
-          ...(skills.length ? { skills, ...(from !== undefined ? { from: cardName(run.table, from) } : {}) } : {}),
-        };
-        continue;
-      }
-      if (of.kind === 'attemptedMission') {
-        // Chakotay Steadfast Commander (#2954): each attribute requirement of the attempted mission, to the end of the
-        // attempt, by a count of the player's completed missions.
-        if (!lead || subject.kind !== 'trigger' || !step.requirementAttributes) return null;
-        const ran = runRequirementAttributesChange(
-          run.table,
-          { id: subject.pending.target.source, title: subject.pending.name },
-          step.requirementAttributes,
-        );
-        if (!ran) return null;
-        run.table = ran.table;
-        run.record = ran.record;
-        continue;
-      }
-      if (of.kind === 'combatTotal') {
-        // Vision of Violence (#2655): an addition to the total of the combat in progress, by the card the use played,
-        // of the printed values of the card the player picks (`byPickedAttributeOf`); none with no candidate. The combat
-        // is another effect's, which waits for its result under this one (`strengthCombatOf`).
-        if (!lead || subject.kind === 'resolving') return null;
-        const combat = strengthCombatOf(run.table);
-        if (!combat) return null;
-        const by =
-          subject.kind === 'order'
-            ? { title: subject.pending.name, sourceId: subject.pending.id }
-            : subject.kind === 'trigger'
-              ? { title: subject.pending.name, sourceId: subject.pending.target.source }
-              : null;
-        if (!by) return null;
-        const pick = step.byPickedAttributeOf;
-        const sources = pick ? modifyPickCandidates(run.table, pick) : [];
-        const ids = Array.isArray(input.ids) ? input.ids : [];
-        if (sources.length ? ids.length !== 1 || !sources.some((c) => c.id === ids[0]) : ids.length) return null;
-        const source = sources.find((c) => c.id === ids[0]);
-        // I.K.S. Lukara (#3067): the values of its own card, as the table reads them now.
-        const ownAmount = step.byOwnAttribute ? ownAttributeOf(run.table, by.sourceId, step.byOwnAttribute) : 0;
-        const own = step.byOwnAttribute ? Object.fromEntries(Object.keys(step.changes).map((q) => [q, ownAmount])) : null;
-        const changes = pick ? pickedAttributeChangesOf(step, source?.card) : pickedAttributeChangesOf(step, own);
-        const amount = Object.values(changes).reduce((sum, n) => sum + (n ?? 0), 0);
-        if (amount) run.table = withCombatAddition(run.table, combat, amount, by);
-        const fromId = source?.id ?? (step.byOwnAttribute ? by.sourceId : undefined);
-        run.record = { step: 'modify', cards: [], changes, total: true, ...(fromId ? { from: cardName(run.table, fromId) } : {}) };
-        continue;
-      }
-      // Arridor "Great Sage" (#2949): the skills of the card the reveal before it revealed, with the reveal.
-      const afterPick = step.byPickedCost !== undefined || step.gainsSkillsOfPicked !== undefined;
-      const follows = afterPick || of.kind === 'downloaded';
-      // Delegated Assignment (#2636): a trigger's change of the personnel its use named (`eventSubject`), still in play.
-      // T'Les Syrrannite (#2949): of the personnel present it named (`presentSubject`); Arridor: of its own card. Karyn
-      // Archer Displaced Descendant, Gabriel Bell American Hero (#2974): of each personnel of a test the player commands.
-      const order = subject.kind === 'order' && of.kind !== 'eventSubject' ? subject.pending : null;
-      const trigger =
-        subject.kind === 'trigger' &&
-        (of.kind === 'eventSubject' || of.kind === 'presentSubject' || of.kind === 'thisCard' || of.kind === 'commandedPersonnel')
-          ? subject.pending
-          : null;
-      // A "when you play" change (#2902, Stadi Focused, Ruk Old One Servitor): by the played card. A play records no cost ship.
-      const played = subject.kind === 'play' && of.kind !== 'eventSubject' && of.kind !== 'costShip' ? subject.pending : null;
-      const by = order
-        ? { title: order.name, sourceId: order.id }
-        : played
-          ? { title: played.name, sourceId: played.id }
-          : trigger && { title: trigger.name, sourceId: trigger.target.source };
-      if (!by) return null;
-      if (lead ? afterPick : !follows) return null;
-      let targets: CardInstance[];
-      if (of.kind === 'costShip') targets = run.table.missions.flatMap((s) => s.ships).filter((c) => c.id === order?.ship);
-      else if (of.kind === 'commandedShips') targets = commandedShipsOf(run.table, of.test);
-      else if (of.kind === 'eventSubject' || of.kind === 'presentSubject') {
-        const named = trigger ? selectedCardsOf(of, state.log[trigger.entry], run.table) : [];
-        targets = personnelCandidateGroups(run.table)
-          .flatMap((g) => g.cards.map((c) => c.card))
-          .filter((c) => named.includes(c.id));
-      } else if (of.kind === 'downloaded') targets = run.downloaded.flatMap((c) => findInstanceAnywhere(run.table, c.id)?.instance ?? []);
-      else if (of.kind === 'yourShip') {
-        const ships = yourShipCandidates(run.table, of);
-        const ids = Array.isArray(input.ids) ? input.ids : [];
-        if (ships.length ? ids.length !== 1 || !ships.some((c) => c.id === ids[0]) : ids.length) return null;
-        targets = ships.filter((c) => c.id === ids[0]);
-      } else if (of.kind === 'thisCard') {
-        // Koral Dour Smuggler (#2910): "he is attributes +2", the played card itself, where it is now; a prevent's
-        // own card is not modelled. Arridor "Great Sage" (#2949): a trigger's source card. Four of Twelve
-        // Standardization Drone, I.S.S. Avenger Admiral's Ship (#3051): an order's own card, kept to the end of the turn
-        // where it is now, stopped or moved.
-        const id = order ? order.id : played ? played.id : trigger?.target.source;
-        if (id === undefined) return null;
-        targets = [id].flatMap((c) => findInstanceAnywhere(run.table, c)?.instance ?? []);
-      } else
-        targets = personnelCandidateGroups(run.table)
-          .flatMap((g) => g.cards.map((c) => c.card))
-          .filter((c) => downloadTakes({ test: of.test }, c.card));
-      // Torture (#2605): the printed skills of the card of `gainsSkillsOf` the player picks, none with no candidate. The
-      // pick is the instruction's input, so the instruction leads its stage.
-      let skills: string[] = [];
-      let from: string | undefined;
-      if (step.gainsSkillsOf) {
-        const sources = gainsSkillsCandidates(run.table, step.gainsSkillsOf);
-        const ids = Array.isArray(input.ids) ? input.ids : [];
-        if (!lead || (sources.length ? ids.length !== 1 || !sources.some((c) => c.id === ids[0]) : ids.length)) return null;
-        const source = sources.find((c) => c.id === ids[0]);
-        if (source) {
-          skills = skillLevelsOf(source.card?.skills);
-          from = cardName(run.table, source.id);
-        }
-      }
-      // Arridor "Great Sage" (#2949): the printed skills of the revealed card, when it passes the test.
-      if (step.gainsSkillsOfPicked && run.picked && downloadTakes({ test: step.gainsSkillsOfPicked }, run.picked.card)) {
-        skills = skillLevelsOf(run.picked.card?.skills);
-        from = cardName(run.table, run.picked.id);
-      }
-      // Wixiban Old Friend (#2954): one level of each skill the attempted mission's requirements name.
-      if (step.gainsRequirementSkillsOfAttemptedMission) skills = attemptedMissionRequirementSkillsOf(run.table);
-      // A change of 0 adds no `turnTimed` entry (#2689): a removed card that is no [Kli] personnel changes no ship.
-      // Wixiban Old Friend (#2954): the attempted mission's span added to each quantity of `bySpanOfAttemptedMission`.
-      const changes = withAttemptedMissionSpan(modifyChangesOf(step, run.picked?.card), step.bySpanOfAttemptedMission, run.table);
-      // A gained text (#2913, Kirk's "may be excluded from random selections") is a change with no number.
-      const grants = step.grantsExclusionFromRandomSelections === true;
-      // T'Les Syrrannite (#2949): a gained keyword is a change with no number too.
-      const keywords = step.gainsKeywords ?? [];
-      const changed = Object.keys(changes).length || skills.length || grants || keywords.length ? targets : [];
-      // Rom Younger Brother (#2975): "until the end of the dilemma", keyed to the faced dilemma, which
-      // `pruneDilemmaTimed` drops when it is no longer faced.
-      const faced = step.until === 'dilemma' ? facedDilemmaOf(run.table)?.id : undefined;
-      for (const target of changed)
-        run.table = setUntil(
-          run.table,
-          {
-            ...by,
-            targetId: target.id,
-            changes: { ...changes },
-            ...(skills.length ? { skills: [...skills] } : {}),
-            ...(keywords.length ? { keywords: [...keywords] } : {}),
-            ...(grants ? { mayExcludeFromRandomSelections: true as const } : {}),
-            ...(faced !== undefined ? { untilDilemma: faced } : {}),
-          },
-          step.until === undefined,
-        );
-      const modified = {
-        cards: changed.map((c) => cardName(run.table, c.id)),
-        changes,
-        ...(skills.length ? { skills } : {}),
-        ...(from ? { from } : {}),
-        ...(keywords.length && changed.length ? { keywords } : {}),
-        ...(grants && changed.length ? { granted: true as const } : {}),
-      };
-      if (lead) run.record = { step: 'modify', ...modified };
-      else run.tail.modified = modified;
-      continue;
-    }
     // Every instruction below leads its stage.
     if (!lead) return null;
-    if (step.kind === 'download') {
-      const shuffles = subject.stage.steps.some((s) => s.kind === 'shuffle');
-      const unshuffled = shuffles ? {} : { shuffled: false };
-      if (step.of.kind === 'copyOfCommanded') {
-        // Second Edition (#1746): a personnel the player commands with a copy in the draw deck (`downloadCopyOf`), into
-        // the hand by the verb download (#2358, `game/download.ts`).
-        const copy = input.personnelId ? downloadCopyOf(run.table, input.personnelId) : null;
-        if (!copy) return null;
-        run.picked = findInstanceAnywhere(run.table, input.personnelId!)?.instance;
-        const next = downloadIntoHand(run.table, [copy.id]);
-        if (!next) return null;
-        run.table = next;
-        run.record = { step: 'download', cards: [cardName(start, copy.id)], copyOf: cardName(start, input.personnelId!), ...unshuffled };
-        continue;
-      }
-      if (!Array.isArray(input.ids)) return null;
-      // A download of no card that the instructions after it go on from (#2403, `downloadMayTakeNone`): the deck is searched
-      // and shuffled all the same ("Then shuffle your deck", Play and Draw Cards › Important Game Terms, p. 9).
-      if (input.ids.length === 0 && lead && downloadMayTakeNone(subject.stage)) {
-        run.record = { step: 'download', cards: [], ...unshuffled };
-        continue;
-      }
-      const ids = [...new Set(input.ids)];
-      const to = step.to;
-      // Regency 1 Alliance Flagship (#2877): one for each mission that passes a test; Amaros Freedom Fighter: as many as
-      // the effect's discard took.
-      const most = downloadTakesCount(to)
-        ? downloadMost(step.upTo, {
-            ...(typeof step.upTo === 'object' && step.upTo.kind === 'perMission' ? { reader: tableViewOf(start) } : {}),
-            discarded: discardedCountOf(recordsSoFar(start, subject) ?? []),
-          })
-        : 1;
-      if (ids.length !== input.ids.length || ids.length === 0 || ids.length > most) return null;
-      const byId = new Map(run.table.drawDeck.map((c) => [c.id, c]));
-      const of = eventDownloadOf(state, subject.kind === 'trigger' || subject.kind === 'order' ? subject.pending : null, step.of);
-      if (
-        !ids.every((id) => byId.has(id) && downloadTakes(of, byId.get(id)!.card) && downloadHeadquartersTakes(run.table, to, byId.get(id)!))
-      )
-        return null;
-      // Fourth Neonatal Drone, Gint Avaricious Author (#2876), Crom Open-minded (#2875): a rule of the cards picked together.
-      if (
-        !downloadPickAllows(
-          step.pick,
-          ids.map((id) => byId.get(id)!.card),
-          run.table.hand.length,
-        )
-      )
-        return null;
-      const names = ids.map((id) => cardName(start, id));
-      run.downloaded = ids.map((id) => byId.get(id)!);
-      // The card a draw after it tests (#2512, `ifPicked`): "If neither of those personnel are Human".
-      run.picked = run.downloaded[0];
-      if (to.kind === 'hand' || to.kind === 'drawDeckTop') {
-        // The verb download (#2357, `game/download.ts`): into the hand; on top of the draw deck (#1811) after the
-        // shuffle of its stage.
-        const next = downloadIntoHand(run.table, ids);
-        if (!next) return null;
-        run.table = next;
-        if (to.kind === 'drawDeckTop') run.toTop = ids[0];
-        // Allies on the Inside (#2603): the printed cost of the cards taken, for the discard of a later stage.
-        const cost =
-          subject.kind === 'order' && readsDownloadedCost(subject.pending.model?.steps ?? [])
-            ? { cost: run.downloaded.reduce((sum, c) => sum + printedCost(c.card), 0) }
-            : {};
-        run.record = {
-          step: 'download',
-          cards: names,
-          ...(to.kind === 'drawDeckTop' ? { placed: ON_TOP_OF_THE_DRAW_DECK } : {}),
-          ...cost,
-          ...unshuffled,
-        };
-        continue;
-      }
-      if (to.kind === 'thisAwayTeam') {
-        // A mission's spend (#2098): into the away team of the mission whose spend runs, "place him or her on this planet".
-        // The verb download (#2358, `game/download.ts`).
-        if (subject.kind !== 'spend') return null;
-        const next = downloadIntoAwayTeam(run.table, ids, subject.slot);
-        if (!next) return null;
-        run.table = next;
-        run.record = { step: 'download', cards: names, placed: INTO_ITS_AWAY_TEAM, ...unshuffled };
-        continue;
-      }
-      if (to.kind !== 'aboardShip' && to.kind !== 'aboardThis') {
-        // A place destination (#2320, `placeDownloaded`), or one per card (`each`): each card in pick order to the first
-        // route an earlier card did not take whose test it passes, or to the route's `otherwise` when its destination is
-        // not there (#2538). The record names the first card's place, and a second card's only when it went to the
-        // discard pile (#2175, Kreetassa's `discarded`); any other set of places, each card's (`placeEach`, #2538).
-        const holder = subject.kind === 'trigger' ? subject.pending.instance?.id : undefined;
-        const routes: DownloadRoute[] = to.kind === 'each' ? [...to.to] : [{ to }];
-        const placed: string[] = [];
-        // A ship placed on a ship row (#2823), for a `chooseValue` of a later stage that keeps a value on it.
-        let shipId: string | undefined;
-        for (const id of ids) {
-          const route = routes.findIndex((r) => !r.test || downloadTakes({ test: r.test }, byId.get(id)!.card));
-          const at = routes[route];
-          const done = !at
-            ? null
-            : (placeDownloaded(run.table, id, at.to, holder) ??
-              (at.otherwise ? placeDownloaded(run.table, id, at.otherwise, holder) : null));
-          if (!done) return null;
-          run.table = done.table;
-          placed.push(done.placed);
-          shipId = done.shipId ?? shipId;
-          // A route of `each` takes one card; a single destination takes each card (#2878, to a headquarters mission).
-          if (to.kind === 'each') routes.splice(route, 1);
-        }
-        // "(It is stopped.)" (#2823): each card placed in play arrives stopped.
-        if (step.stopped) run.table = setStatus(run.table, ids, { stopped: true });
-        const forOpponent = to.kind === 'each' && to.forOpponent ? { forOpponent: true as const } : {};
-        run.record =
-          placed.length === 1 || to.kind !== 'each' || (placed.length === 2 && placed[1] === 'in the discard pile')
-            ? {
-                step: 'download',
-                cards: names,
-                placed: placed[0],
-                ...(placed.length === 2 && placed[1] === 'in the discard pile' ? { discarded: names[1] } : {}),
-                ...(shipId ? { shipId } : {}),
-                ...forOpponent,
-                ...unshuffled,
-              }
-            : { step: 'download', cards: names, placeEach: placed, ...forOpponent, ...unshuffled };
-        continue;
-      }
-      if (subject.kind !== 'play') return null;
-      const ship = downloadPlaceShipsOf(run.table, subject.pending, step.to).find((sh) => sh.id === input.shipId);
-      if (!ship) return null;
-      const cost = downloadPlayCost(step, printedCost(byId.get(ids[0])!.card));
-      // The verb download (#2358, `game/download.ts`): aboard through the move primitive, or with `play` (#1811) the
-      // charged move of the play, which joins the play's entry as `played`.
-      const move: Extract<TableAction, { type: 'move' }> | undefined =
-        cost === null
-          ? undefined
-          : {
-              type: 'move',
-              id: ids[0],
-              to: { zone: 'crew', shipId: ship.id },
-              ...(step.play
-                ? {
-                    cost,
-                    costSource: { title: subject.pending.model.title, reason: `played aboard this ship at cost −${step.play.discount}` },
-                  }
-                : {}),
-              ...(input.ruleWarnings?.length ? { ruleWarnings: input.ruleWarnings } : {}),
-            };
-      const boarded = downloadAboard(run.table, ids[0], ship.id, move);
-      if (!boarded) return null;
-      run.table = boarded;
-      if (move) run.played = move;
-      run.record = {
-        step: 'download',
-        cards: names,
-        ...(cost === null ? { placed: `aboard ${cardName(start, ship.id)}` } : {}),
-        ...unshuffled,
-      };
-      continue;
-    }
     // Every kind is narrowed away by now (#3166): a new kind with no block above fails the type check here. At run time
     // a kind the code no longer knows, from a saved game, falls off the loop as before.
     unhandledKind(step);
@@ -697,6 +301,8 @@ export function runStage(
     run.table = topped;
   }
   if (!run.record) return null;
+  // A download writes its own `shuffled: false` when its stage does not shuffle (`game/instructions/download.ts`), and is read
+  // as shuffled otherwise, so the tail adds none to it.
   const shuffledTail = run.record.step === 'download' ? {} : run.tail.shuffled ? { shuffled: true } : {};
   return {
     table: run.table,

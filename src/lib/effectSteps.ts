@@ -162,9 +162,8 @@ import { rowCardTitleOf } from './cardTitle';
 import { stripVersionSuffix } from './cardCount';
 import { isCommanderOf } from './commander';
 import type { CostCoreCard } from './costModels/model';
-import type { CostStep } from './costSteps';
 import type { AmountQuantity } from './modifiers/model';
-import { missions, requiresSkill, type ConditionAt, type TableReader } from './tableView';
+import { missions, requiresSkill, type TableReader } from './tableView';
 import { unhandledKind } from './unhandledKind';
 import type { DrawCount, DrawInstruction } from './instructions/draw';
 import { isMovedInstruction, specOf, type MovedInstruction } from './instructions';
@@ -198,6 +197,24 @@ import type { NameCardInstruction } from './instructions/nameCard';
 import type { RemoveDamageInstruction } from './instructions/removeDamage';
 import type { ChooseValueInstruction } from './instructions/chooseValue';
 import type { TakeInstruction } from './instructions/take';
+import type { ModifyEffectInstruction } from './instructions/modify';
+export {
+  type DownloadInstruction,
+  type DownloadPick,
+  downloadMayTakeNone,
+  downloadTakesCount,
+  downloadPlayCost,
+  downloadPlaceText,
+  download,
+  downloadEach,
+  downloadWithUsedSkill,
+  downloadSameAffiliationAsDiscarded,
+  downloadCorresponding,
+  downloadCostOfCardsOnThis,
+  downloadCopyOfRevealed,
+  downloadToDiscard,
+} from './instructions/download';
+import type { DownloadInstruction, DownloadPick } from './instructions/download';
 import type { ChooseOneInstruction } from './instructions/chooseOne';
 import type { SearchDilemmaPileInstruction } from './instructions/searchDilemmaPile';
 import type { TakeNamedDilemmasInstruction } from './instructions/takeNamedDilemmas';
@@ -330,6 +347,7 @@ export {
   removedToDeck,
   fromDiscardOrBotBrigToHand,
 } from './instructions/take';
+export { type ModifyOf, type ModifyEffectInstruction, pickedAttributeChangesOf, addToCombatTotal } from './instructions/modify';
 export { type ChooseOneOption, type StopOneCost, type OptionCost, type ChooseOneInstruction, chooseOne } from './instructions/chooseOne';
 export { type SearchDilemmaPileInstruction, searchDilemmaPile } from './instructions/searchDilemmaPile';
 export { type TakeNamedDilemmasInstruction, takeNamedDilemmas } from './instructions/takeNamedDilemmas';
@@ -704,47 +722,6 @@ export function withCorrespondence<O extends { test: DownloadTest[]; corresponds
       : { shipOf: typed('personnel').map((c) => String(c.keywords ?? '')) };
   const names = field.commanderOf ?? field.shipOf ?? [];
   return { ...of, test: names.length ? of.test.map((t) => ({ ...t, ...field })) : [] };
-}
-
-export interface DownloadInstruction {
-  kind: 'download';
-  of: DownloadOf;
-  /** The most cards the player may download, `downloadMost` of the table. */
-  upTo: DownloadCount;
-  to: DownloadTo;
-  may?: boolean;
-  /**
-   * "and play him or her at cost -4 aboard this ship" (#1811, U.S.S. Enterprise Where She Belongs): the card is
-   * played at its destination, at its printed cost less `discount`, never below 0, and not placed (Glossary › play and
-   * place, p. 18). Modelled with `aboardThis` only.
-   */
-  play?: { discount: number };
-  /**
-   * "Download X and/or Y" (#2848, Uhura Experienced Technician): a "may" download of X the player may end with no card
-   * and go on to the download of Y, the stage after it. A Skip ends the whole effect.
-   */
-  andOr?: true;
-  /** A rule of the cards picked together (#2876, `downloadPickAllows`). */
-  pick?: DownloadPick;
-  /**
-   * "(It is stopped.)" (#2823, Sector 21396 Commandeer Prototype): each card the download places in play is stopped as it
-   * arrives (Glossary › stopped, p. 19).
-   */
-  stopped?: true;
-}
-
-/**
- * A rule of the set of cards a download takes, beside the test each card passes (#2876). `totalCostAtMostCardsInHand`:
- * "up to two events with a total cost less than or equal to the number of cards in your hand" (Fourth Neonatal Drone),
- * the sum of the printed costs at most the cards of the hand when the stage runs. `differentTitles`: "three different
- * Commodity events and/or Rule cards" (Gint Avaricious Author), no two of one card title: "Two cards represent the same
- * thing if they have the same card title" (Other Important Rules › Uniqueness, p. 13). `differentSpecies`: "up to three
- * [Dom] personnel of different species" (#2875, Crom Open-minded), no two of one species (`eachDifferentSpecies`).
- */
-export interface DownloadPick {
-  totalCostAtMostCardsInHand?: true;
-  differentTitles?: true;
-  differentSpecies?: true;
 }
 
 /** Whether the picked `cards` keep the download's `pick` rule (#2876), with `cardsInHand` the cards of the hand. */
@@ -1411,137 +1388,6 @@ export interface PlaceInstruction {
   unlessPicked?: DownloadTest[];
 }
 
-/**
- * Whose numbers a `modify` instruction changes (#2557): `costShip`, the ship the order's cost recorded (Preeminent Precision's
- * "that ship", the ship the stopped personnel is aboard); `commandedPersonnel`, each unstopped personnel the player
- * commands that passes `test` when the instruction runs (Face Off's "each of your [Vid] personnel"): "You cannot use the …
- * icons, or any other characteristic of any of your personnel … that are stopped" (Glossary › stopped, p. 20); `yourShip` (#2624),
- * the ship the player picks at the instruction among `YourShipOf`'s, none with no candidate (Full Throttle's "that ship");
- * `commandedShips` (#2624), each ship the player commands that passes `test` when the instruction runs (Hidden Resource's
- * "each of your [Baj] ships"); `eventSubject` (#2636), the personnel a trigger's use named (`CardSelector`), Delegated
- * Assignment's "that [DS9] personnel", the one its prevent is for.
- */
-export type ModifyOf =
-  | { kind: 'costShip' }
-  | { kind: 'eventSubject' }
-  // The ability's own card (#2865), Lursa Romulan Conspirator's "this personnel may gain …", with `gainsSkillOf`;
-  // of a play (#2910), the played card, Koral Dour Smuggler's "he is attributes +2 until the end of this turn"; of a
-  // trigger (#2949), its source card, Arridor "Great Sage"'s "make this personnel gain all of the revealed personnel's skills".
-  | { kind: 'thisCard' }
-  // The personnel present the trigger's use names (#2949, `presentSubject`), T'Les Syrrannite's "you may choose a
-  // personnel present. That personnel gains Dissident until the end of this turn".
-  | Extract<CardSelector, { kind: 'presentSubject' }>
-  // The mission of the attempt in progress (#2954), with `requirementAttributes`: Chakotay Steadfast Commander's "reduce all
-  // attribute requirements of that mission".
-  | { kind: 'attemptedMission' }
-  | { kind: 'commandedPersonnel'; test: DownloadTest[] }
-  | YourShipOf
-  | { kind: 'commandedShips'; test: DownloadTest[] }
-  // The cards the download of the same stage took (#2698, A Royal Welcome's "That personnel is attributes +1 until the end
-  // of this turn"), wherever it placed them; none with no download. The modify counterpart of `PlaceTo` `onPlacedShip`.
-  | { kind: 'downloaded' }
-  // "your total Strength" (#2655, Vision of Violence): the player's total of the combat in progress, not a card. Its
-  // change is an addition to that total, kept on the table's `combatTotals` until the combat ends (`game/combat.ts`).
-  // The "+N to your total" texts of the combat batches (#2652, #2653) are its other users.
-  | { kind: 'combatTotal' };
-
-/**
- * The verb modify of an order (#2557): a change of numbers to the cards of `of`, kept on the table's `turnTimed` until
- * `nextTurn` clears it. On this table that is both "until the end of this turn" (Preeminent Precision) and "until the
- * start of your next turn" (Face Off). Each change is keyed to its card, so a card that comes into play after the instruction
- * gets none. `text` is the card's words for the panel, "make that ship Range +2 until the end of this turn".
- */
-export interface ModifyEffectInstruction {
-  kind: 'modify';
-  of: ModifyOf;
-  changes: Partial<Record<AmountQuantity, number>>;
-  /**
-   * An amount read from the card the instruction before picked (#2689), the `modify` twin of the draw counts `pickedCost` and
-   * `ifPicked`: each quantity of `on` changes by that card's printed cost when it passes `test`, else by 0. Warrior's
-   * Resolve's "If that card was a [Kli] personnel, add that personnel's cost to the attributes of each of your [Kli]
-   * ships". A change of 0 adds no `turnTimed` entry. Such an instruction runs with the instruction before it (`isAutomaticInstruction`).
-   */
-  byPickedCost?: { test: DownloadTest[]; on: AmountQuantity[] };
-  /**
-   * A gain of skills taken from a card the player picks (#2605, Torture's "Choose one of your captives. Each of your
-   * Intelligence personnel gains that captive's skills"): one card of `source`, a personnel, whose printed skills, each
-   * at its level, each target gains as a `TimedChange.skills`. With no card in the source the targets gain none. `text`
-   * names the pick for the panel: "one of your captives".
-   */
-  gainsSkillsOf?: { source: CardSource; text: string };
-  /**
-   * A gain of one skill, the player's pick, on the trigger's own card (`thisCard`), until `until`. The skills offered:
-   * - `eventSubject` (#2865): those the personnel the trigger's use named has on the table now, Lursa Romulan
-   *   Conspirator's "this personnel may gain one of his or her skills until the end of that mission attempt";
-   * - `presentSubject` (#2949): those the personnel present the use named has now, Hoshi Sato Damaged Linguist's "she
-   *   may gain a skill from a non-Human present until the end of the mission attempt";
-   * - `anySkill` (#2949): every skill of `SKILLS`, Kathryn Janeway Mostly Assimilated's "gain a skill of your choice".
-   * - `itsMission` (#3073): those the requirements of the mission the card is at name (`skillsRequiredBy`), Brathaw
-   *   First Mate's "gain a skill required by this mission until the end of this turn".
-   * With no skill to pick it gains none.
-   */
-  gainsSkillOf?:
-    { kind: 'eventSubject' } | Extract<CardSelector, { kind: 'presentSubject' }> | { kind: 'anySkill' } | { kind: 'itsMission' };
-  /**
-   * A gain of the printed skills, each at its level, of the card the reveal before it revealed (#2949), when that card
-   * passes `test`: Arridor "Great Sage"'s "reveal the top card of your deck. If it is a personnel, make this personnel
-   * gain all of the revealed personnel's skills". It runs with the reveal (`isAutomaticInstruction`); a card that fails the test
-   * gives none.
-   */
-  gainsSkillsOfPicked?: DownloadTest[];
-  /** The keywords each target gains (#2949), lowercased as `keywordsOf` reads them: T'Les Syrrannite's "gains Dissident". */
-  gainsKeywords?: string[];
-  /**
-   * A change of each attribute requirement of the attempted mission (`attemptedMission`, #2954), `by` (negative: reduced)
-   * for each of the player's completed missions of the mission type `perCompletedMission` ("p" or "s"), a `TimedChange`
-   * with a `reduceAttributes` `requirement` keyed to the mission card, which `requirementAttributesReductionOf` reads.
-   * Chakotay Steadfast Commander's "reduce all attribute requirements of that mission by 2 for each of your completed
-   * space missions". A change of 0 adds no entry. It needs no input, so a take runs it at once.
-   */
-  requirementAttributes?: { by: number; perCompletedMission: 'p' | 's' };
-  /**
-   * Each quantity of the list changes by the printed span of the attempted mission (#2954), Wixiban Old Friend's "add the
-   * span of that mission to his Cunning"; none with no attempt.
-   */
-  bySpanOfAttemptedMission?: AmountQuantity[];
-  /**
-   * A gain of one level of each skill the attempted mission's requirements name (#2954), over every branch, as the cards
-   * in play change them: Wixiban Old Friend's "he gains one level of each skill in that mission's requirements".
-   */
-  gainsRequirementSkillsOfAttemptedMission?: true;
-  /**
-   * The change lasts until the end of the attempt (#2949), on `Attempt.timed`, which `endAttempt` clears: "until the end
-   * of that mission attempt". `'dilemma'` (#2975): until the end of the faced dilemma, on `Attempt.timed` keyed to it
-   * (`TimedChange.untilDilemma`), Rom Younger Brother's "make that personnel attributes +1 until the end of the
-   * dilemma". Absent: until the end of the turn, on `turnTimed`.
-   */
-  until?: 'attempt' | 'dilemma';
-  /**
-   * A gain of a text for the time of the instruction (#2913), "he gains "This personnel and each [TOS] personnel present who has
-   * a cost of 4 or more may be excluded from random selections" until the end of this turn" (James T. Kirk Experienced
-   * Commander): each target's `TimedChange` has `mayExcludeFromRandomSelections`, which the attempt ability row that
-   * quotes the gained text reads as its condition. It needs no number in `changes`.
-   */
-  grantsExclusionFromRandomSelections?: true;
-  /** A "may" (#2902), the lead of its stage: Stadi Focused's "you may make your [Voy] ship Range +2", whose Skip changes none. */
-  may?: true;
-  /**
-   * An amount read from a card the player picks (#2655, Vision of Violence's "add the Strength of a [Baj] personnel in
-   * your discard pile to your total Strength"): one card of `source` that passes `test`, whose printed value of each
-   * quantity of `changes` is added to that quantity. The pick is the instruction's input, so the instruction leads its stage. With no
-   * such card it adds nothing: "you must perform as much as you can" (Glossary › actions › Effects, p. 15). The card
-   * stays where it is. `text` names the pick for the panel: "a [Baj] personnel in your discard pile".
-   */
-  byPickedAttributeOf?: { source: CardSource; test: DownloadTest[]; text: string };
-  /**
-   * An amount read from the instruction's own card (#3067, I.K.S. Lukara's "add this ship's Weapons to your total Strength"):
-   * its value of this quantity as the table reads it now, every change in effect, added to each quantity of `changes`.
-   * A card no longer in play adds nothing. With `of` `combatTotal` only.
-   */
-  byOwnAttribute?: AmountQuantity;
-  text: string;
-}
-
 /** The changes of a `modify` instruction (#2689): its fixed `changes`, plus its `byPickedCost` of `picked`, none of them 0. */
 export function modifyChangesOf(
   step: Pick<ModifyEffectInstruction, 'changes' | 'byPickedCost'>,
@@ -1552,18 +1398,6 @@ export function modifyChangesOf(
   const amount = by && downloadTakes(by, picked) ? Number(picked!.cost) || 0 : 0;
   if (by && amount) for (const q of by.on) changes[q] = (changes[q] ?? 0) + amount;
   return Object.fromEntries(Object.entries(changes).filter(([, n]) => n !== 0));
-}
-
-/**
- * The changes of a `modify` instruction with `byPickedAttributeOf` (#2655): each quantity of its `changes` plus the printed
- * value of that quantity on `picked`, the card the player picked, none of them 0. No card adds nothing.
- */
-export function pickedAttributeChangesOf(
-  step: Pick<ModifyEffectInstruction, 'changes'>,
-  picked: Partial<Record<AmountQuantity, unknown>> | null | undefined,
-): Partial<Record<AmountQuantity, number>> {
-  const changes = Object.entries(step.changes).map(([q, n]) => [q, (n ?? 0) + (picked ? Number(picked[q as AmountQuantity]) || 0 : 0)]);
-  return Object.fromEntries(changes.filter(([, n]) => n !== 0));
 }
 
 export type Instruction =
@@ -1608,21 +1442,6 @@ export type Instruction =
 export type InstructionKind = Instruction['kind'];
 
 // The instruction builders of the registries' rows.
-/**
- * "add the Strength of a [Baj] personnel in your discard pile to your total Strength" (#2655): an addition to the total
- * of the combat in progress, the printed `quantity` of the card of `source` the player picks.
- */
-export const addToCombatTotal = (
-  quantity: AmountQuantity,
-  by: NonNullable<ModifyEffectInstruction['byPickedAttributeOf']> | { own: AmountQuantity },
-  text: string,
-): ModifyEffectInstruction => ({
-  kind: 'modify',
-  of: { kind: 'combatTotal' },
-  changes: { [quantity]: 0 },
-  ...('own' in by ? { byOwnAttribute: by.own } : { byPickedAttributeOf: by }),
-  text,
-});
 /** The verb place of `count` cards of the hand the player picks, to the bottom of the draw deck in pick order (#2354). */
 export const bottomFromHand = (count: number): PlaceInstruction => ({
   kind: 'place',
@@ -1639,25 +1458,6 @@ export const fromHandOnThis = (count: number, text: string, test: DownloadTest[]
   kind: 'place',
   of: { kind: 'fromHand', count, test, text },
   to: { kind: 'onThis' },
-});
-export const download = (upTo: DownloadCount, testText: string, test: DownloadTest[]): DownloadInstruction => ({
-  kind: 'download',
-  of: { kind: 'test', test, testText },
-  upTo,
-  to: { kind: 'hand' },
-  may: true,
-});
-/** A download of up to `upTo` cards, each to its own route (#2320, `each`), `text` the routes' words for the panel. */
-export const downloadEach = (
-  upTo: number,
-  testText: string,
-  test: DownloadTest[],
-  routes: DownloadRoute[],
-  text: string,
-  opts: { forOpponent?: true } = {},
-): DownloadInstruction => ({
-  ...download(upTo, testText, test),
-  to: { kind: 'each', to: routes, text, ...opts },
 });
 /** "take your overcome dilemma and place it on the bottom of your dilemma pile" (#2166, #2316): the verb place. */
 export const overcomeDilemmaToPile = (): PlaceInstruction => ({
@@ -1958,37 +1758,6 @@ export const exchangeKeywordTakes = (step: ExchangeInstruction, card: Downloaded
   (step.filter ?? []).every((f) => f.kind !== 'keyword' || words(card?.keywords).includes(f.keyword));
 /** Whether an exchange has a pick on neither side, so it runs with no input (#2302, The Trial Never Ended). */
 export const exchangeNeedsNoPick = (step: ExchangeInstruction): boolean => !step.original.pick && !step.replacement.pick;
-export const downloadWithUsedSkill = (testText: string, test: DownloadTest[]): DownloadInstruction => ({
-  ...download(1, testText, test),
-  of: { kind: 'test', test, testText, usedSkill: true },
-});
-/** "download a personnel with the same affiliation as that discarded personnel" (#2531): `sameAffiliationAsDiscarded`. */
-export const downloadSameAffiliationAsDiscarded = (testText: string, test: DownloadTest[]): DownloadInstruction => ({
-  ...download(1, testText, test),
-  of: { kind: 'test', test, testText, sameAffiliationAsDiscarded: true },
-});
-/**
- * "download a Commander that corresponds with your ship" or "a ship that corresponds with your Commander" (#2537):
- * `corresponds`, a personnel or a ship.
- */
-export const downloadCorresponding = (corresponds: 'commanderOfShip' | 'shipOfCommander', testText: string): DownloadInstruction => {
-  const test = [{ types: [corresponds === 'commanderOfShip' ? 'personnel' : 'ship'] }];
-  return { ...download(1, testText, test), of: { kind: 'test', test, testText, corresponds } };
-};
-/** "download a card that has a cost equal to the number of cards on this event" (#2554): `costOfCardsOnThis`. */
-export const downloadCostOfCardsOnThis = (testText: string): DownloadInstruction => {
-  const test = [{}];
-  return { ...download(1, testText, test), of: { kind: 'test', test, testText, costOfCardsOnThis: true } };
-};
-/** "download a copy of that event" (#2665): a card of the card title the order's cost revealed, `copyOfRevealed`. */
-export const downloadCopyOfRevealed = (testText: string, test: DownloadTest[]): DownloadInstruction => ({
-  ...download(1, testText, test),
-  of: { kind: 'test', test, testText, copyOfRevealed: true },
-});
-export const downloadToDiscard = (testText: string, test: DownloadTest[]): DownloadInstruction => ({
-  ...download(1, testText, test),
-  to: { kind: 'discardPile' },
-});
 /** "place that ship at your mission" (#2021, #2347): the verb place, the cost's ship to a mission's ship row. */
 export const placeShip = (atText: string, at?: ShipRowTo['at']): PlaceInstruction => ({
   kind: 'place',
@@ -2098,17 +1867,7 @@ const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean 
       return placeNeedsNoPick(step);
     case 'exchange':
       return exchangeNeedsNoPick(step);
-    case 'modify':
-      return (
-        // A modify of the picked card's cost (#2689) runs with the instruction that picked it; one of a ship the player picks
-        // does not.
-        (step.byPickedCost !== undefined && step.of.kind !== 'yourShip') ||
-        step.of.kind === 'downloaded' ||
-        // A gain of the skills of the card the reveal before it revealed (#2949) runs with the reveal.
-        step.gainsSkillsOfPicked !== undefined
-      );
-    // Not automatic: each of these leads a stage of its own.
-    case 'download':
+      // Not automatic: each of these leads a stage of its own.
       return false;
     default:
       unhandledKind(step);
@@ -2168,18 +1927,6 @@ export function stagesOf(steps: Instruction[], choices: number[] = []): EffectSt
   add(steps);
   return stages;
 }
-
-/**
- * Whether the stage's "may" download into the hand may take no card and still run the instructions after it (#2403): an instruction
- * other than the download's own shuffle follows it, which does not wait on the download. Fajo's Menagerie's "Download an
- * equipment card, then draw a card for each non-Hand Weapon equipment you command." draws for the equipment in play
- * when the player downloads none. Any other "may" download is skipped whole, as before.
- */
-export const downloadMayTakeNone = (stage: Pick<EffectStage, 'lead' | 'steps'>): boolean =>
-  stage.lead.kind === 'download' &&
-  stage.lead.may === true &&
-  stage.lead.to.kind === 'hand' &&
-  (stage.lead.andOr === true || stage.steps.slice(1).some((s) => s.kind !== 'shuffle'));
 
 /** The first instruction of `kind` of a list of instructions, or undefined. */
 export function instructionOf<K extends InstructionKind>(
@@ -2362,65 +2109,4 @@ export function downloadPlaceShips<S extends DownloadShip>(to: DownloadTo, ships
   if (affiliation === undefined) return [];
   const own = ships.filter((s) => s.affiliation.toLowerCase().includes(affiliation));
   return [...own.filter((s) => s.missionIndex === played.missionIndex), ...own.filter((s) => s.missionIndex !== played.missionIndex)];
-}
-
-/**
- * Whether a download to `to` takes its count, `upTo`, rather than one card (#2878): into the hand, by route (`each`), or
- * to a headquarters mission, Charles Whatley's "download up to two [E] personnel, then place them on your [HQ] {Mouth of
- * the Wormhole}". Any other place takes one card.
- */
-export const downloadTakesCount = (to: DownloadTo): boolean => to.kind === 'hand' || to.kind === 'each' || to.kind === 'headquarters';
-
-/** The cost of the play of a download with `play` (#1811): the printed cost less the discount, never below 0. */
-export const downloadPlayCost = (step: Pick<DownloadInstruction, 'play'>, printed: number): number | null =>
-  step.play ? Math.max(0, printed - step.play.discount) : null;
-
-/** The words of a download's destination for its panel (#1811, #2320), after the card: "and place it on this card". */
-export function downloadPlaceText(step: Pick<DownloadInstruction, 'to' | 'play'>): string {
-  const to = step.to;
-  if (step.play) return `and play it at cost −${step.play.discount} ${to.kind === 'aboardThis' ? 'aboard this ship' : 'there'}`;
-  switch (to.kind) {
-    case 'hand':
-      return '';
-    case 'each':
-      return to.text;
-    case 'thisAwayTeam':
-      return 'and place it on this planet';
-    case 'drawDeckTop':
-      return 'then place it on top of your draw deck';
-    case 'drawDeckBottom':
-      return 'then place it on the bottom of your draw deck';
-    case 'drawDeck':
-      return 'and place it in your draw deck';
-    case 'onThis':
-      return 'and place it on this card';
-    case 'core':
-      return 'and place it in your core';
-    case 'discardPile':
-      return 'and place it in your discard pile';
-    case 'presentWithThis':
-      return 'and place it present with this card';
-    case 'aboardShip':
-      return `and place it aboard ${to.text}`;
-    case 'aboardThis':
-      return 'and place it aboard this ship';
-    case 'beneathMission':
-      return 'title' in to ? `and place it beneath your ${to.title}` : `and place it beneath ${to.atText}`;
-    case 'beneathEventMission':
-      return 'and place it beneath that mission';
-    case 'dilemmaPileBottom':
-      return 'and place it on the bottom of your dilemma pile';
-    case 'aboardShipHere':
-      return 'and place it aboard your ship here';
-    case 'joinsAttempt':
-      return 'and place it in the mission attempt';
-    case 'shipRow':
-      return `and place it at ${to.atText}`;
-    case 'headquarters':
-      return `and place it on your ${to.titled ?? 'headquarters mission'}`;
-    case 'onPlacedShip':
-      return 'and place it on that ship';
-    case 'aboardShipThere':
-      return to.orDown ? 'and beam it at the same mission' : 'and place it aboard a ship at the same mission';
-  }
 }

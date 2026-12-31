@@ -80,9 +80,7 @@ export type EffectRecordStepName =
   // The names that the moved kinds own (#3217, `game/instructions/`).
   | MovedRecordName
   | 'bottom'
-  | 'download'
   | 'exchange'
-  | 'modify'
   | 'exchangeTop'
   | 'place'
   | 'overcomeToPile'
@@ -161,25 +159,6 @@ export type EffectStepRecord = EffectStepTail &
     // The cards of the hand that went to the bottom of the draw deck (#1739); with `top` (#2909, William Gardner), on its
     // top.
     | { step: 'bottom'; count: number; top?: true }
-    // The download (#1810): the names of the cards it took. A download to a place (#1811) names where the card
-    // went, "aboard Attack Ship" or "on top of the draw deck"; a play aboard the played ship is a move of its own in
-    // the same entry. A copy of a commanded personnel (#1746) names that personnel, `copyOf`.
-    // Kreetassa's (#2175) names the other card, which went to the discard pile, `discarded`. Any other set of places of
-    // an `each` download names each card's, in the order of `cards` (#2538, Call of the Nagus, `placeEach`), and
-    // `forOpponent` says the player made an opponent's selection of the routes on the solo table.
-    | {
-        step: 'download';
-        cards: string[];
-        placed?: string;
-        copyOf?: string;
-        discarded?: string;
-        placeEach?: string[];
-        forOpponent?: true;
-        /** The printed cost of the cards taken (#2603), kept only where a discard of a later stage reads it. */
-        cost?: number;
-        /** The id of the ship it placed on a ship row (#2823), for a `chooseValue` of a later stage that keeps a value on it. */
-        shipId?: string;
-      }
     // The personnel a `fromBotBrig` instruction took from the bot's brig and the ship they boarded (#2283); none: empty.
     | { step: 'fromBotBrig'; cards: string[]; ship?: string }
     // An exchange (#1765): the hand's personnel and the table's; `replaced` when the table's went to the discard pile.
@@ -211,25 +190,6 @@ export type EffectStepRecord = EffectStepTail &
     // The cards of the hand or of the top of the draw deck a place put beneath the player's mission of a card title
     // (#2909, Obol, Kol), by name; no `mission` when none of that title was there.
     | { step: 'cardsBeneath'; cards: string[]; mission?: string }
-    // The cards an order's change of numbers changed (#2557, Preeminent Precision, Face Off), by name, and the change.
-    // With `skills` (#2605, Torture), the skills each card gained, once per level, from the card named `from`.
-    // `total` (#2655): an addition to the player's total of the combat in progress, no card's change; `from` names the
-    // card whose printed values it added, none with no card picked. `granted` (#2913, James T. Kirk Experienced
-    // Commander): each card gained the text "may be excluded from random selections" until the end of the turn.
-    // `keywords` (#2949, T'Les Syrrannite): the keywords each card gained, lowercased. A `skills` with no `from` (#2949,
-    // Kathryn Janeway Mostly Assimilated): a skill of the player's choice. `requirementAttributes` (#2954, Chakotay
-    // Steadfast Commander): the change of each attribute requirement of the one mission of `cards`, negative: reduced.
-    | {
-        step: 'modify';
-        cards: string[];
-        changes: Partial<Record<AmountQuantity, number>>;
-        skills?: string[];
-        from?: string;
-        keywords?: string[];
-        total?: true;
-        granted?: true;
-        requirementAttributes?: number;
-      }
     // A ship placed at a mission (#2021): the ship's name and the mission's; neither when the instruction had no effect.
     // Exceed Engine Output (#2559): the event then placed on that ship, `eventOnShip`.
     // `shipId` (#2674): the ship's id, of a ship of `yourShip`, which a place of its crew in a later stage reads.
@@ -1092,9 +1052,7 @@ export const missionSpendRecords = (entry: Extract<RecordEntry, { kind: 'mission
 // The names of the kinds not moved; a moved kind's name is checked by its game half (#3217).
 const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectRecordStepName, MovedRecordName>>([
   'bottom',
-  'download',
   'exchange',
-  'modify',
   'exchangeTop',
   'place',
   'overcomeToPile',
@@ -1118,7 +1076,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectReco
 export const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
 // The changes of a `modify` record: finite numbers by quantity.
-const isChanges = (value: unknown): boolean =>
+export const isChanges = (value: unknown): boolean =>
   !!value && typeof value === 'object' && Object.values(value).every((n) => typeof n === 'number' && Number.isFinite(n));
 
 // A `modified` tail (#2689): the names of the cards and their changes.
@@ -1129,7 +1087,7 @@ const isModified = (value: unknown): boolean => {
 
 // What a `modify` gave: the skills (#2605), the name of the card they came from, none for a skill of the player's choice
 // (#2949, Kathryn Janeway Mostly Assimilated), and the keywords (#2949).
-const isGainedSkills = (m: Record<string, unknown>): boolean =>
+export const isGainedSkills = (m: Record<string, unknown>): boolean =>
   (m.skills === undefined || isNames(m.skills)) &&
   (m.from === undefined || (typeof m.from === 'string' && m.from !== '')) &&
   (m.keywords === undefined || isNames(m.keywords));
@@ -1167,7 +1125,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     const f = s.flippedMission as Record<string, unknown> | null;
     if (!f || typeof f.mission !== 'string' || f.mission === '' || typeof f.flipped !== 'boolean') return false;
   }
-  if (s.step === 'download' && s.shipId !== undefined && typeof s.shipId !== 'string') return false;
   // A moved kind's record (#3217) is checked by its game half.
   if (isMovedRecordName(s.step)) return movedRecordIsValid(s.step, s);
   if (s.step === 'overcomeToPile')
@@ -1205,15 +1162,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     return isNames(s.cards) && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
   if (s.step === 'beneath')
     return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
-  if (s.step === 'modify')
-    return (
-      isNames(s.cards) &&
-      isChanges(s.changes) &&
-      (s.requirementAttributes === undefined || (Number.isInteger(s.requirementAttributes) && s.requirementAttributes !== 0)) &&
-      (s.total === true
-        ? s.skills === undefined && (s.from === undefined || (typeof s.from === 'string' && s.from !== ''))
-        : s.total === undefined && isGainedSkills(s))
-    );
   if (s.step === 'place')
     return s.ship === undefined
       ? s.mission === undefined && s.eventOnShip === undefined && s.shipId === undefined

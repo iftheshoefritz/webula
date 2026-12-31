@@ -31,7 +31,6 @@ import {
 import { stepIsRandom, stepNeedsPick } from '../../../../lib/costSteps';
 import { attemptAbilitiesOfTitle } from '../../../../lib/attemptAbilities';
 import { cardDisplayName } from '../../../../lib/cardCount';
-import { downloadCopyOf } from '../personnelChoice';
 import type { CostSource, CostTurnPlay, PendingDiscount } from '../../../../lib/costModels/model';
 import { costFactsOf, slotQuadrantOf, turnPlayOf } from '../costFacts';
 import { type RecordEntry, sameTarget } from './record/entries';
@@ -346,26 +345,20 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
     const subject = effectSubjectOf({ table, log });
     if (!subject) return action;
     const steps = subject.stage.steps;
-    const download = instructionOf(steps, 'download');
     let out = action;
     // The rolls of the moved kinds (#3217), from their game halves (`game/instructions/`), with the stage's subject. A roll
     // whose runner says so (`rollEnds`) is the stage's order and ends here: a draw of dilemmas', or a shuffle of the
     // dilemma pile's (#3225), less the cards revealed this way that the stage removes from the game. A random discard's
-    // roll (#3222, Disruptive Presence) and a shuffle of the draw deck's order go on.
-    const rolled = movedRolls(steps, table, action, subject);
+    // roll (#3222, Disruptive Presence), a shuffle of the draw deck's order, and a download's order and warnings (#3229)
+    // go on.
+    const rolled = movedRolls(steps, table, action, subject, checkRules);
     if (rolled.ends) return rolled.action ?? action;
     if (rolled.action) out = rolled.action;
     // Yelgrun Blunt Negotiator's exchange of the whole hand (#3055) carries the order the hand is shuffled in.
     const exchanged = instructionOf(steps, 'exchange');
     if (!action.order && exchanged?.original.place.kind === 'hand' && exchanged.original.all)
       return { ...out, order: shuffledIds(table.hand) };
-    // A download played aboard a ship (#1811) is a play, so it checks uniqueness (#1821).
-    const card = download && action.shipId && action.ids?.length === 1 ? table.drawDeck.find((c) => c.id === action.ids![0]) : undefined;
-    const warnings =
-      checkRules && card && action.shipId && !action.ruleWarnings
-        ? ruleWarningsOf(table, card, { zone: 'crew', shipId: action.shipId }, true)
-        : [];
-    return warnings.length ? { ...out, ruleWarnings: warnings } : out;
+    return out;
   }
   if (action.type === 'downloadForCharge') {
     if (action.order) return action;
