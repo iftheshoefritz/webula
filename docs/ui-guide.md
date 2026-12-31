@@ -71,8 +71,9 @@ its X collapses the step's carousel to the small card, which a tap opens again.
 badge, `TableCardUseBadge` of `src/app/decks/practice/TableCardUseContext.tsx` (#3125). Amber is for
 an available ability, green for a selection. See it on `/decks/practice?fixture=turnstart`.
 
-**A card can be played.** A hand card the player can play now has a steady blue ring, the `playable`
-theme colour (#2998): `HandPlayableRing` and `useHandPlayable` of
+**A card can be played.** A hand card the player can play now shimmers in blue, the `playable` theme
+colour (#2998, #3234): a thin ring, a slow glow pulse and a faint light band around the edge, softer on the
+closed hand and a still glow under reduced motion. A selection's green ring replaces it. `HandPlayableRing` and `useHandPlayable` of
 `src/app/decks/practice/HandPlayableContext.tsx`, from `handPlayableOf` (`handPlayable.ts`). Blue is for
 a playable card; it is not the green of a selection or of the landed ring, nor the amber of an ability.
 The other cards are not dimmed; a drag of one shows a red no entry sign over the card (`DragNotPlayableSign`,
