@@ -166,6 +166,32 @@ import type { CostStep } from './costSteps';
 import type { AmountQuantity } from './modifiers/model';
 import { missions, requiresSkill, type Condition, type ConditionAt, type TableReader } from './tableView';
 import { unhandledKind } from './unhandledKind';
+import type { DrawCount, DrawInstruction } from './instructions/draw';
+import { isMovedInstruction, specOf, type MovedInstruction } from './instructions';
+import { coverUsers } from './instructions/shared';
+
+// The data half of the moved instruction kinds (#3219), re-exported so that no file that imports from here changes.
+export {
+  type DrawCount,
+  type DrawInstead,
+  type DrawInstruction,
+  draw,
+  drawUpTo,
+  drawPersonnelCost,
+  drawIfPicked,
+  drawPickedCost,
+  eachPlayerDraws,
+  drawPerMission,
+  drawPerUser,
+  drawPerStaffedShipHere,
+  drawPerCommanded,
+  drawPerDifferentCommanded,
+  drawPerAffiliationCommanded,
+  drawPerDiscardCard,
+  drawPerPick,
+  drawForSetAside,
+} from './instructions/draw';
+export { coverUsers } from './instructions/shared';
 
 /** How many cards an examine may take: a fixed number, or one for each different card of the core with a keyword. */
 export type ExamineTakeCount = { kind: 'fixed'; count: number } | { kind: 'differentCoreKeyword'; keyword: string };
@@ -236,69 +262,6 @@ export interface DownloadTest {
   commanderOf?: string[];
   /** A ship a Commander keyword of one of these keywords cells names (#2537, `isCommanderOf`). */
   shipOf?: string[];
-}
-
-/** The cards of a draw instruction. */
-export type DrawCount =
-  // A fixed number; `withoutCompleted` instead while the player commands no completed mission (#1745), or `instead`'s
-  // count while its condition of the table holds at the played card's place, read when the stage runs (#2874): Vash
-  // Treasure Hunter's "draw a card (or, if {Jean-Luc Picard} is at this mission, draw two cards instead)".
-  | { kind: 'fixed'; count: number; withoutCompleted?: number; instead?: DrawInstead }
-  // Up to `count`, a number the player picks from 0 (#1800).
-  | { kind: 'upTo'; count: number }
-  // The printed cost of a personnel the player picks, stopped or not, never the brig (#1739). With `present` (#2916),
-  // only an unstopped personnel present with the trigger's source card, the source too: "Each of your cards in the same
-  // place … is present with each other card in that place" (Other Important Rules › Present, p. 13). With `upTo`, any
-  // number from 0 to that cost, the player's pick: Jadzia Dax Soldier of Fortune's "draw cards up to the cost of a
-  // personnel present".
-  | { kind: 'personnelCost'; present?: true; upTo?: true }
-  // `count` when the card the instruction before picked passes the shared card test, else none (#1746, #2319): Second
-  // Edition's "If that personnel is an [AU] personnel, draw a card".
-  // With `andPlayed` (#2512), the card of the trigger's `played` event must pass the test too, the card the use recorded
-  // (`eventPlayed`): Noble Intentions' "If neither of those personnel are Human, you may draw a card".
-  | { kind: 'ifPicked'; test: DownloadTest[]; count: number; andPlayed?: true }
-  // One for each mission of the player that passes the test, read when the stage runs (#2148): Purification Drone's "a
-  // card for each of your missions worth 50 or more points", Ortakin's "for each non-headquarters mission you command
-  // that requires Treachery".
-  | ({ kind: 'perMission' } & PerMissionTest)
-  // One for each card of the selector `of` that passes the test (#2283, #2315): Building a Bridge's "for each Vorta that
-  // used any of his or her skills to complete that mission, … you may draw a card", the users of the cover; Fajo's
-  // Menagerie's "draw a card for each non-Hand Weapon equipment you command" (#2403), the cards the player commands.
-  // With `distinctTitles` (#2697), two cards of one title count once, and with `limit` the count stops there: Historical
-  // Monitor's "Draw a card for each different Temporal event you command (limit 4)".
-  | { kind: 'perUser'; of: CardSelector; test: DownloadTest[]; distinctTitles?: true; limit?: number }
-  // One for each different affiliation among the personnel of the selector `of`, read when the stage runs (#2544):
-  // Common Cause's "Count the number of different affiliations among your personnel, then draw that many cards."
-  | { kind: 'perAffiliation'; of: CardSelector }
-  // The printed cost of the card the instruction before picked, none with no pick (#2547): Worth the Price's "Destroy an event.
-  // The player who commands that event may draw cards equal to its cost." The destroy's pick (`eventsInPlay`) feeds it,
-  // as a pick feeds `ifPicked`.
-  | { kind: 'pickedCost' }
-  // As many as the cards the stage's lead took (#2543): Bajoran Gratitude Festival's "Remove up to four cards in your
-  // discard pile from the game, then draw an equal number of cards." The removal's pick feeds it; none with no pick.
-  | { kind: 'perPick' }
-  // As many as the cards of the hand the player sets aside (#2569): "choose any number of cards in your hand and set them
-  // aside face down. Draw an equal number of cards". The draw leads its stage and its pick is any number of cards of the
-  // hand (`ids`), none included. The table has no place aside: the cards stay in the hand while the draw takes the top of
-  // the deck, which they are not in, and a `place` of `setAside` after it puts them where the card says.
-  | { kind: 'setAsideFromHand' }
-  // The printed costs of the cards of the selector `of`, added up, read wherever the cards are as the stage runs (#2637):
-  // Shri-tal's "draw cards equal to that personnel's cost", the killed personnel in the discard pile.
-  | { kind: 'selectedCost'; of: CardSelector }
-  // One for each card of `source` that passes the test, read on the table as the stage started, so a take of the same
-  // cards earlier in the stage does not change it, and never more than `limit` (#2639): Rebuilding the Fleet's "counts the
-  // number of ships costs 6 or more in his or her discard pile. Then … shuffles each personnel and ship … into his or her
-  // deck and draws cards equal to the number of ships counted (limit 6)."
-  | { kind: 'perSourceCard'; source: CardSource; test: DownloadTest[]; limit?: number }
-  // A number the order's cost recorded (#3052, `CostBound`), 0 with none: Seven of Nine Part of the Greater Whole's "Place
-  // your Drone present on the bottom of his or her owner's deck to draw a number of cards equal to that Drone's cost", the
-  // printed cost of the card the cost placed (`placedCost`).
-  | { kind: 'recordedCost'; of: CostBound };
-
-/** Another count of a fixed draw while `while` holds (#2874), a condition of the table at the played card's place. */
-export interface DrawInstead {
-  count: number;
-  while: Condition;
 }
 
 /**
@@ -553,20 +516,6 @@ export interface DownloadRoute {
  * Ferenginar"); with another one the stage is refused.
  */
 export type DownloadTo = DownloadOwnTo | PlaceTo;
-
-export interface DrawInstruction {
-  kind: 'draw';
-  count: DrawCount;
-  may?: boolean;
-  /** "Make each player draw a card" (#2175, U.S.S. Oberth): the bot of a bot game draws too, with no effect. */
-  eachPlayer?: true;
-  /**
-   * "draw an additional dilemma", "draw an equal number of dilemmas" (#2657): from the dilemma pile into the dilemma hand,
-   * each a counted draw of the attempt's choice (`Attempt.drawn`), as a tap on the pile in the choice draws, and a draw
-   * that reaches a face-up dilemma shuffles the pile first (`drawReshuffles`). It follows the instruction whose picks it counts.
-   */
-  from?: 'dilemmaPile';
-}
 
 /**
  * Which cards an examine or a reveal shows (#2307), the selector of both verbs, of the instruction and of the attempt
@@ -2713,21 +2662,6 @@ export type Instruction =
 export type InstructionKind = Instruction['kind'];
 
 // The instruction builders of the registries' rows.
-export const draw = (count: number, opts: { withoutCompleted?: number; instead?: DrawInstead; may?: boolean } = {}): DrawInstruction => ({
-  kind: 'draw',
-  count: {
-    kind: 'fixed',
-    count,
-    ...(opts.withoutCompleted !== undefined ? { withoutCompleted: opts.withoutCompleted } : {}),
-    ...(opts.instead ? { instead: opts.instead } : {}),
-  },
-  ...(opts.may ? { may: true } : {}),
-});
-export const drawUpTo = (count: number, may = true): DrawInstruction => ({
-  kind: 'draw',
-  count: { kind: 'upTo', count },
-  ...(may ? { may } : {}),
-});
 /**
  * "add the Strength of a [Baj] personnel in your discard pile to your total Strength" (#2655): an addition to the total
  * of the combat in progress, the printed `quantity` of the card of `source` the player picks.
@@ -2747,17 +2681,6 @@ export const addToCombatTotal = (
 export const joinEngagement = (ship: JoinInstruction['ship']): JoinInstruction => ({ kind: 'join', ship });
 /** "prevent that engagement and stop each personnel and ship involved" (#3069). */
 export const preventEngagement = (): PreventEngagementInstruction => ({ kind: 'preventEngagement' });
-export const drawPersonnelCost = (): DrawInstruction => ({ kind: 'draw', count: { kind: 'personnelCost' } });
-export const drawIfPicked = (test: DownloadTest[], count: number, andPlayed?: true): DrawInstruction => ({
-  kind: 'draw',
-  count: { kind: 'ifPicked', test, count, ...(andPlayed ? { andPlayed } : {}) },
-});
-/**
- * "The player who commands that event may draw cards equal to its cost" (#2547, Worth the Price): a draw of the printed
- * cost of the card the instruction before picked. It runs with that instruction, an automatic instruction, so its "may" is taken: a player
- * declines a draw only with an empty deck, where it draws none, as Noble Intentions' "you may draw a card" (#2512).
- */
-export const drawPickedCost = (): DrawInstruction => ({ kind: 'draw', count: { kind: 'pickedCost' } });
 /** The verb discard on cards of the hand the player picks (#2353): the instruction the one-card kind `discardFromHand` was. */
 export const discardFromHand = (count: number, may = false, test?: DownloadTest[]): DiscardInstruction & { of: FromHand } => ({
   kind: 'discard',
@@ -2807,7 +2730,6 @@ export const shuffle = (): ShuffleInstruction => ({ kind: 'shuffle' });
 export const changeDraw = (n: number): ChangeDrawInstruction => ({ kind: 'changeDraw', n });
 export const changeSpend = (n: number): ChangeSpendInstruction => ({ kind: 'changeSpend', n });
 export const shuffleHandIntoDeck = (): ShuffleInstruction => ({ kind: 'shuffle', withHand: true });
-export const eachPlayerDraws = (count: number): DrawInstruction => ({ kind: 'draw', count: { kind: 'fixed', count }, eachPlayer: true });
 /** An examine of a selector other than the draw deck (#2307): the cards shown to the player, none moved. */
 export const examineCards = (of: ExamineInPlaceInstruction['of']): ExamineInPlaceInstruction => ({ kind: 'examine', of });
 /** A reveal of the cards of a selector (#2307): shown to all players, none moved. */
@@ -2830,7 +2752,6 @@ export const downloadEach = (
   ...download(upTo, testText, test),
   to: { kind: 'each', to: routes, text, ...opts },
 });
-export const drawPerMission = (test: PerMissionTest): DrawInstruction => ({ kind: 'draw', count: { kind: 'perMission', ...test } });
 /** "take your overcome dilemma and place it on the bottom of your dilemma pile" (#2166, #2316): the verb place. */
 export const overcomeDilemmaToPile = (): PlaceInstruction => ({
   kind: 'place',
@@ -2949,8 +2870,6 @@ export const playFromDiscardAsIfInHand = (upTo: number, testText: string, test: 
 });
 export const flipDilemmaPile = (): FlipPileInstruction => ({ kind: 'flipPile', pile: 'dilemmaPile' });
 export const endAttemptReturningStack = (): EndAttemptInstruction => ({ kind: 'endAttempt', returnStack: true });
-/** The users of a completion's cover (#2315). */
-export const coverUsers = (): CardSelector => ({ kind: 'coverUsers' });
 /** "stop each personnel that used a skill to complete that mission" (#2263). */
 export const stopEachUser = (): StopInstruction => ({ kind: 'stop', of: coverUsers() });
 /** "stop that personnel" (#2600): the personnel of the trigger's event the use names (`eventSubject`). */
@@ -2981,39 +2900,6 @@ export const fromBotBrigPerUser = (): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'fromSource', source: { kind: 'botBrig' }, onePer: coverUsers() },
   to: { kind: 'aboardShipHere', prefer: coverUsers() },
-});
-/** "for each Vorta that used any of his or her skills to complete that mission, … draw a card" (#2283). */
-export const drawPerUser = (test: DownloadTest[]): DrawInstruction => ({
-  kind: 'draw',
-  count: { kind: 'perUser', of: coverUsers(), test },
-});
-/** "draw a card for each staffed ship they command here" (#2857, Sherman's Planet): a "may" draw, one per staffed ship. */
-export const drawPerStaffedShipHere = (): DrawInstruction => ({
-  kind: 'draw',
-  count: { kind: 'perUser', of: { kind: 'staffedShipsHere' }, test: [{ types: ['ship'] }] },
-  may: true,
-});
-
-/** "Draw a card for each non-Hand Weapon equipment you command" (#2403): one per card the player commands that passes `test`. */
-export const drawPerCommanded = (test: DownloadTest[]): DrawInstruction => ({
-  kind: 'draw',
-  count: { kind: 'perUser', of: { kind: 'commanded' }, test },
-});
-/**
- * "Draw a card for each different Temporal event you command (limit 4)." (#2697, Historical Monitor): one per title among
- * the cards the player commands that pass `test`, at most `limit`.
- */
-export const drawPerDifferentCommanded = (test: DownloadTest[], limit: number): DrawInstruction => ({
-  kind: 'draw',
-  count: { kind: 'perUser', of: { kind: 'commanded' }, test, distinctTitles: true, limit },
-});
-/**
- * "Count the number of different affiliations among your personnel, then draw that many cards." (#2544, Common Cause):
- * one card for each different affiliation among the personnel the player commands.
- */
-export const drawPerAffiliationCommanded = (): DrawInstruction => ({
-  kind: 'draw',
-  count: { kind: 'perAffiliation', of: { kind: 'commanded' } },
 });
 /**
  * "Choose an event. The owner of that event shuffles it into his or her deck." (#2403, Lustful Distraction): the verb
@@ -3114,15 +3000,6 @@ export const removeEachFromDiscard = (testText: string, test: DownloadTest[]): R
   kind: 'removeFromGame',
   of: { kind: 'eachFromSource', source: { kind: 'discardPile' }, test, testText },
 });
-/** "draws cards equal to the number of ships counted (limit 6)" (#2639, Rebuilding the Fleet): counted as the stage starts. */
-export const drawPerDiscardCard = (test: DownloadTest[], limit?: number): DrawInstruction => ({
-  kind: 'draw',
-  count: { kind: 'perSourceCard', source: { kind: 'discardPile' }, test, ...(limit === undefined ? {} : { limit }) },
-});
-/** "then draw an equal number of cards" (#2543): as many as the cards the stage's lead took. */
-export const drawPerPick = (): DrawInstruction => ({ kind: 'draw', count: { kind: 'perPick' } });
-/** "Choose any number of cards in your hand and set them aside face down. Draw an equal number of cards" (#2569). */
-export const drawForSetAside = (): DrawInstruction => ({ kind: 'draw', count: { kind: 'setAsideFromHand' } });
 /** "then put the cards you set aside on top of your deck in any order" (#2569). */
 export const setAsideOnTop = (): PlaceInstruction => ({ kind: 'place', of: { kind: 'setAside' }, to: { kind: 'drawDeckTop' } });
 /** "place the top card of your deck on this event" (#2190, #2317): the verb place, the top `count` of the draw deck. */
@@ -3538,6 +3415,13 @@ export const destroyNeedsNoPick = (step: DestroyInstruction): boolean => step.of
 
 /** Whether an instruction runs on its own, with no input of the player, so it joins the stage of the instruction before it. */
 export const isAutomaticInstruction = (step: Instruction): boolean => {
+  // A moved kind answers from its module (#3219); the `switch` names every other kind.
+  if (isMovedInstruction(step)) return specOf(step).follows(step);
+  return automaticByKind(step);
+};
+
+/** `isAutomaticInstruction` of a kind that is not moved yet. */
+const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean => {
   switch (step.kind) {
     case 'shuffle':
       return !step.may;
@@ -3577,19 +3461,6 @@ export const isAutomaticInstruction = (step: Instruction): boolean => {
       return destroyNeedsNoPick(step);
     case 'score':
       return step.perPick === true;
-    case 'draw':
-      return (
-        step.count.kind === 'fixed' ||
-        step.count.kind === 'ifPicked' ||
-        step.count.kind === 'perMission' ||
-        step.count.kind === 'perUser' ||
-        step.count.kind === 'perAffiliation' ||
-        step.count.kind === 'pickedCost' ||
-        step.count.kind === 'perPick' ||
-        step.count.kind === 'selectedCost' ||
-        step.count.kind === 'perSourceCard' ||
-        step.count.kind === 'recordedCost'
-      );
     // Not automatic: each of these leads a stage of its own.
     case 'playAsIfInHand':
     case 'searchDilemmaPile':

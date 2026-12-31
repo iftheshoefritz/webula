@@ -1,0 +1,36 @@
+// The registry of the data halves of the instruction kinds (#3219, #3167). A kind is moved when it has a module in
+// this folder and an entry here; every other kind is still handled by the `switch` of each place, such as
+// `isAutomaticInstruction` in `src/lib/effectSteps.ts`, which runs over `Exclude<Instruction, MovedInstruction>`. So
+// the type check still names each place a new kind must reach, and a kind cannot be both in the registry and in a
+// `switch`.
+
+import type { Instruction } from '../effectSteps';
+import { drawSpec, type DrawInstruction } from './draw';
+
+/** What the data half of an instruction kind answers for the questions across kinds. */
+export interface InstructionSpec<I extends Instruction> {
+  /**
+   * Whether the instruction runs on its own, with no input of the player, so it joins the stage of the instruction
+   * before it (`isAutomaticInstruction`, `effectStages`). False: it leads a stage of its own.
+   */
+  follows: (i: I) => boolean;
+}
+
+/** The instruction kinds that live in their own modules. */
+export type MovedInstruction = DrawInstruction;
+
+/** The spec of each moved kind, one entry each: a moved kind with no entry is a type error here. */
+export const INSTRUCTION_SPECS: { [K in MovedInstruction['kind']]: InstructionSpec<Extract<MovedInstruction, { kind: K }>> } = {
+  draw: drawSpec,
+};
+
+/**
+ * Whether `i` is of a moved kind. It tests the registry's own keys, so a kind of a saved game that the code no longer
+ * knows, or a name such as `toString`, is not moved and reaches the `switch` as before.
+ */
+export const isMovedInstruction = (i: Instruction): i is MovedInstruction =>
+  Object.prototype.hasOwnProperty.call(INSTRUCTION_SPECS, i.kind);
+
+/** The spec of a moved instruction's kind. */
+export const specOf = <I extends MovedInstruction>(i: I): InstructionSpec<I> =>
+  INSTRUCTION_SPECS[i.kind as I['kind']] as unknown as InstructionSpec<I>;
