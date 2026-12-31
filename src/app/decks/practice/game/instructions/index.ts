@@ -14,10 +14,23 @@ import { destroyRunner, type DestroyRecord } from './destroy';
 import { discardRunner, type DiscardRecord } from './discard';
 import { drawRunner, type DrawRecord } from './draw';
 import { killRunner, type KillRecord } from './kill';
+import { stopRunner, type StopRecord } from './stop';
+import { unstopRunner, type UnstopRecord } from './unstop';
+import { loseRunner, type LoseRecord } from './lose';
+import { forbidRunner, type ForbidRecord } from './forbid';
 import type { EffectStepAction, InstructionRunner, RecordSpec } from './stage';
 
 /** The records of the stages each moved kind leads, by kind: a moved kind with no entry is a type error here. */
-type MovedRecordOf = { draw: DrawRecord; discard: DiscardRecord; kill: KillRecord; destroy: DestroyRecord };
+type MovedRecordOf = {
+  draw: DrawRecord;
+  discard: DiscardRecord;
+  kill: KillRecord;
+  destroy: DestroyRecord;
+  stop: StopRecord;
+  unstop: UnstopRecord;
+  lose: LoseRecord;
+  forbid: ForbidRecord;
+};
 
 /** The record of a stage that a moved kind leads, one member for each name. */
 export type MovedRecord = MovedRecordOf[keyof MovedRecordOf];
@@ -36,6 +49,10 @@ const runners = (): InstructionRunners => ({
   discard: discardRunner,
   kill: killRunner,
   destroy: destroyRunner,
+  stop: stopRunner,
+  unstop: unstopRunner,
+  lose: loseRunner,
+  forbid: forbidRunner,
 });
 
 // The record specs, each moved record name owned by exactly one runner: a missing name is a type error here.
@@ -44,6 +61,10 @@ const recordSpecs = (): RecordSpecs => ({
   ...discardRunner.records,
   ...killRunner.records,
   ...destroyRunner.records,
+  ...stopRunner.records,
+  ...unstopRunner.records,
+  ...loseRunner.records,
+  ...forbidRunner.records,
 });
 
 /** The game half of a moved instruction's kind. */

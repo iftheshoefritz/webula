@@ -209,7 +209,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
     case 'endAttempt':
     // The plays from the discard pile a take opens (#2912), which move no card.
     case 'playAsIfInHand':
-    case 'stop':
     // An instruction on the dilemma about to be revealed (#2186), a shuffle of the stack in the order the action carries.
     case 'unrevealedDilemma':
       return true;
@@ -251,12 +250,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
     case 'return':
       // The personnel the use named back to the hand (#2880, Phlox Damaged Doctor).
       return step.of.kind === 'eventSubject';
-    case 'forbid':
-      // The personnel the use named marked (#2685, Leap of Faith).
-      return !(step.verb === 'stop' && step.of.kind === 'pickedPersonnel');
-    case 'lose':
-      // The named personnel marked (#2483, Deal With the Count Man).
-      return step.of !== 'requirementSkill';
     case 'removeFromGame':
       return (
         // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).
@@ -283,9 +276,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
       // The reveal of the hand (#2175, Briori Sector). A reveal of the dilemma pile's top waits, so the panel shows the
       // cards before the player goes on, to And Raise You's choice of the shuffle (#2645).
       return step.of.kind === 'hand';
-    case 'unstop':
-      // "Unstop each of …" (#2197, Savar Alien Pawn): every candidate.
-      return step.each === true;
     // Input: each of these waits for a pick or a choice of the player.
     case 'searchDilemmaPile':
     case 'chooseOne':

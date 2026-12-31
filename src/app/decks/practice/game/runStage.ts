@@ -19,7 +19,6 @@ import {
   completedMissionSlots,
   namedDilemmaCopies,
   scoreStepPoints,
-  unstopCandidates,
 } from '../orders';
 import {
   downloadMayTakeNone,
@@ -62,17 +61,7 @@ import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
 import { gainsSkillsCandidates, modifyPickCandidates, playAsIfInHandCandidates, selectedCardsOf } from './select';
-import {
-  runForbid,
-  runLose,
-  runRequirementAttributesChange,
-  runStop,
-  runSubtractRequirement,
-  runUnstop,
-  setStatus,
-  setUntil,
-  stopRecordName,
-} from './stop';
+import { runRequirementAttributesChange, setStatus, setUntil } from './stop';
 import { attemptedMissionRequirementSkillsOf, withAttemptedMissionSpan } from '../attempt';
 import { runTake } from './take';
 import {
@@ -122,11 +111,9 @@ import type { EffectStepInput, GameState } from './state';
 import {
   type StageSubject,
   costRecordBound,
-  orderLeftPresent,
   costRecordDiscardedCost,
   downloadPlaceShipsOf,
   unchosenCandidatesOf,
-  triggerUnstopCandidatesOf,
   eventDownloadOf,
 } from './pending';
 import { unhandledKind } from '../../../../lib/unhandledKind';
@@ -166,13 +153,9 @@ export const recordStepName = (step: Instruction): EffectRecordStepName =>
                           ? revealRecordName(step)
                           : step.kind === 'searchDilemmaPile'
                             ? 'searchDilemmas'
-                            : step.kind === 'stop'
-                              ? stopRecordName(step.of)
-                              : step.kind === 'lose'
-                                ? 'lose'
-                                : step.kind === 'combat'
-                                  ? combatRecordName(step)
-                                  : step.kind;
+                            : step.kind === 'combat'
+                              ? combatRecordName(step)
+                              : step.kind;
 
 // The records of the effect a stage belongs to, before the stage: a combat's result and end read its begin (#2649).
 function recordsSoFar(table: TableState, subject: StageSubject): EffectStepRecord[] {
@@ -1132,21 +1115,6 @@ export function runStage(
       }
       continue;
     }
-    if (step.kind === 'unstop') {
-      // The verb unstop (#2347, `game/stop.ts`) on the set primitive: Furel Resistance Scout (#2020), from 0 to `upTo`
-      // distinct candidates (`unstopCandidates`). A trigger's (#2197) reads the place its use recorded; `each` takes
-      // every candidate, with no pick.
-      if (subject.kind !== 'order' && subject.kind !== 'trigger') return null;
-      const candidates =
-        subject.kind === 'order'
-          ? unstopCandidates(run.table, step, subject.pending.id, orderLeftPresent(state.log[subject.pending.entry]))
-          : triggerUnstopCandidatesOf(state, subject.pending, step);
-      const ran = runUnstop(run.table, step, candidates, step.each ? candidates.map((c) => c.id) : input.ids);
-      if (!ran) return null;
-      run.table = ran.table;
-      run.record = ran.record;
-      continue;
-    }
     if (step.kind === 'return') {
       // The verb return (#2553): the events in play of the test the player picks, to the hand, Rule of Acquisition #76's
       // "Return a Rule to its owner's hand.", the order's own card a candidate; or (#2784) one personnel at random present
@@ -1328,46 +1296,6 @@ export function runStage(
       if (!moved) return null;
       run.table = tableReducer(moved, { type: 'endAttempt', notFailed: true });
       if (lead) run.record = { step: 'endAttempt', mission, returned };
-      continue;
-    }
-    if (step.kind === 'stop') {
-      // The verb stop (#2315, `game/stop.ts`): Hostile Takeover's users of the cover (#2263), Larson's own card (#2784).
-      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
-      // Tolian Soran (#2960): one personnel present at random, on the roll the take carried.
-      const ran = runStop(run.table, triggerEntry, step, source, input.roll);
-      if (!ran) return null;
-      run.table = ran.table;
-      run.record = ran.record;
-      continue;
-    }
-    if (step.kind === 'lose' && step.of === 'requirementSkill') {
-      // The verb lose on the attempted mission's requirements (#2672, `game/stop.ts`): Outlining the Stakes's pick.
-      if (subject.kind !== 'trigger' && subject.kind !== 'resolving') return null;
-      const id = subject.kind === 'trigger' ? subject.pending.target.source : subject.event.id;
-      const ran = runSubtractRequirement(run.table, { id, title: cardName(run.table, id) }, input.skill);
-      if (!ran) return null;
-      run.table = ran.table;
-      run.record = ran.record;
-      continue;
-    }
-    if (step.kind === 'lose') {
-      // The verb lose for a time (#2483, `game/stop.ts`): Deal With the Count Man's named personnel, from its source.
-      if (subject.kind !== 'trigger') return null;
-      const id = subject.pending.target.source;
-      const ran = runLose(run.table, triggerEntry, step, { id, title: cardName(run.table, id) });
-      run.table = ran.table;
-      run.record = ran.record;
-      continue;
-    }
-    if (step.kind === 'forbid') {
-      // The verb stop, forbidden for a time (#2685, `game/stop.ts`): Leap of Faith's personnel the use named.
-      // Janice Rand Captain's Yeoman, Jeffrey Pierce On The Edge (#3090): a play's, of the personnel the player picks.
-      if (subject.kind !== 'trigger' && subject.kind !== 'play') return null;
-      const id = subject.kind === 'play' ? subject.pending.id : subject.pending.target.source;
-      const ran = runForbid(run.table, triggerEntry, step, { id, title: cardName(run.table, id) }, input.ids);
-      if (!ran) return null;
-      run.table = ran.table;
-      run.record = ran.record;
       continue;
     }
     if (step.kind === 'score') {

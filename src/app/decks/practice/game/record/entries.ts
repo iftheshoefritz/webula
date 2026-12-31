@@ -89,7 +89,6 @@ export type EffectRecordStepName =
   | 'affiliation'
   | 'name'
   | 'removeDamage'
-  | 'unstop'
   | 'fromDiscard'
   | 'return'
   | 'modify'
@@ -126,9 +125,6 @@ export type EffectRecordStepName =
   | 'exchangeFacedDilemma'
   | 'exchangeBeneath'
   | 'exchangeDiscard'
-  | 'stopUsers'
-  | 'lose'
-  | 'forbid'
   | 'fromBotBrig'
   | 'atHeadquarters'
   | 'combat'
@@ -262,19 +258,6 @@ export type EffectStepRecord = EffectStepTail &
     // The cards of the discard pile a `playAsIfInHand` instruction let the player play as if in hand (#2912, Kortar Slayer of
     // Gods), by name and by id, and the most plays it opened: the `fromDiscardPile` permissions of `pendingDiscountsOf`.
     | { step: 'playAsIfInHand'; cards: string[]; ids: string[]; upTo: number; testText: string }
-    // The users of a completion's cover a `stopUsers` instruction stopped (#2263, Hostile Takeover); none left to stop: empty.
-    | { step: 'stopUsers'; cards: string[] }
-    // The personnel a `lose` instruction marked (#2483, Deal With the Count Man); none: empty.
-    | { step: 'lose'; cards: string[] }
-    // The personnel a `forbid` instruction marked (#2685, Leap of Faith); none: empty.
-    // `randomSelection` (#2950, Fennim Incisive Physician): excluded from random selections until the end of the attempt.
-    // `byAnything` (#3090, Jeffrey Pierce): cannot be stopped by anything, not by dilemmas alone.
-    // `beginCombat` (#3070, Maleth): of the player, who can begin no combat and no engagement, so it names no card.
-    | { step: 'forbid'; cards: string[]; kill?: true; randomSelection?: true; beginCombat?: true; byAnything?: true }
-    // The mission a `forbid` instruction of the verb attempt marked (#2671, Indomitable), by name.
-    | { step: 'forbid'; mission: string }
-    // The skill a `lose` instruction subtracted from the requirements of the attempted mission, by name (#2672).
-    | { step: 'lose'; subtract: string; mission: string }
     // The personnel a `fromBotBrig` instruction took from the bot's brig and the ship they boarded (#2283); none: empty.
     | { step: 'fromBotBrig'; cards: string[]; ship?: string }
     // An exchange (#1765): the hand's personnel and the table's; `replaced` when the table's went to the discard pile.
@@ -292,8 +275,6 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'removeDamage'; card?: string; ship?: string; from?: string; to?: 'discard' | 'dilemmaPile' | 'removed' }
     // A recorded name (#2024, Data From the City of Rateg): the card title named, kept on the order's card.
     | { step: 'name'; named: string }
-    // An unstop (#2020): the names of the personnel it unstopped, none for a use that picked no one.
-    | { step: 'unstop'; cards: string[] }
     // The cards of the discard pile a place of `pickedFromSource` put into the draw deck (#2015, #2359), none for a pick of 0.
     // `to: 'deckTop'` (#2190, Duranja): on top of the draw deck, unshuffled; `to: 'deckBottom'` (#2402): on its bottom.
     // With `fromDeck` (#2282, Observation Drone), the cards of the draw deck it exchanged them with; `fromBotBrig`
@@ -1335,7 +1316,6 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectReco
   'affiliation',
   'name',
   'removeDamage',
-  'unstop',
   'fromDiscard',
   'return',
   'modify',
@@ -1372,9 +1352,6 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectReco
   'exchangeFacedDilemma',
   'exchangeBeneath',
   'exchangeDiscard',
-  'stopUsers',
-  'lose',
-  'forbid',
   'fromBotBrig',
   'atHeadquarters',
   'combat',
@@ -1504,17 +1481,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       (s.discarded === undefined || isNames(s.discarded))
     );
   if (s.step === 'score') return Number.isInteger(s.points);
-  if (s.step === 'stopUsers') return isNames(s.cards);
-  if (s.step === 'lose')
-    return 'subtract' in s ? typeof s.subtract === 'string' && s.subtract !== '' && typeof s.mission === 'string' : isNames(s.cards);
-  if (s.step === 'forbid')
-    return 'mission' in s
-      ? typeof s.mission === 'string' && s.mission !== ''
-      : isNames(s.cards) &&
-          (s.kill === undefined || s.kill === true) &&
-          (s.randomSelection === undefined || s.randomSelection === true) &&
-          (s.beginCombat === undefined || s.beginCombat === true) &&
-          (s.byAnything === undefined || s.byAnything === true);
   if (s.step === 'inPlayToDeck') return isNames(s.cards) && (s.bottom === undefined || s.bottom === true);
   if (s.step === 'inPlayToDiscard') return isNames(s.cards);
   if (s.step === 'handOnThis' || s.step === 'inPlayOnThis')

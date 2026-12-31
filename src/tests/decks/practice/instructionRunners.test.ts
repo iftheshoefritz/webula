@@ -5,7 +5,20 @@ import { isEffectStepRecord, type EffectStepRecord } from '../../../app/decks/pr
 import { playEffectText } from '../../../app/decks/practice/gameLogText';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { isMovedRecordName, movedRollOf } from '../../../app/decks/practice/game/instructions';
-import { destroyThis, discardFromHand, draw, killRandom, killThis, type Instruction } from '../../../lib/effectSteps';
+import {
+  cannotAttemptEventMissionThisTurn,
+  destroyThis,
+  discardFromHand,
+  draw,
+  killRandom,
+  killThis,
+  namedCannotUseUntilTurnEnd,
+  stopEachUser,
+  stopRandomPresent,
+  subtractRequirementSkill,
+  unstop,
+  type Instruction,
+} from '../../../lib/effectSteps';
 import { initialTableState } from '../../../app/decks/practice/tableReducer';
 
 const text = (s: EffectStepRecord) => playEffectText({ steps: [s] });
@@ -80,6 +93,66 @@ describe('the records of a moved discard, kill and destroy (#3222)', () => {
     expect(recordStepName(killRandom())).toBe('killRandom');
     expect(recordStepName(killThis())).toBe('kill');
     expect(recordStepName(destroyThis())).toBe('destroy');
+  });
+});
+
+describe('the records of a moved stop, unstop, lose and forbid (#3224)', () => {
+  it.each<[EffectStepRecord, string]>([
+    [{ step: 'stopUsers', cards: ['Invented Officer', 'Invented Medic'] }, 'Stopped Invented Officer and Invented Medic'],
+    [{ step: 'stopUsers', cards: [] }, 'Stopped no one'],
+    [{ step: 'stopUsers', skipped: true }, 'Skipped'],
+    [{ step: 'unstop', cards: ['Invented Officer'] }, 'Unstopped Invented Officer'],
+    [{ step: 'unstop', cards: [] }, 'Unstopped no one'],
+    [{ step: 'unstop', skipped: true }, 'Skipped'],
+    [
+      { step: 'lose', cards: ['Invented Officer'] },
+      'Invented Officer cannot use abilities, attributes and skills until the end of the turn',
+    ],
+    [{ step: 'lose', cards: [] }, 'Named no personnel in play'],
+    [{ step: 'lose', subtract: 'Honor', mission: 'Invented Planet' }, 'Subtracted Honor from the requirements of Invented Planet'],
+    [{ step: 'lose', skipped: true }, 'Skipped'],
+    [{ step: 'forbid', cards: ['Invented Officer'] }, 'Invented Officer cannot be stopped by dilemmas until the end of the turn'],
+    [
+      { step: 'forbid', cards: ['Invented Officer'], kill: true },
+      'Invented Officer cannot be killed or stopped by dilemmas until the end of the turn',
+    ],
+    [{ step: 'forbid', cards: ['Invented Officer'], byAnything: true }, 'Invented Officer cannot be stopped until the end of the turn'],
+    [
+      { step: 'forbid', cards: ['Invented Officer'], randomSelection: true },
+      'Invented Officer excluded from random selections until the end of the mission attempt',
+    ],
+    [{ step: 'forbid', cards: [], beginCombat: true }, 'No other combat or engagement can begin this turn'],
+    [{ step: 'forbid', mission: 'Invented Planet' }, 'Invented Planet cannot be attempted again this turn'],
+    [{ step: 'forbid', cards: [] }, 'Named no personnel in play'],
+    [{ step: 'forbid', skipped: true }, 'Skipped'],
+  ])('loads %j and reads it as before', (record, words) => {
+    expect(isEffectStepRecord(JSON.parse(JSON.stringify(record)))).toBe(true);
+    expect(text(record).toLowerCase()).toContain(words.toLowerCase());
+  });
+
+  // An unstop has no check of its own, as before the move: only its cards are checked.
+  it('loads an unstop with other fields, as before', () => {
+    expect(isEffectStepRecord({ step: 'unstop', cards: ['Data'], upTo: 'two' })).toBe(true);
+  });
+
+  it.each([
+    { step: 'stopUsers' },
+    { step: 'unstop', cards: 'x' },
+    { step: 'lose', subtract: '', mission: 'M' },
+    { step: 'lose', cards: 'Data' },
+    { step: 'forbid', mission: '' },
+    { step: 'forbid', cards: [], kill: false },
+  ])('refuses %j', (record) => {
+    expect(isEffectStepRecord(record)).toBe(false);
+  });
+
+  it('names the stage of each kind as before', () => {
+    expect(recordStepName(stopEachUser())).toBe('stopUsers');
+    expect(recordStepName(stopRandomPresent())).toBe('stopUsers');
+    expect(recordStepName(unstop(2, 'stopped personnel', []))).toBe('unstop');
+    expect(recordStepName(namedCannotUseUntilTurnEnd())).toBe('lose');
+    expect(recordStepName(subtractRequirementSkill())).toBe('lose');
+    expect(recordStepName(cannotAttemptEventMissionThisTurn())).toBe('forbid');
   });
 });
 

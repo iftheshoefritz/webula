@@ -9,6 +9,10 @@ import { destroySpec, type DestroyInstruction } from './destroy';
 import { discardSpec, type DiscardInstruction } from './discard';
 import { drawSpec, type DrawInstruction } from './draw';
 import { killSpec, type KillInstruction } from './kill';
+import { stopSpec, type StopInstruction } from './stop';
+import { unstopSpec, type UnstopInstruction } from './unstop';
+import { loseSpec, type LoseInstruction } from './lose';
+import { forbidSpec, type ForbidInstruction } from './forbid';
 
 /** What the data half of an instruction kind answers for the questions across kinds. */
 export interface InstructionSpec<I extends Instruction> {
@@ -20,7 +24,15 @@ export interface InstructionSpec<I extends Instruction> {
 }
 
 /** The instruction kinds that live in their own modules. */
-export type MovedInstruction = DrawInstruction | DiscardInstruction | KillInstruction | DestroyInstruction;
+export type MovedInstruction =
+  | DrawInstruction
+  | DiscardInstruction
+  | KillInstruction
+  | DestroyInstruction
+  | StopInstruction
+  | UnstopInstruction
+  | LoseInstruction
+  | ForbidInstruction;
 
 /** The spec of each moved kind, one entry each: a moved kind with no entry is a type error here. */
 export const INSTRUCTION_SPECS: { [K in MovedInstruction['kind']]: InstructionSpec<Extract<MovedInstruction, { kind: K }>> } = {
@@ -28,6 +40,10 @@ export const INSTRUCTION_SPECS: { [K in MovedInstruction['kind']]: InstructionSp
   discard: discardSpec,
   kill: killSpec,
   destroy: destroySpec,
+  stop: stopSpec,
+  unstop: unstopSpec,
+  lose: loseSpec,
+  forbid: forbidSpec,
 };
 
 /**
