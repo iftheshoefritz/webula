@@ -19,6 +19,11 @@
 // fan's cards carry the same select checkbox a card list panel's cards do (#677, `CardListPanel.tsx`), so
 // a drag started from a selected card picks up the rest of the hand's own selection too — see
 // `DraggableFanCard` below.
+//
+// Issue #3233: during a drag out of this hand, the closed fan leaves out the cards the drag carries
+// (`draggedIds`) and closes their gap, so it shows the hand as it will be after the drop. The open
+// fan keeps every card mounted, the dragged ones too, for the WebKit reason above. A card that stays
+// in the hand, because the drag was cancelled or its drop refused, shows again at its place.
 
 import React from 'react';
 import { LAYER_CLOSED_HAND, LAYER_HAND_BACKDROP, LAYER_HAND_FAN } from '../../../lib/layers';
@@ -314,6 +319,7 @@ export default function CardHand({
   onOpen,
   onClose,
   dragging = false,
+  draggedIds = [],
   portalContainer,
   zone = 'hand',
   label = 'hand',
@@ -336,6 +342,9 @@ export default function CardHand({
   instances: CardInstance[];
   open: boolean;
   dragging?: boolean;
+  // The ids of the cards the running drag carries (#3233), empty when no drag runs. The closed fan
+  // leaves out the ones of this hand; ids of other zones change nothing.
+  draggedIds?: string[];
   portalContainer?: HTMLElement | null;
   onOpen: () => void;
   onClose: () => void;
@@ -411,6 +420,9 @@ export default function CardHand({
   const closedCardHeight = fullCardHeight(closedCardWidth);
   const closedFanWidth = CLOSED_FAN_CORE_CARDS * flatCardWidth(rowScale);
   const openCardHeight = fullCardHeight(openCardWidth);
+  // The cards the closed fan shows: the hand less the drag group (#3233).
+  const closedInstances = draggedIds.length > 0 ? instances.filter((instance) => !draggedIds.includes(instance.id)) : instances;
+  const closedCount = closedInstances.length;
   const count = instances.length;
   const showFan = open || dragging;
 
@@ -431,11 +443,11 @@ export default function CardHand({
   React.useEffect(() => () => backdropHoldRef.current?.(), []);
   const hasSelection = !choice && instances.some((instance) => selectedIds.includes(instance.id));
   const arcBounds = useArcBounds(arcBetween, showFan);
-  const closedBounds = useClosedFanBounds(closedFanAnchor, closedFanSide, closedFanWidth, [count, rowScale, open]);
+  const closedBounds = useClosedFanBounds(closedFanAnchor, closedFanSide, closedFanWidth, [closedCount, rowScale, open]);
   // An empty hand lays out one card, the place of the "Empty" marker during a drag.
   const closedFan = closedBounds
     ? handArcLayout({
-        count: Math.max(1, count),
+        count: Math.max(1, closedCount),
         cardWidth: closedCardWidth,
         maxStep: openMaxOffset(closedCardWidth),
         ...closedBounds,
@@ -560,8 +572,8 @@ export default function CardHand({
             data-highlight={open ? undefined : highlight}
             data-landed={landedNonce !== null || undefined}
             onClick={onOpen}
-            disabled={open || count === 0}
-            aria-label={`${label}, ${count} card${count === 1 ? '' : 's'}, tap to open`}
+            disabled={open || closedCount === 0}
+            aria-label={`${label}, ${closedCount} card${closedCount === 1 ? '' : 's'}, tap to open`}
             className={`fixed ${LAYER_CLOSED_HAND} focus:outline-hidden disabled:cursor-default rounded-t-md ${open ? '' : highlightClassName(highlight)}`}
             style={{
               left: closedBox?.left ?? 0,
@@ -571,12 +583,12 @@ export default function CardHand({
               visibility: open ? 'hidden' : 'visible',
               // An empty hand draws nothing until a drag shows its marker, and takes no tap meant for
               // the core under it.
-              pointerEvents: count === 0 ? 'none' : undefined,
+              pointerEvents: closedCount === 0 ? 'none' : undefined,
             }}
           >
             {closedFan && closedBox && (
               <div className="absolute inset-0 overflow-hidden rounded-t-md">
-                {count === 0
+                {closedCount === 0
                   ? // The empty marker shows only while a drag runs (#929), when it tells the player
                     // where the card can go.
                     dragging && (
@@ -592,7 +604,7 @@ export default function CardHand({
                         Empty
                       </div>
                     )
-                  : instances.map((instance, idx) => {
+                  : closedInstances.map((instance, idx) => {
                       const placed = closedFan.cards[idx];
                       return (
                         <div
@@ -614,7 +626,7 @@ export default function CardHand({
                     })}
               </div>
             )}
-            {count > 0 && <CountBadge count={count} landedNonce={landedNonce} />}
+            {closedCount > 0 && <CountBadge count={closedCount} landedNonce={landedNonce} />}
             <LandedRing nonce={landedNonce} />
           </button>,
           portalContainer ?? document.body,

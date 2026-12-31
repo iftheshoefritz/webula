@@ -234,13 +234,55 @@ describe('Practice draw: dropping a hand card on the discard pile', () => {
       mockOnDragStart!({ active: { id: draggedId } });
     });
 
-    // The fan (and its backdrop) is gone; the closed hand button is back.
+    // The fan (and its backdrop) is gone; the closed hand is back, less the dragged card (#3233).
     expect(screen.queryByRole('button', { name: /^close hand$/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^hand, 1 card, tap to open$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^hand, 0 cards, tap to open$/i })).toHaveTextContent('Empty');
 
     // The DragOverlay carries a copy of the dragged card under the pointer.
     const overlay = screen.getByTestId('drag-overlay');
     expect(overlay.querySelector('img')).toHaveAttribute('src', '/cardimages/card_1.jpg');
+  });
+
+  // #3233: the closed hand leaves out the card the drag carries, shows it again when the drag is cancelled
+  // or finds no target, and keeps only the rest after a drop that takes it.
+  it('leaves the dragged card out of the closed hand until the drag ends (#3233)', async () => {
+    await setupOpenHand(mockManyCards.slice(0, 3));
+    const [draggedId] = mockDraggableIds;
+    const closedIds = () =>
+      Array.from(screen.getByTestId('hand-closed-fan').querySelectorAll('[data-preview-card-id]')).map((el) =>
+        el.getAttribute('data-preview-card-id'),
+      );
+    const allIds = closedIds();
+    expect(allIds).toHaveLength(3);
+    expect(allIds).toContain(draggedId);
+
+    await act(async () => {
+      mockOnDragStart!({ active: { id: draggedId } });
+    });
+    expect(closedIds()).toEqual(allIds.filter((id) => id !== draggedId));
+    expect(screen.getByRole('button', { name: /^hand, 2 cards, tap to open$/i })).toBeInTheDocument();
+
+    await act(async () => {
+      mockOnDragCancel!();
+    });
+    expect(closedIds()).toEqual(allIds);
+
+    await act(async () => {
+      mockOnDragStart!({ active: { id: draggedId } });
+    });
+    await act(async () => {
+      mockOnDragEnd!({ active: { id: draggedId }, over: null });
+    });
+    expect(closedIds()).toEqual(allIds);
+
+    await act(async () => {
+      mockOnDragStart!({ active: { id: draggedId } });
+    });
+    await act(async () => {
+      mockOnDragEnd!({ active: { id: draggedId }, over: { id: 'discard' } });
+    });
+    expect(closedIds()).toEqual(allIds.filter((id) => id !== draggedId));
+    expect(JSON.parse(localStorage.getItem('practiceGame')!).table.discard).toHaveLength(1);
   });
 
   it('clears the drag overlay when the browser cancels the drag', async () => {
