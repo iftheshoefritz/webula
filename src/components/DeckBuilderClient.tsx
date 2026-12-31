@@ -62,6 +62,7 @@ import {
   FaTimes,
   FaBalanceScale,
   FaChartLine,
+  FaCog,
 } from 'react-icons/fa';
 import { isEarlyAccessUser } from '../lib/featureFlags';
 import { Tooltip } from 'react-tooltip';
@@ -905,6 +906,14 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                       <span>Stats</span>
                     </Link>
                   )}
+                  <Link
+                    href="/settings"
+                    data-testid="settings-link"
+                    className="flex items-center space-x-3 w-full px-4 py-2 text-2xs hover:bg-white/10"
+                  >
+                    <FaCog className="shrink-0" />
+                    <span>Settings</span>
+                  </Link>
                 </div>
               )}
             </div>
@@ -1000,6 +1009,16 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                 <FaChartLine />
               </Link>
             )}
+            <Link
+              href="/settings"
+              className="btn-icon flex items-center justify-center"
+              data-tooltip-id="button-tooltip"
+              data-tooltip-content="Settings"
+              aria-label="Settings"
+              data-testid="settings-link-desktop"
+            >
+              <FaCog />
+            </Link>
             <button className="btn-icon" onClick={openDeckPicker} data-tooltip-id="button-tooltip" data-tooltip-content="Load decks">
               <FaFolderOpen />
             </button>

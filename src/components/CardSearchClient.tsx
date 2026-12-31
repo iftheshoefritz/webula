@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState, useRef, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import SearchBar, { extractTextPortion } from './SearchBar';
 import SearchPills, { parseFilters } from './SearchPills';
@@ -166,6 +167,13 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
               >
                 Build a deck · Practice
               </a>
+              <Link
+                href="/settings"
+                data-testid="settings-link-search"
+                className="shrink-0 self-center text-3xs text-text-muted hover:text-accent"
+              >
+                Settings
+              </Link>
             </div>
             <SearchPills searchQuery={searchQuery} setSearchQuery={setSearchQuery} onPopoverOpenChange={setIsPopoverOpen} />
             {!isMobile && updatePrompt}
@@ -203,6 +211,13 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
             >
               Decks · Practice
             </a>
+            <Link
+              href="/settings"
+              data-testid="settings-link-search-mobile"
+              className="text-3xs text-text-muted hover:text-accent px-2 py-1"
+            >
+              Settings
+            </Link>
             <button
               onClick={() => setIsMobileSearchOpen(false)}
               className="text-2xs text-accent hover:text-accent/80 transition-colors px-2 py-1"
