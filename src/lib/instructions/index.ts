@@ -30,6 +30,11 @@ import { endAttemptSpec, type EndAttemptInstruction } from './endAttempt';
 import { unrevealedDilemmaSpec, type UnrevealedDilemmaInstruction } from './unrevealedDilemma';
 import { changeDrawSpec, type ChangeDrawInstruction } from './changeDraw';
 import { changeSpendSpec, type ChangeSpendInstruction } from './changeSpend';
+import { playAsIfInHandSpec, type PlayAsIfInHandInstruction } from './playAsIfInHand';
+import { nameCardSpec, type NameCardInstruction } from './nameCard';
+import { removeDamageSpec, type RemoveDamageInstruction } from './removeDamage';
+import { chooseValueSpec, type ChooseValueInstruction } from './chooseValue';
+import { takeSpec, type TakeInstruction } from './take';
 
 /** What the data half of an instruction kind answers for the questions across kinds. */
 export interface InstructionSpec<I extends Instruction> {
@@ -66,7 +71,12 @@ export type MovedInstruction =
   | EndAttemptInstruction
   | UnrevealedDilemmaInstruction
   | ChangeDrawInstruction
-  | ChangeSpendInstruction;
+  | ChangeSpendInstruction
+  | PlayAsIfInHandInstruction
+  | NameCardInstruction
+  | RemoveDamageInstruction
+  | ChooseValueInstruction
+  | TakeInstruction;
 
 /** The spec of each moved kind, one entry each: a moved kind with no entry is a type error here. */
 export const INSTRUCTION_SPECS: { [K in MovedInstruction['kind']]: InstructionSpec<Extract<MovedInstruction, { kind: K }>> } = {
@@ -95,6 +105,11 @@ export const INSTRUCTION_SPECS: { [K in MovedInstruction['kind']]: InstructionSp
   unrevealedDilemma: unrevealedDilemmaSpec,
   changeDraw: changeDrawSpec,
   changeSpend: changeSpendSpec,
+  playAsIfInHand: playAsIfInHandSpec,
+  nameCard: nameCardSpec,
+  removeDamage: removeDamageSpec,
+  chooseValue: chooseValueSpec,
+  take: takeSpec,
 };
 
 /**

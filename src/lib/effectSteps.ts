@@ -96,10 +96,10 @@
 //     player commands `min` unstopped personnel, kept on the order's card as its `keptAffiliation` until the order is
 //     executed again or the card leaves play. `affiliationOf` reads it. With `anyOn` (#2823, Sector 21396), any
 //     affiliation, kept on the ship the download before it placed.
-// - `removeDamage`: the verb remove damage (#2297, `game/removeDamage.ts`; Other Important Rules › Damage, p. 14): a
+// - `removeDamage`: the verb remove damage (#2297, `game/instructions/removeDamage.ts`; Other Important Rules › Damage, p. 14): a
 //   Damage card placed on the ship the order's card is aboard, to its owner's discard pile, a dilemma to the bottom of
 //   the dilemma pile (#2019, B'Elanna Torres Straightforward Engineer). Its event is `damageRemoved`.
-// - `take`: the verb take (#2360, `game/take.ts`) of the cards of its selector (`TakeOf`) into the hand, revealed to all
+// - `take`: the verb take (#2360, `game/instructions/take.ts`) of the cards of its selector (`TakeOf`) into the hand, revealed to all
 //   players (Glossary › discarding, p. 17), or into the draw deck: the cards of the discard pile the player picks that
 //   pass a test (#2197, U.S.S. Phoenix), with a source after them (#2264, the bot's brig), or each card removed from
 //   the game that passes it (#2282, Elder T'Pol). Its event is `taken`. A pick into the draw deck or onto its top is the
@@ -193,6 +193,11 @@ import type { EndAttemptInstruction } from './instructions/endAttempt';
 import type { UnrevealedDilemmaInstruction } from './instructions/unrevealedDilemma';
 import type { ChangeDrawInstruction } from './instructions/changeDraw';
 import type { ChangeSpendInstruction } from './instructions/changeSpend';
+import type { PlayAsIfInHandInstruction } from './instructions/playAsIfInHand';
+import type { NameCardInstruction } from './instructions/nameCard';
+import type { RemoveDamageInstruction } from './instructions/removeDamage';
+import type { ChooseValueInstruction } from './instructions/chooseValue';
+import type { TakeInstruction } from './instructions/take';
 
 // The data half of the moved instruction kinds (#3219), re-exported so that no file that imports from here changes.
 export {
@@ -303,6 +308,25 @@ export {
 } from './instructions/unrevealedDilemma';
 export { type ChangeDrawInstruction, changeDraw } from './instructions/changeDraw';
 export { type ChangeSpendInstruction, changeSpend, maySpendIfCommands } from './instructions/changeSpend';
+export { type PlayAsIfInHandInstruction, playFromDiscardAsIfInHand } from './instructions/playAsIfInHand';
+export { type NameableCardType, type NameCardOf, type NameCardInstruction, nameCard } from './instructions/nameCard';
+export { type RemoveDamageInstruction, removeDamage } from './instructions/removeDamage';
+export {
+  type ChooseValueOf,
+  type SkillOfPersonnel,
+  type ChooseValueInstruction,
+  chooseSkill,
+  chooseAffiliation,
+} from './instructions/chooseValue';
+export {
+  type TakeOf,
+  type TakeTo,
+  type TakeInstruction,
+  fromDiscardToHand,
+  fromDiscardIntoDeck,
+  removedToDeck,
+  fromDiscardOrBotBrigToHand,
+} from './instructions/take';
 
 /** A card of the draw deck as the test of a download reads it, as the card data has it, lowercased. */
 export interface DownloadedCard {
@@ -834,108 +858,6 @@ export interface ExchangeInstruction {
 }
 
 /**
- * The values a `chooseValue` instruction offers (#2330), each kept on the subject's own card.
- *
- * `skill`, a recorded choice (#1837): "to add one of their skills (except Acquisition, Intelligence, Law, or
- * Telepathy)". The player picks one skill of the card last placed on the subject's own card, less `exclude`; the pick
- * is kept on that card (`CardInstance.named`), which any move of the card clears, and a second use replaces it.
- *
- * `affiliation`, a kept change of affiliation (#2025): "If you command three personnel of the same affiliation, this
- * personnel becomes that affiliation. This effect lasts until this order is executed again." The player picks one
- * affiliation of which they command `min` unstopped personnel ("You command each card you have in play", Play and Draw
- * Cards › Important Game Terms, p. 9; a stopped personnel's characteristics cannot be used, Glossary › stopped, p. 20).
- * The pick replaces the card's affiliation (`CardInstance.keptAffiliation`); a second use replaces the pick, and a use
- * with no affiliation to pick ends the earlier effect, so the card is its printed affiliation again.
- *
- * `skillItHas`, the value of the verb gain of an attempt ability (#2331): "gain a skill he or she already has". The
- * player picks one skill the target personnel has now (`gainSkillOptionsOf`), kept on the gain's `TimedChange`, not on
- * a card. An instruction has no target personnel, so the effect stages offer it nowhere.
- *
- * `species`, a species the player names (#2945): one species of the card data (`SPECIES`, each part of a compound
- * species such as "Alien/Human" on its own). Juliana Tainer Unknowing Automaton's "become a species of your choice until
- * the end of that dilemma", the value of an attempt ability's gain kept on its `TimedChange` (`species`), which replaces
- * the target's species while it lasts and adds none. Disarming Dream's "Your opponent names a species" names one too.
- */
-export type ChooseValueOf =
-  | {
-      kind: 'skill';
-      /** The skills that may not be chosen, as `SKILLS` writes them ("Acquisition"). */
-      exclude: string[];
-      /**
-       * Only a skill that none of the player's personnel facing the dilemma has, as the table reads them (#2399):
-       * Natural Instincts' and Secret Agenda's "name a skill that none of your personnel facing that dilemma has".
-       */
-      noneFacingHas?: true;
-      /**
-       * Only a skill the gain's target does not have, as the table reads it (#3016): gained skills count, lost ones do
-       * not. Aamin Marritza Honorable Patriot's "a skill of your choice that he does not already have".
-       */
-      notTargetHas?: true;
-      /**
-       * Any skill of `SKILLS`, not one of a placed card's (#2698): A Royal Welcome's "make your opponent name a skill
-       * (except Acquisition, Intelligence, Law, or Telepathy)".
-       */
-      anySkill?: true;
-      /**
-       * The pick is an opponent's (#2698, as Call of the Nagus's `forOpponent`): on the solo table the player makes it,
-       * and the record says so.
-       */
-      forOpponent?: true;
-      /**
-       * Only these skills, each with the words its chip shows (#3054): Benjamin Sisko Outlaw's "Choose one for this
-       * personnel to gain: "Honor personnel present are Cunning +1"; or "Treachery personnel present are Cunning +1"". The
-       * pick reads no placed card.
-       */
-      among?: { skill: string; text: string }[];
-      /**
-       * The pick lasts while the card stays in play (#3054, `CardInstance.namedInPlay`), as a `nameCard` instruction's with
-       * `until: 'inPlay'`: a move inside play keeps it, a move out of play clears it, and a second use replaces it, "This
-       * effect lasts until this order is executed again."
-       */
-      inPlay?: true;
-    }
-  | {
-      kind: 'affiliation';
-      /** How many unstopped personnel of one affiliation the player must command for it to be offered. */
-      min: number;
-      anyOn?: never;
-    }
-  | {
-      kind: 'affiliation';
-      /**
-       * Any affiliation (#2823, `AFFILIATIONS`), kept on the ship a download before it placed on a ship row, not on the
-       * order's card: Sector 21396 Commandeer Prototype's "name an affiliation. That ship becomes that affiliation." With
-       * no such ship there is nothing to name.
-       */
-      anyOn: 'downloadedShip';
-      min?: never;
-    }
-  | { kind: 'skillItHas' }
-  | { kind: 'species' }
-  | SkillOfPersonnel;
-
-/**
- * A skill of another of the player's personnel (#2401), for an attempt ability's gain: "he or she gains a skill from your
- * [TNG] personnel present", "one skill from your non-[Car] personnel at that mission". The personnel pass `test` on
- * their printed cards, and are unstopped, other than the target, and `present` with it (its away team or crew) or `at`
- * its mission (any away team or crew there). The player picks one skill among theirs, as the table reads it. With
- * `aboardShip` (#2914), `atMission` reads only the crews of the ships there, "a [TOS] personnel aboard that ship" (John
- * Harriman Captain of the Enterprise), as a copy's `atMission` source with `aboardShip` reads them.
- */
-export interface SkillOfPersonnel {
-  kind: 'skillOfPersonnel';
-  test: DownloadTest[];
-  where: 'present' | 'atMission';
-  aboardShip?: true;
-}
-
-/** The shared "choose a value" (#2330): the player picks one value of `of`, kept for a later instruction or rule to read. */
-export interface ChooseValueInstruction {
-  kind: 'chooseValue';
-  of: ChooseValueOf;
-}
-
-/**
  * A number an order's cost recorded (#2555, #2558): the bound of the cost of the events a destroy takes, or the count of
  * a draw (`recordedCost`). `placedCost` (#3052): the printed cost of the card a place of a card present placed.
  */
@@ -953,76 +875,6 @@ export function eventsInPlayTest(of: EventsInPlayOf, bound: number): DownloadTes
   if (!eventsCostBoundOf(of)) return of.exactly?.test;
   const costBelow = of.costLessThan ? bound : bound + 1;
   return (of.exactly?.test ?? [{}]).map((t) => ({ ...t, costBelow }));
-}
-
-/**
- * "to remove a Damage card from that ship" (#2019): the player picks a Damage card (`isDamageCard`) placed on the ship
- * the subject's own card is aboard, or on the subject's card itself when it is a ship (#2188, the removal of damage at a
- * headquarters). With `from: 'yourShipsHere'` (#2188), on any of the player's ships on the ship row of the subject's
- * mission: "remove a Damage card from one of your ships here". Not a "may": with a candidate the player must pick one;
- * with none, or with the card not aboard a ship, the instruction has no effect. Rulebook v4, Other Important Rules › Damage
- * (p. 14): "When you remove a damage card, place it in its owner's discard pile. Exception: Any dilemma is returned face
- * up to the bottom of its owner's dilemma pile."
- */
-export interface RemoveDamageInstruction {
-  kind: 'removeDamage';
-  from?: 'yourShipsHere';
-  /**
-   * "Remove a Damage card on that ship from the game" (#2623, Emergency Repairs): a Damage card on a ship of
-   * `yourShipCandidates`, which the player picks with the card. The ship is that order's own pick.
-   */
-  ship?: YourShipOf;
-  /** The Damage card goes out of the game (Glossary › remove from the game, p. 19), not to its owner's discard pile. */
-  removeFromGame?: true;
-}
-
-/**
- * The cards a `take` takes (#2360), a selector of the verb take:
- * - `pickedFromSource`: the player picks 0 to `upTo` cards of `source` that pass `test`, then those of `orFrom` after
- *   them; one must be taken while one is there. A cost paid first, such as a discard from the top of the deck, has
- *   already put its cards in the discard pile, so they are candidates. "take a [TNG] card in your discard pile into
- *   hand" (#2197, U.S.S. Phoenix Wayward Starship), "take an Artifact or event from your discard pile into hand" (#2264,
- *   T'Pol Non-believer), "take one of your personnel from an opponent's brig or from your discard pile into hand"
- *   (#2264, #2318, Kira Nerys Impassioned Major, the bot's brig);
- * - `eachFromSource`: each card of `source` that passes `test`, with no pick: "shuffle each non-Human [SF] personnel
- *   that you own that has been removed from the game into his or her owner's deck" (#2282, Elder T'Pol Displaced
- *   Survivor, the source `removedFromGame`).
- * `testText` names the cards for the panel: "[TNG] card".
- */
-export type TakeOf =
-  | {
-      kind: 'pickedFromSource';
-      source: CardSource;
-      upTo: number;
-      orFrom?: CardSource;
-      test: DownloadTest[];
-      testText: string;
-      /** Exactly `upTo`, or every candidate when fewer (#2531, Invocation of Kosst Amojan's "take two personnel"). */
-      exactly?: true;
-    }
-  | { kind: 'eachFromSource'; source: CardSource; test: DownloadTest[]; testText: string };
-
-/**
- * Where a take puts its cards (#2360): into the `hand`, which is not in play, so a take there is no place (Glossary ›
- * play and place, p. 18); or into the `drawDeck`, at its top, for the row's `shuffle` after it to shuffle in; or into
- * the `discardPile` (#2879), for the cards removed from the game, which the table keeps there flagged: the take clears
- * the flag, so they are back in the game. Benjamin Sisko Man of Two Worlds' "take each personnel you own that has been
- * removed from the game and place them in your discard pile".
- */
-export type TakeTo = { kind: 'hand' } | { kind: 'drawDeck' } | { kind: 'discardPile' };
-
-/**
- * The verb take (#2360, `game/take.ts`): the cards of `of` go to `to`. A card taken from the discard pile into the hand
- * goes through the show primitive, shown to all players: Glossary › discarding (p. 17), "Whenever you take a card from
- * your discard pile, you must reveal that card to all players." Its event is `taken`. The records keep the shape the
- * one-card kind `fromDiscardToDeck` wrote, `fromDiscard`.
- */
-export interface TakeInstruction {
-  kind: 'take';
-  of: TakeOf;
-  to: TakeTo;
-  /** A take the player may skip (#2872, Ilia Probing Simulacrum's "you may shuffle two personnel from your discard pile"). */
-  may?: true;
 }
 
 /** One option of a `chooseOne` instruction (#2018): its words, for the panel and the log, and its instructions. */
@@ -1066,50 +918,6 @@ export interface ChooseOneInstruction {
   options: ChooseOneOption[];
   /** "you may choose one" (#2878, Leonardo da Vinci Renaissance Man): the choice has a Skip, which runs no option. */
   may?: true;
-}
-
-/** A card type a `cardTitle` selector of `nameCard` filters on (#2321). */
-export type NameableCardType = 'dilemma' | 'event' | 'personnel';
-
-/** What a `nameCard` instruction names (#2024). */
-export type NameCardOf =
-  // Any dilemma title: the bot's in a bot game, every dilemma title of the card data otherwise (`nameableDilemmaTitles`).
-  | { kind: 'dilemma' }
-  // Any title of the card data of one of `types`, each type in turn, or of any type when absent, by card title
-  // (`nameableCardTitles`): "name a dilemma or an event" (#1789, Self-Replicating Roadblock), "name a personnel" (#2150,
-  // Sendrii System), "name a card" (#2190, Sensing a Trap). Unless `types` leaves out dilemmas, the bot's dilemmas
-  // come first in a bot game.
-  | { kind: 'cardTitle'; types?: NameableCardType[] }
-  // The card title of a personnel the player commands, stopped or not, never the brig, that passes `test` and has no
-  // species of `notSpecies`, lowercased: "a unique personnel you command (except a Hologram)".
-  // With `present` (#3054, Marouk Placing Orders' "one of your unique personnel present"), only one of the away team or
-  // crew of the card that names it, that card too.
-  | { kind: 'commandedPersonnel'; test: DownloadTest[]; notSpecies?: string[]; text: string; present?: true }
-  // The card title of a dilemma beneath one of the player's missions (#2920, `dilemmasBeneathMissionsTitles`): "name a
-  // dilemma that is beneath one of your missions" (Two of Two Adaptation Drone). "Each dilemma beneath a mission is an
-  // overcome dilemma." (Glossary › dilemmas, p. 17) Every mission of the solo table is the player's.
-  | { kind: 'beneathYourMissions' }
-  // A region (#2954, `nameableRegions`), the name of a "Region: X" keyword of the card data in its printed case: Wixiban
-  // Old Friend's "When you play this personnel, name a region."
-  | { kind: 'region' };
-
-/**
- * A recorded name (#2024): "Name a dilemma." The player names a card by its card title alone, "When you name a card,
- * you do so by card title only, not subtitle." (Glossary › naming cards, p. 18), and the name is kept on the order's
- * card (`CardInstance.named`), as a `chooseValue` of a skill keeps its skill: any move of the card clears it, and a second use
- * replaces it, "This effect lasts until this order is executed again."
- */
-export interface NameCardInstruction {
-  kind: 'nameCard';
-  of: NameCardOf;
-  /**
-   * The name lasts until the end of this turn (#2920): kept with the turn it was named in (`CardInstance.namedTurn`), as
-   * a `nameDilemma` cost choice's (#2141), so a move inside play keeps it and `namedFacedThisTurn` reads it. "This effect
-   * lasts until the end of this turn." (Two of Two Adaptation Drone) With `inPlay` (#2954), the name lasts while the card
-   * stays in play (`CardInstance.namedInPlay`): a move between two places in play keeps it, and a move out of play clears
-   * it. Wixiban Old Friend's region, which his later attempts read.
-   */
-  until?: 'turn' | 'inPlay';
 }
 
 /**
@@ -1858,21 +1666,6 @@ export function pickedAttributeChangesOf(
   return Object.fromEntries(changes.filter(([, n]) => n !== 0));
 }
 
-/**
- * A play from a source other than the hand, "as if they were in your hand" (#2912, `playAsIfInHand`): up to `upTo` cards
- * of the discard pile that pass `test`, played through the table's own play while the effect lasts. Only the discard
- * pile is modelled.
- */
-export interface PlayAsIfInHandInstruction {
-  kind: 'playAsIfInHand';
-  source: { kind: 'discardPile' };
-  upTo: number;
-  test: DownloadTest[];
-  /** Its words for the panel and the log: "Klingon personnel". */
-  testText: string;
-  may?: boolean;
-}
-
 export type Instruction =
   | PlayAsIfInHandInstruction
   | ModifyEffectInstruction
@@ -2044,15 +1837,6 @@ export const discardAwayTeamHere = (): PlaceInstruction => ({
   of: { kind: 'selected', of: { kind: 'awayTeamHere' }, text: 'each personnel and equipment on this planet' },
   to: { kind: 'discardPile' },
 });
-/** Up to `upTo` plays of the cards of the discard pile that pass `test`, as if they were in hand (#2912), a "may". */
-export const playFromDiscardAsIfInHand = (upTo: number, testText: string, test: DownloadTest[]): PlayAsIfInHandInstruction => ({
-  kind: 'playAsIfInHand',
-  source: { kind: 'discardPile' },
-  upTo,
-  test,
-  testText,
-  may: true,
-});
 /**
  * "for each personnel that used a skill to complete this mission, take one of your personnel from your opponent's brig
  * and place him or her aboard your ship here." (#2283, #2318, Akritirian Detention Facility): the verb place.
@@ -2070,17 +1854,6 @@ export const eventInPlayToDeck = (): PlaceInstruction => ({
   kind: 'place',
   of: { kind: 'pickedFromSource', source: { kind: 'eventsInPlay' }, upTo: 1, testText: 'an event' },
   to: { kind: 'drawDeck' },
-});
-export const chooseSkill = (exclude: string[]): ChooseValueInstruction => ({ kind: 'chooseValue', of: { kind: 'skill', exclude } });
-export const chooseAffiliation = (min: number): ChooseValueInstruction => ({ kind: 'chooseValue', of: { kind: 'affiliation', min } });
-export const removeDamage = (from?: RemoveDamageInstruction['from']): RemoveDamageInstruction => ({
-  kind: 'removeDamage',
-  ...(from ? { from } : {}),
-});
-export const nameCard = (of: NameCardOf, until?: NameCardInstruction['until']): NameCardInstruction => ({
-  kind: 'nameCard',
-  of,
-  ...(until ? { until } : {}),
 });
 /** "take up to four cards from your discard pile and shuffle them into your deck" (#2015, #2359): the verb place. */
 export const fromDiscardToDeck = (upTo: number): PlaceInstruction => ({
@@ -2109,25 +1882,6 @@ export const fromCompletedMissionToDiscard = (
   },
   to: { kind: 'discardPile' },
 });
-/**
- * "take a [TNG] card in your discard pile into hand" (#2197, #2360): the verb take, revealed to all players. With
- * `exactly` (#2531), "take two personnel": exactly `upTo`, or each candidate when fewer.
- */
-export const fromDiscardToHand = (upTo: number, testText: string, test: DownloadTest[], exactly?: true): TakeInstruction => ({
-  kind: 'take',
-  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, test, testText, ...(exactly ? { exactly } : {}) },
-  to: { kind: 'hand' },
-});
-/**
- * "shuffle up to ten cards that are personnel or ships from your discard pile into your deck" (#2530, Tacking Into the
- * Wind): the verb take, 0 to `upTo` picked cards of the discard pile that pass `test`, into the draw deck, for the row's
- * `shuffle` after it to shuffle in.
- */
-export const fromDiscardIntoDeck = (upTo: number, testText: string, test: DownloadTest[]): TakeInstruction => ({
-  kind: 'take',
-  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, test, testText },
-  to: { kind: 'drawDeck' },
-});
 /** "then put the cards you set aside on top of your deck in any order" (#2569). */
 export const setAsideOnTop = (): PlaceInstruction => ({ kind: 'place', of: { kind: 'setAside' }, to: { kind: 'drawDeckTop' } });
 /** "place the top card of your deck on this event" (#2190, #2317): the verb place, the top `count` of the draw deck. */
@@ -2151,18 +1905,6 @@ export const exchangeDiscardWithDeck = (upTo: number): ExchangeInstruction => ({
   kind: 'exchange',
   original: { place: { kind: 'discardPile' }, pick: 'player', upTo },
   replacement: { place: { kind: 'drawDeck' }, pick: 'player' },
-});
-/** "shuffle each … that has been removed from the game into his or her owner's deck" (#2282, #2360): the verb take, each one. */
-export const removedToDeck = (testText: string, test: DownloadTest[]): TakeInstruction => ({
-  kind: 'take',
-  of: { kind: 'eachFromSource', source: { kind: 'removedFromGame' }, test, testText },
-  to: { kind: 'drawDeck' },
-});
-/** "take one of your personnel from an opponent's brig or from your discard pile into hand" (#2264, #2360): the verb take. */
-export const fromDiscardOrBotBrigToHand = (upTo: number, testText: string, test: DownloadTest[]): TakeInstruction => ({
-  kind: 'take',
-  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, orFrom: { kind: 'botBrig' }, test, testText },
-  to: { kind: 'hand' },
 });
 /**
  * "take a card from your discard pile and place it on top of your deck" (#2190, #2359): the verb place, no shuffle. With
@@ -2474,14 +2216,9 @@ const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean 
         step.gainsSkillsOfPicked !== undefined
       );
     // Not automatic: each of these leads a stage of its own.
-    case 'playAsIfInHand':
     case 'searchDilemmaPile':
     case 'chooseOne':
     case 'takeNamedDilemmas':
-    case 'chooseValue':
-    case 'removeDamage':
-    case 'nameCard':
-    case 'take':
     case 'download':
       return false;
     default:

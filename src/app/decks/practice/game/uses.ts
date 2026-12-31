@@ -196,9 +196,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
   // A moved kind (#3217) answers from its game half (`game/instructions/`).
   if (isMovedInstruction(step)) return runnerOf(step).leadsWithoutInput(step);
   switch (step.kind) {
-    // The plays from the discard pile a take opens (#2912), which move no card.
-    case 'playAsIfInHand':
-      return true;
     case 'place':
       return placeNeedsNoPick(step);
     case 'exchange':
@@ -235,10 +232,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
     case 'searchDilemmaPile':
     case 'chooseOne':
     case 'takeNamedDilemmas':
-    case 'chooseValue':
-    case 'removeDamage':
-    case 'nameCard':
-    case 'take':
     case 'download':
       return false;
     default:

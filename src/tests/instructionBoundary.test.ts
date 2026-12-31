@@ -118,6 +118,11 @@ const EXPECTED = [
   'src/lib/instructions/unrevealedDilemma.ts',
   'src/lib/instructions/changeDraw.ts',
   'src/lib/instructions/changeSpend.ts',
+  'src/lib/instructions/playAsIfInHand.ts',
+  'src/lib/instructions/nameCard.ts',
+  'src/lib/instructions/removeDamage.ts',
+  'src/lib/instructions/chooseValue.ts',
+  'src/lib/instructions/take.ts',
 ];
 
 /** The game halves the rule must find. */
@@ -149,6 +154,11 @@ const EXPECTED_GAME = [
   'src/app/decks/practice/game/instructions/changeSpend.ts',
   // The record `changeDraw` and `changeSpend` share (#3227), a module of the folder that is not a kind.
   'src/app/decks/practice/game/instructions/attemptChange.ts',
+  'src/app/decks/practice/game/instructions/playAsIfInHand.ts',
+  'src/app/decks/practice/game/instructions/nameCard.ts',
+  'src/app/decks/practice/game/instructions/removeDamage.ts',
+  'src/app/decks/practice/game/instructions/chooseValue.ts',
+  'src/app/decks/practice/game/instructions/take.ts',
 ];
 
 function missingHalves(files: string[], expected: string[] = EXPECTED): string[] {

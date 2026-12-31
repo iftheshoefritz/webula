@@ -82,11 +82,6 @@ export type EffectRecordStepName =
   | 'bottom'
   | 'download'
   | 'exchange'
-  | 'choose'
-  | 'affiliation'
-  | 'name'
-  | 'removeDamage'
-  | 'fromDiscard'
   | 'modify'
   | 'option'
   | 'exchangeTop'
@@ -96,7 +91,6 @@ export type EffectRecordStepName =
   | 'overcomeToPile'
   | 'unchosenOnThis'
   | 'exchangeDilemma'
-  | 'playAsIfInHand'
   | 'topOnThis'
   | 'handOnThis'
   | 'inPlayOnThis'
@@ -192,55 +186,10 @@ export type EffectStepRecord = EffectStepTail &
     // Not Easily Avoided (#2152): the dilemma chosen and put on top of the shuffled dilemma pile; none from an empty pile.
     // With `toStack` (#2664, Machinations), the chosen dilemma went to the front of the dilemma stack.
     | { step: 'searchDilemmas'; card?: string; toStack?: true }
-    // The cards of the discard pile a `playAsIfInHand` instruction let the player play as if in hand (#2912, Kortar Slayer of
-    // Gods), by name and by id, and the most plays it opened: the `fromDiscardPile` permissions of `pendingDiscountsOf`.
-    | { step: 'playAsIfInHand'; cards: string[]; ids: string[]; upTo: number; testText: string }
     // The personnel a `fromBotBrig` instruction took from the bot's brig and the ship they boarded (#2283); none: empty.
     | { step: 'fromBotBrig'; cards: string[]; ship?: string }
     // An exchange (#1765): the hand's personnel and the table's; `replaced` when the table's went to the discard pile.
     | { step: 'exchange'; fromHand: string; fromTable: string; replaced?: true }
-    // A recorded choice (#1837, Renewal Scroll): the skill chosen, kept on the order's card; `forOpponent` (#2698, A Royal
-    // Welcome) says the player named it for the opponent on the solo table.
-    | { step: 'choose'; skill: string; forOpponent?: true }
-    // A kept change of affiliation (#2025, Mitena Haro): the order's card and the affiliation it became, lowercased;
-    // with no `affiliation`, no affiliation qualified and the card is its printed affiliation again.
-    | { step: 'affiliation'; card: string; affiliation?: string }
-    // A Damage card removed from a ship (#2019): the card, the ship, and where it went, the discard pile or (a
-    // dilemma) the bottom of the dilemma pile. With no card, the instruction had no effect: no Damage card on `ship`, or,
-    // with no `ship` either, the order's card was not aboard a ship. `from` (#2623): the words of the ships the player
-    // picks among, none of them with a Damage card.
-    | { step: 'removeDamage'; card?: string; ship?: string; from?: string; to?: 'discard' | 'dilemmaPile' | 'removed' }
-    // A recorded name (#2024, Data From the City of Rateg): the card title named, kept on the order's card.
-    | { step: 'name'; named: string }
-    // The cards of the discard pile a place of `pickedFromSource` put into the draw deck (#2015, #2359), none for a pick of 0.
-    // `to: 'deckTop'` (#2190, Duranja): on top of the draw deck, unshuffled; `to: 'deckBottom'` (#2402): on its bottom.
-    // With `fromDeck` (#2282, Observation Drone), the cards of the draw deck it exchanged them with; `fromBotBrig`
-    // (#2264, Kira Nerys): those of `cards` taken from the bot's brig instead.
-    // `to: 'deckBottom'` (#2402): on the bottom of the draw deck. `to: 'attempt'` (#2401, Accession): into the attempting group, joining the attempt.
-    // `to: 'dilemmaPileBottom'` (#2657, Second Breakfast): drawn dilemmas returned face up to the bottom of the dilemma pile.
-    // `to: 'discardPile'` (#2879, Benjamin Sisko Man of Two Worlds): cards removed from the game, back in the discard pile.
-    | {
-        step: 'fromDiscard';
-        cards: string[];
-        to?: 'hand' | 'deckTop' | 'deckBottom' | 'attempt' | 'dilemmaPileBottom' | 'discardPile';
-        fromDeck?: string[];
-        fromBotBrig?: string[];
-        fromPlay?: true;
-        // `fromBeneath` (#2600, Surprise Audit): the title of the mission the cards were taken from beneath, not the
-        // discard pile.
-        fromBeneath?: string;
-        // `fromShip` (#2674, Warp Speed Transfer): the name of the ship the personnel left for the attempt, "" with none.
-        fromShip?: string;
-        // `fromMission` (#2982, Jeremiah Hayes Diligent Major): the name of the mission the personnel left for the
-        // attempt, "" with none.
-        fromMission?: string;
-        // `fromEvent` (#3053, Susan Khouri Humane Caregiver): the name of the event of the core the card was returned from
-        // to its owner's hand, "" with none.
-        fromEvent?: string;
-        // The picked cards a prevent of the take placed instead (#2439, Emanations): `by`, the card that prevented them,
-        // and the cards, on the bottom of the draw deck. Not in `cards`, which names those that reached the hand.
-        prevented?: { by: string; cards: string[] };
-      }
     // The cards a place of the top of the draw deck (#2190, #2317) put on the trigger's card, top first.
     | { step: 'topOnThis'; cards: string[] }
     // The cards of the hand a place (#2516, Watch Dog's order) put on the ability's own card, by name, and that card's
@@ -1160,11 +1109,6 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectReco
   'bottom',
   'download',
   'exchange',
-  'choose',
-  'affiliation',
-  'name',
-  'removeDamage',
-  'fromDiscard',
   'modify',
   'option',
   'exchangeTop',
@@ -1174,7 +1118,6 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectReco
   'overcomeToPile',
   'unchosenOnThis',
   'exchangeDilemma',
-  'playAsIfInHand',
   'topOnThis',
   'handOnThis',
   'inPlayOnThis',
@@ -1277,28 +1220,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       (s.from === undefined || s.from === 'brig' || s.from === 'play' || s.from === 'discardPile')
     );
   if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
-  if (s.step === 'playAsIfInHand')
-    return isNames(s.cards) && isNames(s.ids) && s.cards.length === s.ids.length && isIndex(s.upTo) && typeof s.testText === 'string';
   if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
-  if (s.step === 'choose') return typeof s.skill === 'string' && s.skill !== '';
-  if (s.step === 'affiliation')
-    return (
-      typeof s.card === 'string' &&
-      s.card !== '' &&
-      (s.affiliation === undefined || (typeof s.affiliation === 'string' && s.affiliation !== ''))
-    );
-  if (s.step === 'removeDamage') {
-    if (s.ship !== undefined && (typeof s.ship !== 'string' || s.ship === '')) return false;
-    if (s.from !== undefined && (typeof s.from !== 'string' || s.from === '' || s.card !== undefined)) return false;
-    if (s.card === undefined) return s.to === undefined;
-    return (
-      typeof s.card === 'string' &&
-      s.card !== '' &&
-      typeof s.ship === 'string' &&
-      (s.to === 'discard' || s.to === 'dilemmaPile' || s.to === 'removed')
-    );
-  }
-  if (s.step === 'name') return typeof s.named === 'string' && s.named !== '';
   if (s.step === 'dilemmasBeneath' || s.step === 'cardsBeneath')
     return isNames(s.cards) && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
   if (s.step === 'beneath')
@@ -1344,14 +1266,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     );
   if (s.step === 'exchangeTop' && s.hand !== undefined) return s.card === undefined && isNames(s.hand);
   if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
-  if (s.step === 'fromDiscard')
-    return isNames(s.cards) && (s.fromDeck === undefined || isNames(s.fromDeck)) && (s.prevented === undefined || isPrevented(s.prevented));
   return isNames(s.cards);
 };
-
-// The `prevented` of a take (#2439): the card that prevented it, and the cards.
-const isPrevented = (p: unknown): boolean =>
-  typeof p === 'object' && p !== null && typeof (p as { by?: unknown }).by === 'string' && isNames((p as { cards?: unknown }).cards);
 
 // A record of a "when you play" effect (#1800) is read only when it is well formed: a malformed one of a saved
 // log is dropped, and its move kept.

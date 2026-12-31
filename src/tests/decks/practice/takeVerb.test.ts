@@ -7,7 +7,7 @@ import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import type { EffectStepRecord, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
-import { runTake, takeCandidates } from '../../../app/decks/practice/game/take';
+import { runTake, takeCandidates } from '../../../app/decks/practice/game/instructions/take';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';

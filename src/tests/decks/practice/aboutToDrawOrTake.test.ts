@@ -5,7 +5,7 @@
 // (p. 17): "Only the word "prevent" will prevent … from occurring in the first place".
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
-import { runTake } from '../../../app/decks/practice/game/take';
+import { runTake } from '../../../app/decks/practice/game/instructions/take';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText, segmentCounters } from '../../../app/decks/practice/gameLogText';

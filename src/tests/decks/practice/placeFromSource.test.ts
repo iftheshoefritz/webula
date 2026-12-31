@@ -6,7 +6,7 @@ import type { EffectStepRecord, RecordEntry } from '../../../app/decks/practice/
 import { sourceCardsOf } from '../../../app/decks/practice/game/select';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { takeCandidates } from '../../../app/decks/practice/game/take';
+import { takeCandidates } from '../../../app/decks/practice/game/instructions/take';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { cardSourceText, fromBotBrigPerUser, fromDiscardOrBotBrigToHand, isAutomaticInstruction } from '../../../lib/effectSteps';
 

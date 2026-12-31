@@ -37,6 +37,11 @@ import { unrevealedDilemmaRunner, type UnrevealedDilemmaRecord } from './unrevea
 import { changeDrawRunner } from './changeDraw';
 import { changeSpendRunner } from './changeSpend';
 import { attemptChangeRecords, type AttemptChangeRecord } from './attemptChange';
+import { playAsIfInHandRunner, type PlayAsIfInHandRecord } from './playAsIfInHand';
+import { nameCardRunner, type NameCardRecord } from './nameCard';
+import { removeDamageRunner, type RemoveDamageRecord } from './removeDamage';
+import { chooseValueRunner, type ChooseValueRecord } from './chooseValue';
+import { takeRunner, type FromDiscardRecord } from './take';
 
 /** The records of the stages each moved kind leads, by kind: a moved kind with no entry is a type error here. */
 type MovedRecordOf = {
@@ -65,6 +70,11 @@ type MovedRecordOf = {
   unrevealedDilemma: UnrevealedDilemmaRecord;
   changeDraw: AttemptChangeRecord;
   changeSpend: AttemptChangeRecord;
+  playAsIfInHand: PlayAsIfInHandRecord;
+  nameCard: NameCardRecord;
+  removeDamage: RemoveDamageRecord;
+  chooseValue: ChooseValueRecord;
+  take: FromDiscardRecord;
 };
 
 /** The record of a stage that a moved kind leads, one member for each name. */
@@ -105,6 +115,11 @@ const runners = (): InstructionRunners => ({
   unrevealedDilemma: unrevealedDilemmaRunner,
   changeDraw: changeDrawRunner,
   changeSpend: changeSpendRunner,
+  playAsIfInHand: playAsIfInHandRunner,
+  nameCard: nameCardRunner,
+  removeDamage: removeDamageRunner,
+  chooseValue: chooseValueRunner,
+  take: takeRunner,
 });
 
 // The record specs, each moved record name owned by exactly one runner: a missing name is a type error here.
@@ -134,6 +149,11 @@ const recordSpecs = (): RecordSpecs => ({
   ...unrevealedDilemmaRunner.records,
   // `changeDraw` and `changeSpend` share their record (#3227): its spec is taken once, from the module they share.
   ...attemptChangeRecords,
+  ...playAsIfInHandRunner.records,
+  ...nameCardRunner.records,
+  ...removeDamageRunner.records,
+  ...chooseValueRunner.records,
+  ...takeRunner.records,
 });
 
 /** The game half of a moved instruction's kind. */

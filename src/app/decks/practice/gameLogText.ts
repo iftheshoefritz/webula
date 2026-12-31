@@ -785,95 +785,11 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             ? `took ${cardsText(s.cards)} from the opponent's brig aboard ${s.ship}`
             : "took no one from the opponent's brig",
         ];
-      // Kortar Slayer of Gods (#2912): "may play up to 2 Klingon personnel from the discard pile as if in hand: Worf, Kurn".
-      case 'playAsIfInHand':
-        return [
-          s.cards.length
-            ? `may play ${s.upTo > 1 ? 'up to ' : ''}${s.upTo} ${s.testText} from the discard pile as if in hand: ${cardsText(s.cards)}`
-            : `has no ${s.testText} in the discard pile to play`,
-        ];
       case 'exchange':
         // The Crossing (#1826): "Replaced Archer with Reed, Archer went to the discard pile".
         return s.replaced === true
           ? [`replaced ${s.fromTable} with ${s.fromHand}`, `${s.fromTable} went to the discard pile`]
           : [`exchanged ${s.fromHand} for ${s.fromTable}`];
-      case 'choose':
-        // A Royal Welcome (#2698): "named Medical for the opponent".
-        return [s.forOpponent === true ? `named ${s.skill} for the opponent` : `chose ${s.skill}`];
-      case 'affiliation':
-        // "Mitena Haro Planted Observer became Bajoran", or, with none to pick, her printed affiliation again.
-        return [s.affiliation ? `${s.card} became ${affiliationLabel(s.affiliation)}` : `${s.card} became no other affiliation`];
-      case 'removeDamage':
-        // "removed Crippling Attack from U.S.S. Voyager to the bottom of the dilemma pile"
-        if (s.card)
-          // Emergency Repairs (#2623): "removed Invented Damage from U.S.S. Voyager from the game".
-          return [
-            s.to === 'removed'
-              ? `removed ${s.card} from ${s.ship} from the game`
-              : `removed ${s.card} from ${s.ship} to ${s.to === 'dilemmaPile' ? 'the bottom of the dilemma pile' : 'the discard pile'}`,
-          ];
-        if (s.from) return [`removed no Damage card from ${s.from}`];
-        return [s.ship ? `found no Damage card on ${s.ship}` : 'removed no Damage card (not aboard a ship)'];
-      case 'name':
-        return [`named ${s.named}`];
-      case 'fromDiscard':
-        if (s.fromDeck)
-          return [
-            s.cards.length
-              ? `exchanged ${cardsText(s.cards)} of the discard pile with ${cardsText(s.fromDeck)} of the draw deck`
-              : 'exchanged no card',
-          ];
-        if (s.fromBotBrig?.length) return [`took ${cardsText(s.fromBotBrig)} from the opponent's brig into hand`];
-        // Susan Khouri Humane Caregiver (#3053): a card on an event of the core, returned to its owner's hand.
-        if (s.fromEvent !== undefined)
-          return [s.cards.length ? `returned ${cardsText(s.cards)} from ${s.fromEvent} to its owner's hand` : 'returned no card to hand'];
-        // Warp Speed Transfer (#2674): a personnel from aboard a ship.
-        if (s.to === 'attempt' && s.fromShip !== undefined)
-          return [
-            s.cards.length
-              ? `placed ${cardsText(s.cards)} from ${s.fromShip} in the mission attempt`
-              : 'placed no personnel in the mission attempt',
-          ];
-        // Jeremiah Hayes Diligent Major (#2982): the trigger's own personnel from another mission.
-        if (s.to === 'attempt' && s.fromMission !== undefined)
-          return [
-            s.cards.length
-              ? `placed ${cardsText(s.cards)} from ${s.fromMission} in the mission attempt`
-              : 'placed no personnel in the mission attempt',
-          ];
-        if (s.to === 'attempt')
-          return [
-            s.cards.length
-              ? `placed ${cardsText(s.cards)} from ${s.fromBeneath ? `beneath ${s.fromBeneath}` : 'the discard pile'} in the mission attempt`
-              : `placed no card from ${s.fromBeneath ? `beneath ${s.fromBeneath}` : 'the discard pile'}`,
-          ];
-        // Benjamin Sisko Man of Two Worlds (#2879): the cards removed from the game, back in the discard pile.
-        if (s.to === 'discardPile')
-          return [
-            s.cards.length
-              ? `placed ${cardsText(s.cards)} removed from the game in the discard pile`
-              : 'placed no card removed from the game in the discard pile',
-          ];
-        // Second Breakfast (#2657): drawn dilemmas back to the bottom of the dilemma pile.
-        if (s.to === 'dilemmaPileBottom')
-          return [
-            s.cards.length ? `returned ${cardsText(s.cards)} to the bottom of the dilemma pile` : 'returned no dilemma to the dilemma pile',
-          ];
-        // Lustful Distraction (#2403): an event in play into the draw deck, which the shuffle after it shuffles.
-        // Symbol of Devotion (#2619): a personnel from play on the bottom of the draw deck.
-        if (s.fromPlay && s.to === 'deckBottom')
-          return [s.cards.length ? `placed ${cardsText(s.cards)} from play on the bottom of the draw deck` : 'placed no card from play'];
-        if (s.fromPlay)
-          return [s.cards.length ? `placed ${cardsText(s.cards)} from play into the draw deck` : 'placed no event into the draw deck'];
-        return [
-          `took ${s.cards.length ? cardsText(s.cards) : 'no card'} from the discard pile ${s.to === 'hand' ? 'into hand' : s.to === 'deckTop' ? 'onto the top of the draw deck' : s.to === 'deckBottom' ? 'onto the bottom of the draw deck' : 'into the draw deck'}`,
-          // Emanations (#2439): the cards it prevented the take of.
-          ...(s.prevented
-            ? [
-                `${s.prevented.by} prevented the take of ${cardsText(s.prevented.cards)} and placed ${s.prevented.cards.length > 1 ? 'them' : 'it'} on the bottom of the draw deck`,
-              ]
-            : []),
-        ];
       case 'topOnThis':
         return [
           s.cards.length ? `placed ${cardsText(s.cards)} from the top of the draw deck on this card` : 'placed no card from the draw deck',

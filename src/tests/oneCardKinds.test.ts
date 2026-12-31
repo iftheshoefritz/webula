@@ -90,7 +90,7 @@ const VOCABULARIES = {
     read: 'kinds',
   },
   'nameCard.of': {
-    file: 'src/lib/effectSteps.ts',
+    file: 'src/lib/instructions/nameCard.ts',
     type: 'NameCardOf',
     read: 'kinds',
   },
@@ -143,12 +143,12 @@ const VOCABULARIES = {
   },
   // The selector and the destination of the verb take (#2360).
   'take.of': {
-    file: 'src/lib/effectSteps.ts',
+    file: 'src/lib/instructions/take.ts',
     type: 'TakeOf',
     read: 'kinds',
   },
   'take.to': {
-    file: 'src/lib/effectSteps.ts',
+    file: 'src/lib/instructions/take.ts',
     type: 'TakeTo',
     read: 'kinds',
   },
@@ -190,7 +190,7 @@ const VOCABULARIES = {
   },
   // The selector of the shared "choose a value" (#2330).
   'chooseValue.of': {
-    file: 'src/lib/effectSteps.ts',
+    file: 'src/lib/instructions/chooseValue.ts',
     type: 'ChooseValueOf',
     read: 'kinds',
   },
