@@ -84,6 +84,7 @@ describe('the closed gaps (#1518)', () => {
       'Restricted Area',
       'Artistic License',
       'Alternatives to Fighting',
+      'Inferiority',
     ];
     expect(closed.filter((t) => model(t).gap)).toEqual([]);
   });

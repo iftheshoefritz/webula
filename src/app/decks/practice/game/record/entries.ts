@@ -641,6 +641,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment; declined?: Decl
         changes?: string[];
         drewCards?: number;
         downloaded?: string;
+        // The bot's dilemmas of the core it removed from the game as the attempt began (#3191, Inferiority).
+        removed?: string[];
         // The rules the attempt broke as it began (#1917).
         warnings?: RuleWarning[];
         // The start of a bot game's attempt that waits in step 2.a for a response before the bot draws (#2151):
@@ -698,6 +700,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment; declined?: Decl
         changes?: string[];
         drewCards?: number;
         downloaded?: string;
+        removed?: string[];
         drew: number;
         stacked: number;
         random?: true;

@@ -223,7 +223,19 @@ dilemma('Inequitable Exchange', D, 6, 'bot-chooses', botChooses(1, 'brig'), {
 dilemma('Inferiority', D, 3, 'no-effect', noEffect, {
   goesUnder: false,
   placement: 'core',
-  gap: 'the extra dilemmas of a later attempt are dropped (#1478)',
+  placed: {
+    // "When your personnel begin a mission attempt, your opponent may remove this dilemma from the game to draw three
+    // extra dilemmas and spend three extra in total cost on dilemmas." (#3191, 1.b). The bot's "may": it uses a copy
+    // when its pile holds more cards than the draw so far, so the three extra draws are sure to take at least one more
+    // dilemma, and keeps the copy for a later attempt otherwise. It reads only the size of its pile. The case of a pile
+    // of the draw or fewer, where the extra spend alone would let it afford a dilemma it drew, is left out. A second
+    // copy reads the draw the first one raised, so the bot uses both at once only with a pile larger than N + 3.
+    'attempt.begins': (begins) => {
+      if (begins.pileSize <= begins.draw) return;
+      begins.change(3, 3);
+      begins.removeFromGame();
+    },
+  },
 });
 
 // "Choose a personnel who has **Transporters** to be stopped, then place this dilemma in your core." (#2414: `whoHas`)

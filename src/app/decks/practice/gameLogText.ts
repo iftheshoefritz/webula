@@ -62,6 +62,7 @@ const attemptNumbersText = (entry: {
   changes?: string[];
   drewCards?: number;
   downloaded?: string;
+  removed?: string[];
 }): string => {
   const n = drawSpend(entry.personnel, entry.subtract);
   const draw = typeof entry.draw === 'number' ? entry.draw : n;
@@ -72,6 +73,8 @@ const attemptNumbersText = (entry: {
       ? [`drew ${entry.drewCards} ${entry.drewCards === 1 ? 'card' : 'cards'}`]
       : []),
     ...(typeof entry.downloaded === 'string' ? [`downloaded ${entry.downloaded}, shuffled the draw deck`] : []),
+    // "removed Inferiority from the game" (#3191): the bot's dilemmas of the core.
+    ...(isNames(entry.removed) && entry.removed.length ? [`removed ${cardsText(entry.removed)} from the game`] : []),
   ];
   return `${entry.personnel} personnel − ${entry.subtract} = ${drawSpendText(draw, spend)}${notes.length ? ` (${notes.join('; ')})` : ''}`;
 };

@@ -4,6 +4,7 @@
 // the reducer never does. A mission is named by its whole title, so a mission of another title with the same first
 // words gets nothing.
 import { downloadTakes, type CardSource } from '../../../lib/effectSteps';
+import { attemptBeginsOf, type CoreDilemma } from '../../../lib/dilemmaBot/pile/attemptBegins';
 import { abilityOf, missionModelOf, missionModelsWith, type AttemptCondition, type AttemptStartChange } from '../../../lib/missionModels';
 import { attemptingHolds } from '../../../lib/tableView';
 import type { CardInstance } from './tableReducer';
@@ -31,6 +32,26 @@ export interface AttemptMissionOffer extends AttemptMissionChange {
 export interface AttemptMissionRules {
   auto?: AttemptMissionChange;
   offers: AttemptMissionOffer[];
+  /**
+   * In a bot game, the bot's dilemmas in the player's core and the size of its dilemma pile (#3191): the popup reads
+   * their `attempt.begins` hooks (`coreDilemmaChanges`) from the draw and the spend as the player edits them.
+   */
+  botCore?: { dilemmas: CoreDilemma[]; pileSize: number };
+}
+
+/**
+ * What the bot's dilemmas in the player's core do as the attempt begins (#3191, Inferiority), on top of the draw and the
+ * spend `draw` and `spend` with the missions' changes: one change per title, and the ids of the copies the bot removes
+ * from the game. None outside a bot game.
+ */
+export function coreDilemmaChanges(
+  botCore: AttemptMissionRules['botCore'],
+  draw: number,
+  spend: number,
+): { changes: AttemptMissionChange[]; removed: string[] } {
+  if (!botCore?.dilemmas.length) return { changes: [], removed: [] };
+  const { changes, removed } = attemptBeginsOf(botCore.dilemmas, draw, spend, botCore.pileSize);
+  return { changes, removed };
 }
 
 const NONE: AttemptMissionRules = { offers: [] };

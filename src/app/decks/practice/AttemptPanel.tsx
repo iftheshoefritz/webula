@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Dialog from '../../../components/Dialog';
 import { drawSpend, drawSpendText } from './drawSpend';
-import { AttemptMissionRules, attemptChangeText, changesNumbers } from './attemptMissions';
+import { AttemptMissionRules, attemptChangeText, changesNumbers, coreDilemmaChanges } from './attemptMissions';
 import type { AttemptStartExtras } from './tableReducer';
 import IconText from '../../../components/IconText';
 
@@ -67,7 +67,9 @@ function NumberField({
 // A mission that changes the draw and the spend (#1759, `rules`) names its change under the result,
 // and each change the player may take is a toggle, off at first. The result, and a bot game's fields
 // until edited, show the numbers with the changes; `onStart` then gets them as `mission`, with the
-// cards the changes draw or download and the text of each change for the log.
+// cards the changes draw or download and the text of each change for the log. In a bot game the bot's dilemmas in the
+// core (#3191, `rules.botCore`) add their change after the missions', read again as the player edits N, and `onStart`
+// gets the copies the bot removes from the game as `removedDilemmas`.
 export function AttemptDialog({
   mission,
   personnel,
@@ -103,15 +105,21 @@ export function AttemptDialog({
   const s = wholeNumber(subtractText);
   const n = drawSpend(p, s);
   const offers = rules?.offers ?? [];
-  const changes = [...(rules?.auto ? [rules.auto] : []), ...offers.filter((o) => taken.includes(o.key))];
-  const changedDraw = Math.max(
+  const missionChanges = [...(rules?.auto ? [rules.auto] : []), ...offers.filter((o) => taken.includes(o.key))];
+  const missionDraw = Math.max(
     0,
-    changes.reduce((sum, c) => sum + c.draw, n),
+    missionChanges.reduce((sum, c) => sum + c.draw, n),
   );
-  const changedSpend = Math.max(
+  const missionSpend = Math.max(
     0,
-    changes.reduce((sum, c) => sum + c.spend, n),
+    missionChanges.reduce((sum, c) => sum + c.spend, n),
   );
+  // The bot's dilemmas in the core (#3191, Inferiority) act after the missions' changes, from the live N.
+  const core = coreDilemmaChanges(bot ? rules?.botCore : undefined, missionDraw, missionSpend);
+  const changes = [...missionChanges, ...core.changes];
+  const changedDraw = core.changes.reduce((sum, c) => sum + c.draw, missionDraw);
+  const changedSpend = core.changes.reduce((sum, c) => sum + c.spend, missionSpend);
+  const autoChanges = [...(rules?.auto ? [rules.auto] : []), ...core.changes];
   const drawCards = changes.reduce((sum, c) => sum + (c.drawCards ?? 0), 0);
   // A download (#1828): the log names the card, so it is no change of the numbers.
   const downloadId = changes.find((c) => c.downloadId)?.downloadId;
@@ -128,6 +136,7 @@ export function AttemptDialog({
         ...(drawCards ? { drawCards } : {}),
         ...(downloadId ? { downloadId } : {}),
         ...(numberChanges.length ? { changes: numberChanges.map(attemptChangeText) } : {}),
+        ...(core.removed.length ? { removedDilemmas: core.removed } : {}),
       }
     : undefined;
   return (
@@ -167,9 +176,9 @@ export function AttemptDialog({
       <p data-testid="attempt-result" className="text-center text-xs leading-4.5 font-semibold text-text-primary">
         {drawSpendText(d, sp)}
       </p>
-      {rules?.auto && (
+      {autoChanges.length > 0 && (
         <p data-testid="attempt-mission-change" className="text-center text-2xs text-text-secondary">
-          {attemptChangeText(rules.auto)}
+          {autoChanges.map(attemptChangeText).join('; ')}
         </p>
       )}
       {offers.map((offer) => (
