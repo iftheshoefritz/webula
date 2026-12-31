@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useSyncExternalStore } from 'react';
-import posthog from 'posthog-js';
-import { readSetting, writeSetting } from '../lib/settings';
+import useSetting from '../hooks/useSetting';
+import { useHydrated } from '../hooks/useLocalStorage';
 
 // Preview deployments and the dev server of an agent browser check (NEXT_PUBLIC_AGENT_BROWSER=1) have
 // no real visitor to ask. There the banner only covers the bottom of the page and blocks clicks and drags.
@@ -11,39 +10,15 @@ function bannerIsDisabled() {
   return process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview' || process.env.NEXT_PUBLIC_AGENT_BROWSER === '1';
 }
 
-// A change in another tab fires `storage`; a write in this tab sets `answered` instead.
-const subscribeStorage = (onChange: () => void) => {
-  window.addEventListener('storage', onChange);
-  return () => window.removeEventListener('storage', onChange);
-};
-
-const consentNeeded = () => !bannerIsDisabled() && readSetting('analyticsConsent') === null;
-
+// The banner shares the setting with the page `/settings` (#3188): an answer there hides it, and a
+// reset of Privacy there shows it again. It only writes the answer; `PostHogInit` of
+// `src/app/providers.tsx` switches the analytics mode.
 export default function ConsentBanner() {
+  const [consent, setConsent] = useSetting('analyticsConsent');
   // Hidden on the server and through hydration, so the pre-rendered page has no banner.
-  const needed = useSyncExternalStore(subscribeStorage, consentNeeded, () => false);
-  const [answered, setAnswered] = useState(false);
-  const visible = needed && !answered;
+  const hydrated = useHydrated();
 
-  function accept() {
-    writeSetting('analyticsConsent', true);
-    // Re-init PostHog with full (non-anonymous) settings now that consent was given.
-    // PostHog is already loaded in anonymous mode; calling init again with the same
-    // instance name upgrades the configuration for the current session.
-    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
-    const host = process.env.NEXT_PUBLIC_POSTHOG_HOST;
-    if (key) {
-      posthog.init(key, { api_host: host, capture_pageview: false });
-    }
-    setAnswered(true);
-  }
-
-  function decline() {
-    writeSetting('analyticsConsent', false);
-    setAnswered(true);
-  }
-
-  if (!visible) return null;
+  if (!hydrated || bannerIsDisabled() || consent !== null) return null;
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 bg-gray-900 border-t border-gray-700 p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-2xs text-gray-300">
@@ -55,10 +30,10 @@ export default function ConsentBanner() {
         </Link>
       </p>
       <div className="flex gap-2 shrink-0">
-        <button onClick={accept} className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded">
+        <button onClick={() => setConsent(true)} className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded">
           Accept
         </button>
-        <button onClick={decline} className="px-4 py-1.5 bg-gray-700 hover:bg-gray-600 text-white rounded">
+        <button onClick={() => setConsent(false)} className="px-4 py-1.5 bg-gray-700 hover:bg-gray-600 text-white rounded">
           Decline
         </button>
       </div>

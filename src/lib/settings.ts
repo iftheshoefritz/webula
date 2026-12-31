@@ -13,11 +13,24 @@
 // - `enabledWhen` names a boolean setting this one needs. While that one is off this one is not in
 //   effect and its control is disabled, but its stored value stays, so turning the other on again
 //   restores it.
+// - `options` lists the choices of a setting that is not a plain on or off, with their labels, in
+//   the order the page `/settings` shows them. A boolean setting with none is a toggle there.
+//
+// The page `/settings` (#3188) renders every entry, group by group in the order of `SETTING_GROUPS`,
+// so a new entry shows there with no change to the page.
 //
 // This module imports no React and nothing of the practice table, so any page can import it.
 // `tableReducer` and `game/` import nothing from it: the table stamps a setting onto the action.
 
 export type SettingGroup = 'search' | 'start' | 'practice' | 'privacy';
+
+// The groups of the page `/settings`, in its order, with their headings.
+export const SETTING_GROUPS: readonly { id: SettingGroup; label: string }[] = [
+  { id: 'search', label: 'Search' },
+  { id: 'start', label: 'Start page' },
+  { id: 'practice', label: 'Practice table' },
+  { id: 'privacy', label: 'Privacy' },
+];
 
 export type SearchViewMode = 'image' | 'list';
 
@@ -60,6 +73,12 @@ export interface SettingEntry<T> {
   // The test id of the setting's control in the game menu's Settings & help.
   testId?: string;
   enabledWhen?: BooleanSettingId;
+  options?: readonly SettingOption<T>[];
+}
+
+export interface SettingOption<T> {
+  value: T;
+  label: string;
 }
 
 const decodeJson = (raw: string): unknown => JSON.parse(raw);
@@ -102,6 +121,10 @@ export const SETTINGS: { readonly [Id in SettingId]: SettingEntry<SettingValues[
     encode: encodeJson,
     label: 'Search results',
     group: 'search',
+    options: [
+      { value: 'list', label: 'List' },
+      { value: 'image', label: 'Images' },
+    ],
   },
   startPage: {
     id: 'startPage',
@@ -112,6 +135,13 @@ export const SETTINGS: { readonly [Id in SettingId]: SettingEntry<SettingValues[
     encode: (page) => page,
     label: 'Start page',
     group: 'start',
+    // None shows the splash of `/`.
+    options: [
+      { value: null, label: 'None' },
+      { value: 'search', label: 'Search' },
+      { value: 'decks', label: 'Deck builder' },
+      { value: 'practice', label: 'Practice' },
+    ],
   },
   analyticsConsent: {
     id: 'analyticsConsent',
@@ -122,6 +152,11 @@ export const SETTINGS: { readonly [Id in SettingId]: SettingEntry<SettingValues[
     encode: (consent) => (consent === null ? null : String(consent)),
     label: 'Analytics',
     group: 'privacy',
+    // No option gives "not answered": only the reset of the group does, and it never turns analytics on.
+    options: [
+      { value: true, label: 'Accept' },
+      { value: false, label: 'Decline' },
+    ],
   },
   // Whether a played event that resolves goes to the resolving zone (#1727).
   resolveEvents: practiceToggle(

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SETTING_IDS, SETTINGS } from '../../lib/settings';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy – Webula',
@@ -42,8 +43,11 @@ export default function PrivacyPage() {
             pseudonymous device identifier stored in a browser cookie. No personally identifiable information is included in these events.
           </p>
           <p className="mt-2">
-            <strong>Legal basis:</strong> Consent (GDPR Art. 6(1)(a)). You can withdraw consent at any time by clearing your browser&apos;s
-            local storage or clicking &quot;Decline&quot; on a new visit.
+            <strong>Legal basis:</strong> Consent (GDPR Art. 6(1)(a)). You can withdraw consent at any time with Decline under{' '}
+            <Link href="/settings#privacy" data-testid="privacy-consent-setting" className="underline text-blue-400">
+              Settings › Privacy
+            </Link>
+            . PostHog then goes back to the anonymous mode of 2a at once, and its cookie and stored identifier are removed.
           </p>
 
           <h3 className="font-semibold mt-4 mb-2 text-gray-100">2c. Google Sign-In and Drive</h3>
@@ -80,6 +84,16 @@ export default function PrivacyPage() {
             A deck you save in the deck builder while offline is stored under the key <code>pendingDriveSaves</code> until your browser is
             online again. Then, if you are signed in with Google, it is saved to your Google Drive as described in 2c, and removed from this
             key.
+          </p>
+          <p className="mt-2" data-testid="privacy-setting-keys">
+            Your settings are stored under these keys:{' '}
+            {SETTING_IDS.map((id, index) => (
+              <span key={id}>
+                {index > 0 && ', '}
+                <code>{SETTINGS[id].key}</code> ({SETTINGS[id].label})
+              </span>
+            ))}
+            .
           </p>
           <p className="mt-2">
             <strong>Legal basis:</strong> Strictly necessary for the functioning of the application. No consent is required.

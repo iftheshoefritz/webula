@@ -246,6 +246,9 @@ export function GameMenu({
                 {offlineItemLabel(offline.progress)}
               </button>
               {/* #3163: a link, not a button. The table saves the game, so leaving loses nothing. */}
+              <Link href="/settings" data-testid="menu-all-settings" className={SPLASH_ITEM_CLASS}>
+                All settings
+              </Link>
               <Link href="/about" data-testid="menu-about" className={SPLASH_ITEM_CLASS}>
                 About
               </Link>
