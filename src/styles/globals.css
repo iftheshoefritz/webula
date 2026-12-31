@@ -50,7 +50,7 @@
   --color-icon-badge: #a9a9c8;
   --color-skill-tag: #c8a8a8;
 
-  /* The steady ring of a hand card that can be played now (#2998): neither the green of a selected card and of
+  /* The shimmer of a hand card that can be played now (#2998, #3234): neither the green of a selected card and of
      the landed ring, nor the amber of an available ability. */
   --color-playable: #6fa8dc;
 
@@ -82,13 +82,17 @@
   /* The large card preview fades in when it opens (#763). A face-down pile riffles when its Shuffle
      button runs, or shows a still ring under `prefers-reduced-motion` (#786). A zone of the practice
      table that receives a dropped card rings, and its count bumps (#778); both last `LANDED_CUE_MS`
-     (`LandedZoneContext.tsx`). Every one of these uses only box-shadow, opacity and transform, so
-     nothing reflows. */
+     (`LandedZoneContext.tsx`). A playable card's glow pulses and a light band turns around its edge,
+     over `--playable-shimmer-duration` (#3234, `HandPlayableRing`), animating only opacity and
+     transform, so nothing repaints each frame. Every one of these uses only box-shadow, opacity and
+     transform, so nothing reflows. */
   --animate-fade-in: fade-in 100ms ease-out;
   --animate-landed-ring: landed-ring 450ms ease-out forwards;
   --animate-landed-bump: landed-bump 450ms ease-out;
   --animate-pile-shuffle: pile-shuffle 400ms ease-in-out;
   --animate-pile-shuffle-ring: pile-shuffle-ring 400ms step-end;
+  --animate-playable-glow: playable-glow var(--playable-shimmer-duration) ease-in-out infinite;
+  --animate-playable-band: playable-band var(--playable-shimmer-duration) linear infinite;
 
   @keyframes fade-in {
     from {
@@ -134,6 +138,23 @@
       transform: translateX(-2px) rotate(-3deg);
     }
   }
+  @keyframes playable-glow {
+    0%,
+    100% {
+      opacity: 0.25;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @keyframes playable-band {
+    from {
+      transform: translate(-50%, -50%) rotate(0deg);
+    }
+    to {
+      transform: translate(-50%, -50%) rotate(360deg);
+    }
+  }
   @keyframes pile-shuffle-ring {
     0%,
     99% {
@@ -143,6 +164,12 @@
       box-shadow: 0 0 0 0 transparent;
     }
   }
+}
+
+/* The one cycle of the playable shimmer (#3234): its two animations and the per-card phase of
+   `HandPlayableRing` all read it. */
+:root {
+  --playable-shimmer-duration: 2600ms;
 }
 
 /* Tailwind 4 changed three defaults of its base styles. These rules keep the Tailwind 3 ones

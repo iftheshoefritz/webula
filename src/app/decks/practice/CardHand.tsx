@@ -253,7 +253,8 @@ function DraggableFanCard({
   const { card } = instance;
   const ringed = selected && !choosing;
   const picked = pick != null;
-  // #2998: a card the player can play now has a steady ring of its own; a selection's green ring covers it.
+  // #2998, #3234: a card the player can play now has a shimmer of its own (`HandPlayableRing`); a selection's green
+  // ring replaces it.
   const handPlayable = useHandPlayable(instance.id);
   const playable = !!handPlayable?.playable && !choosing;
   // #3235: the drag shows only a no entry sign, so the reason a card cannot be played now stays here, for a desktop
@@ -269,7 +270,7 @@ function DraggableFanCard({
         {...holdListeners}
         {...attributes}
         data-card-id={instance.id}
-        className={`block focus:outline-hidden touch-none rounded-md ${ringed || picked ? 'ring-2 ring-accent' : playable ? 'ring-2 ring-playable' : ''}`}
+        className={`block focus:outline-hidden touch-none rounded-md ${ringed || picked ? 'ring-2 ring-accent' : ''}`}
         style={{
           ...NO_CALLOUT_STYLE,
           transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
@@ -295,6 +296,9 @@ function DraggableFanCard({
           style={{ ...NO_CALLOUT_STYLE, ...cardBorderStyle(width), width }}
         />
       </button>
+      {/* A sibling of the button, which holds only the card, over the same box; the page's `DragOverlay` carries a
+          dragged card, so the half-shown card left behind does not shimmer. */}
+      <HandPlayableRing id={instance.id} shown={playable && !ringed && !isDragging} />
       {pick != null && (
         <span
           data-testid="hand-pick-number"
@@ -627,7 +631,7 @@ export default function CardHand({
                           }}
                         >
                           <ClosedFanCard instance={instance} width={closedFan.cardWidth} />
-                          <HandPlayableRing id={instance.id} />
+                          <HandPlayableRing id={instance.id} subtle />
                           <TableCardUseMark id={instance.id} />
                         </div>
                       );

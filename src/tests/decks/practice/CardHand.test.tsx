@@ -82,8 +82,31 @@ describe('CardHand', () => {
     expect([...closedButton.querySelectorAll('[data-playable]')].map((el) => el.getAttribute('data-playable'))).toEqual(['c0']);
     fireEvent.click(closedButton);
     const open = document.body.querySelector('[data-zone="hand"]') as HTMLElement;
-    expect([...open.querySelectorAll('[data-playable]')].map((el) => el.getAttribute('data-card-id'))).toEqual(['c0']);
+    expect([...open.querySelectorAll('[data-card-id][data-playable]')].map((el) => el.getAttribute('data-card-id'))).toEqual(['c0']);
     expect((open.querySelector('[data-card-id="c1"]') as HTMLElement).style.opacity).toBe('1');
+  });
+
+  // #3234: the shimmer, softer on the closed hand; the open card's button carries no ring of its own.
+  it('shimmers a playable card, softer when the hand is closed, and not when it is selected (#3234)', () => {
+    const playable = new Map([['c0', { playable: true as const }]]);
+    render(
+      <HandPlayableProvider value={playable}>
+        <Harness instances={makeInstances(3)} />
+      </HandPlayableProvider>,
+    );
+    const closedButton = screen.getByRole('button', { name: /^hand, 3 cards, tap to open$/i });
+    const closedRing = closedButton.querySelector('[data-testid="hand-playable-ring"]') as HTMLElement;
+    expect(closedRing).toHaveAttribute('data-subtle', 'true');
+    fireEvent.click(closedButton);
+    const open = document.body.querySelector('[data-zone="hand"]') as HTMLElement;
+    const openRings = open.querySelectorAll('[data-testid="hand-playable-ring"]');
+    expect([...openRings].map((el) => el.getAttribute('data-playable'))).toEqual(['c0']);
+    expect(openRings[0]).not.toHaveAttribute('data-subtle');
+    const card = open.querySelector('[data-card-id="c0"]') as HTMLElement;
+    expect(card.className).not.toMatch(/ring-playable/);
+    fireEvent.click(card);
+    expect(open.querySelector('[data-testid="hand-playable-ring"]')).toBeNull();
+    expect(card.className).toMatch(/ring-accent/);
   });
 
   // #3235: the drag shows only a no entry sign, so the open hand's card keeps the reason.
