@@ -177,9 +177,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
     setResolvingCollapsed(false);
   }
   // The panel of a stage of an effect (#1863), the resolving event's or the pending "when you play" effect's: one
-  // builder for both, by the kind of the stage's first step, each dispatching the one `effectStep` action.
+  // builder for both, by the kind of the stage's first instruction, each dispatching the one `effectStep` action.
   const anyMissionCompleted = table.missions.some((s) => s.completed === true);
-  // `sourceId` is the card whose ability the stage is, for a step that reads it (#1837, an order's choice).
+  // `sourceId` is the card whose ability the stage is, for an instruction that reads it (#1837, an order's choice).
   const stageView = (stage: EffectStage, played: PendingPlayEffect | null, sourceId?: string): ResolveStep | undefined => {
     const step = stage.lead;
     const send = (input: EffectStepInput) => dispatch({ type: 'effectStep', ...input });
@@ -396,7 +396,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             available: (id) => downloadCopyOf(table, id) !== null,
             onDownload: (personnelId) => send({ personnelId }),
           };
-        // The download of #1810: the cards of the draw deck that pass the step's test, in deck order. A download to
+        // The download of #1810: the cards of the draw deck that pass the instruction's test, in deck order. A download to
         // a place (#1811) takes one card, and the ship it goes aboard, the played card's mission first.
         // A download "with that skill" (#2284) reads the skills the trigger's use recorded, one "of a different species"
         // (#2512) the played card.
@@ -1703,7 +1703,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // Temporal Delineation (#2152): a "may" spend of its own stage, with the condition it names.
         if (!step.may) return undefined;
         return {
-          // The prompt from the step (#2660), not the card's clause; `blocked` says when its condition fails.
+          // The prompt from the instruction (#2660), not the card's clause; `blocked` says when its condition fails.
           step: 'attemptChange',
           text: `Spend ${step.n} more on dilemmas`,
           action: `Spend +${step.n}`,
@@ -1719,7 +1719,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           return { step: 'attemptChange', text: 'Shuffle the dilemma pile', action: 'Shuffle', onApply: () => send({}) };
         }
         const holds = step.unlessHandHolds;
-        // The prompt from the steps (#2660): the shuffle, and the fixed draw that follows it in the stage.
+        // The prompt from the instructions (#2660): the shuffle, and the fixed draw that follows it in the stage.
         const then = stage.steps[stage.steps.indexOf(step) + 1];
         const draws = then?.kind === 'draw' && then.count.kind === 'fixed' ? then.count.count : 0;
         return {

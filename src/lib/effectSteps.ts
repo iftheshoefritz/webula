@@ -2235,7 +2235,7 @@ export interface HandPick {
   upTo?: true;
   /**
    * "then place the same number of cards from hand on the bottom of your deck" (#2916, Jadzia Dax Soldier of Fortune): as
-   * many cards as the effect's draws drew in its earlier stages, read from their records; `count` is not read. A place step's
+   * many cards as the effect's draws drew in its earlier stages, read from their records; `count` is not read. A place instruction's
    * only, never a cost's.
    */
   perDrawn?: true;
@@ -2502,12 +2502,12 @@ export interface PlaceInstruction {
 }
 
 /**
- * Whose numbers a `modify` step changes (#2557): `costShip`, the ship the order's cost recorded (Preeminent Precision's
+ * Whose numbers a `modify` instruction changes (#2557): `costShip`, the ship the order's cost recorded (Preeminent Precision's
  * "that ship", the ship the stopped personnel is aboard); `commandedPersonnel`, each unstopped personnel the player
- * commands that passes `test` when the step runs (Face Off's "each of your [Vid] personnel"): "You cannot use the …
+ * commands that passes `test` when the instruction runs (Face Off's "each of your [Vid] personnel"): "You cannot use the …
  * icons, or any other characteristic of any of your personnel … that are stopped" (Glossary › stopped, p. 20); `yourShip` (#2624),
- * the ship the player picks at the step among `YourShipOf`'s, none with no candidate (Full Throttle's "that ship");
- * `commandedShips` (#2624), each ship the player commands that passes `test` when the step runs (Hidden Resource's
+ * the ship the player picks at the instruction among `YourShipOf`'s, none with no candidate (Full Throttle's "that ship");
+ * `commandedShips` (#2624), each ship the player commands that passes `test` when the instruction runs (Hidden Resource's
  * "each of your [Baj] ships"); `eventSubject` (#2636), the personnel a trigger's use named (`CardSelector`), Delegated
  * Assignment's "that [DS9] personnel", the one its prevent is for.
  */
@@ -2538,7 +2538,7 @@ export type ModifyOf =
 /**
  * The verb modify of an order (#2557): a change of numbers to the cards of `of`, kept on the table's `turnTimed` until
  * `nextTurn` clears it. On this table that is both "until the end of this turn" (Preeminent Precision) and "until the
- * start of your next turn" (Face Off). Each change is keyed to its card, so a card that comes into play after the step
+ * start of your next turn" (Face Off). Each change is keyed to its card, so a card that comes into play after the instruction
  * gets none. `text` is the card's words for the panel, "make that ship Range +2 until the end of this turn".
  */
 export interface ModifyEffectInstruction {
@@ -2546,10 +2546,10 @@ export interface ModifyEffectInstruction {
   of: ModifyOf;
   changes: Partial<Record<AmountQuantity, number>>;
   /**
-   * An amount read from the card the step before picked (#2689), the `modify` twin of the draw counts `pickedCost` and
+   * An amount read from the card the instruction before picked (#2689), the `modify` twin of the draw counts `pickedCost` and
    * `ifPicked`: each quantity of `on` changes by that card's printed cost when it passes `test`, else by 0. Warrior's
    * Resolve's "If that card was a [Kli] personnel, add that personnel's cost to the attributes of each of your [Kli]
-   * ships". A change of 0 adds no `turnTimed` entry. Such a step runs with the step before it (`isAutomaticInstruction`).
+   * ships". A change of 0 adds no `turnTimed` entry. Such an instruction runs with the instruction before it (`isAutomaticInstruction`).
    */
   byPickedCost?: { test: DownloadTest[]; on: AmountQuantity[] };
   /**
@@ -2607,7 +2607,7 @@ export interface ModifyEffectInstruction {
    */
   until?: 'attempt' | 'dilemma';
   /**
-   * A gain of a text for the time of the step (#2913), "he gains "This personnel and each [TOS] personnel present who has
+   * A gain of a text for the time of the instruction (#2913), "he gains "This personnel and each [TOS] personnel present who has
    * a cost of 4 or more may be excluded from random selections" until the end of this turn" (James T. Kirk Experienced
    * Commander): each target's `TimedChange` has `mayExcludeFromRandomSelections`, which the attempt ability row that
    * quotes the gained text reads as its condition. It needs no number in `changes`.
@@ -2618,13 +2618,13 @@ export interface ModifyEffectInstruction {
   /**
    * An amount read from a card the player picks (#2655, Vision of Violence's "add the Strength of a [Baj] personnel in
    * your discard pile to your total Strength"): one card of `source` that passes `test`, whose printed value of each
-   * quantity of `changes` is added to that quantity. The pick is the step's input, so the step leads its stage. With no
+   * quantity of `changes` is added to that quantity. The pick is the instruction's input, so the instruction leads its stage. With no
    * such card it adds nothing: "you must perform as much as you can" (Glossary › actions › Effects, p. 15). The card
    * stays where it is. `text` names the pick for the panel: "a [Baj] personnel in your discard pile".
    */
   byPickedAttributeOf?: { source: CardSource; test: DownloadTest[]; text: string };
   /**
-   * An amount read from the step's own card (#3067, I.K.S. Lukara's "add this ship's Weapons to your total Strength"):
+   * An amount read from the instruction's own card (#3067, I.K.S. Lukara's "add this ship's Weapons to your total Strength"):
    * its value of this quantity as the table reads it now, every change in effect, added to each quantity of `changes`.
    * A card no longer in play adds nothing. With `of` `combatTotal` only.
    */
@@ -2632,7 +2632,7 @@ export interface ModifyEffectInstruction {
   text: string;
 }
 
-/** The changes of a `modify` step (#2689): its fixed `changes`, plus its `byPickedCost` of `picked`, none of them 0. */
+/** The changes of a `modify` instruction (#2689): its fixed `changes`, plus its `byPickedCost` of `picked`, none of them 0. */
 export function modifyChangesOf(
   step: Pick<ModifyEffectInstruction, 'changes' | 'byPickedCost'>,
   picked: DownloadedCard | null | undefined,
@@ -2645,7 +2645,7 @@ export function modifyChangesOf(
 }
 
 /**
- * The changes of a `modify` step with `byPickedAttributeOf` (#2655): each quantity of its `changes` plus the printed
+ * The changes of a `modify` instruction with `byPickedAttributeOf` (#2655): each quantity of its `changes` plus the printed
  * value of that quantity on `picked`, the card the player picked, none of them 0. No card adds nothing.
  */
 export function pickedAttributeChangesOf(
@@ -2712,7 +2712,7 @@ export type Instruction =
 
 export type InstructionKind = Instruction['kind'];
 
-// The step builders of the registries' rows.
+// The instruction builders of the registries' rows.
 export const draw = (count: number, opts: { withoutCompleted?: number; instead?: DrawInstead; may?: boolean } = {}): DrawInstruction => ({
   kind: 'draw',
   count: {
@@ -2754,11 +2754,11 @@ export const drawIfPicked = (test: DownloadTest[], count: number, andPlayed?: tr
 });
 /**
  * "The player who commands that event may draw cards equal to its cost" (#2547, Worth the Price): a draw of the printed
- * cost of the card the step before picked. It runs with that step, an automatic step, so its "may" is taken: a player
+ * cost of the card the instruction before picked. It runs with that instruction, an automatic instruction, so its "may" is taken: a player
  * declines a draw only with an empty deck, where it draws none, as Noble Intentions' "you may draw a card" (#2512).
  */
 export const drawPickedCost = (): DrawInstruction => ({ kind: 'draw', count: { kind: 'pickedCost' } });
-/** The verb discard on cards of the hand the player picks (#2353): the step the one-card kind `discardFromHand` was. */
+/** The verb discard on cards of the hand the player picks (#2353): the instruction the one-card kind `discardFromHand` was. */
 export const discardFromHand = (count: number, may = false, test?: DownloadTest[]): DiscardInstruction & { of: FromHand } => ({
   kind: 'discard',
   of: { kind: 'fromHand', count, ...(test ? { test } : {}) },
@@ -3024,7 +3024,7 @@ export const eventInPlayToDeck = (): PlaceInstruction => ({
   of: { kind: 'pickedFromSource', source: { kind: 'eventsInPlay' }, upTo: 1, testText: 'an event' },
   to: { kind: 'drawDeck' },
 });
-/** A score of `points` for each card the step before picked, which runs with that step. */
+/** A score of `points` for each card the instruction before picked, which runs with that instruction. */
 export const scorePerPick = (points: number): ScoreInstruction => ({ kind: 'score', points, perPick: true });
 /** "score 5 points for each different species of personnel who uses his or her skills to complete this mission" (#2262). */
 export const scorePerUserSpecies = (points: number): ScoreInstruction => ({ kind: 'score', points, perSpeciesOf: coverUsers() });
@@ -3352,13 +3352,13 @@ export const exchangeThisWithDiscard = (testText: string, test: DownloadTest[]):
 /** The affiliation an exchange of personnel requires on both sides, if its filter names one (#2302). */
 export const exchangeAffiliationOf = (step: ExchangeInstruction): string | undefined =>
   step.filter?.flatMap((f) => (f.kind === 'affiliation' ? [f.affiliation] : []))[0];
-/** Whether `card` passes an exchange's `keyword` filters (#2568): every card for a step with none. */
+/** Whether `card` passes an exchange's `keyword` filters (#2568): every card for an instruction with none. */
 export const exchangeKeywordTakes = (step: ExchangeInstruction, card: DownloadedCard | null | undefined): boolean =>
   (step.filter ?? []).every((f) => f.kind !== 'keyword' || words(card?.keywords).includes(f.keyword));
 /** Whether an exchange has a pick on neither side, so it runs with no input (#2302, The Trial Never Ended). */
 export const exchangeNeedsNoPick = (step: ExchangeInstruction): boolean => !step.original.pick && !step.replacement.pick;
 export const removeDilemmaFromGame = (): RemoveFromGameInstruction => ({ kind: 'removeFromGame', of: { kind: 'pickedDilemma' } });
-/** "Remove this event from the game." (#2545): the resolving event, as the last step of its resolve model. */
+/** "Remove this event from the game." (#2545): the resolving event, as the last instruction of its resolve model. */
 export const removeThisFromGame = (): RemoveFromGameInstruction => ({ kind: 'removeFromGame', of: { kind: 'thisCard' } });
 /** "remove it from the game" of a trigger row (#2457): the row's own card, wherever it now is. */
 export const removeSourceFromGame = (): RemoveFromGameInstruction => ({ kind: 'removeFromGame', of: { kind: 'sourceCard' } });
@@ -3445,7 +3445,7 @@ export const unstop = (
   may: true,
 });
 
-/** Whether the player's pick of an unstop fits the step: Fel Hands-on's two groups, and each a different species. */
+/** Whether the player's pick of an unstop fits the instruction: Fel Hands-on's two groups, and each a different species. */
 export function unstopPickFits(
   step: Pick<UnstopInstruction, 'upTo' | 'test' | 'pairedWith' | 'differentSpecies'>,
   cards: (DownloadedCard | null | undefined)[],
@@ -3536,7 +3536,7 @@ export const placeNeedsNoPick = (step: PlaceInstruction): boolean => {
 /** Whether a destroy runs with no pick of the player (#2347): this card does, the events in play wait for the pick. */
 export const destroyNeedsNoPick = (step: DestroyInstruction): boolean => step.of.kind === 'thisCard';
 
-/** Whether a step runs on its own, with no input of the player, so it joins the stage of the step before it. */
+/** Whether an instruction runs on its own, with no input of the player, so it joins the stage of the instruction before it. */
 export const isAutomaticInstruction = (step: Instruction): boolean => {
   switch (step.kind) {
     case 'shuffle':
@@ -3566,7 +3566,7 @@ export const isAutomaticInstruction = (step: Instruction): boolean => {
       return step.of.kind !== 'pickedDilemma' && step.of.kind !== 'pickedFromSource' && step.of.kind !== 'randomFromSource';
     case 'modify':
       return (
-        // A modify of the picked card's cost (#2689) runs with the step that picked it; one of a ship the player picks
+        // A modify of the picked card's cost (#2689) runs with the instruction that picked it; one of a ship the player picks
         // does not.
         (step.byPickedCost !== undefined && step.of.kind !== 'yourShip') ||
         step.of.kind === 'downloaded' ||
@@ -3616,11 +3616,11 @@ export const isAutomaticInstruction = (step: Instruction): boolean => {
   }
 };
 
-/** The points of a score step after a step that picked `picks` cards: `points`, or `points` for each pick. */
+/** The points of a score instruction after an instruction that picked `picks` cards: `points`, or `points` for each pick. */
 export const scorePoints = (step: Pick<ScoreInstruction, 'points' | 'perPick'>, picks: number): number =>
   step.perPick ? step.points * picks : step.points;
 
-/** A stage: the step the player acts on (`lead`), then the automatic steps after it, and whether it is a "may". */
+/** A stage: the instruction the player acts on (`lead`), then the automatic instructions after it, and whether it is a "may". */
 export interface EffectStage {
   index: number;
   lead: Instruction;
@@ -3629,12 +3629,12 @@ export interface EffectStage {
 }
 
 /**
- * The stages of a list of steps, in order: a new stage at the first step and at every step that is not automatic.
- * A `chooseOne` step (#2018) is a stage of its own, and `choices` are the options picked so far, in order: after the
- * stage of a choice come the stages of the picked option's steps, then those of the steps after it. The stages end at
+ * The stages of a list of instructions, in order: a new stage at the first instruction and at every instruction that is not automatic.
+ * A `chooseOne` instruction (#2018) is a stage of its own, and `choices` are the options picked so far, in order: after the
+ * stage of a choice come the stages of the picked option's instructions, then those of the instructions after it. The stages end at
  * a choice not made yet, or at a choice of no option, since what follows depends on it.
  *
- * A `combat` step (#2649) is its begin, its result, the stages of its `ifWin` on a win or of its `otherwise` on a loss
+ * A `combat` instruction (#2649) is its begin, its result, the stages of its `ifWin` on a win or of its `otherwise` on a loss
  * or a tie (#2653), and its end, each a stage of its own. Its result is a choice of `choices` too, 1 for a win and 0 for
  * a loss or a tie (`orderChoicesOf`), and 2 for a combat the opponent prevented (#2736), which runs neither: the stages
  * end at a result not entered yet.
@@ -3670,7 +3670,7 @@ export function stagesOf(steps: Instruction[], choices: number[] = []): EffectSt
 }
 
 /**
- * Whether the stage's "may" download into the hand may take no card and still run the steps after it (#2403): a step
+ * Whether the stage's "may" download into the hand may take no card and still run the instructions after it (#2403): an instruction
  * other than the download's own shuffle follows it, which does not wait on the download. Fajo's Menagerie's "Download an
  * equipment card, then draw a card for each non-Hand Weapon equipment you command." draws for the equipment in play
  * when the player downloads none. Any other "may" download is skipped whole, as before.
@@ -3681,12 +3681,12 @@ export const downloadMayTakeNone = (stage: Pick<EffectStage, 'lead' | 'steps'>):
   stage.lead.to.kind === 'hand' &&
   (stage.lead.andOr === true || stage.steps.slice(1).some((s) => s.kind !== 'shuffle'));
 
-/** The first step of `kind` of a list of steps, or undefined. */
+/** The first instruction of `kind` of a list of instructions, or undefined. */
 export function instructionOf<K extends InstructionKind>(steps: Instruction[], kind: K): Extract<Instruction, { kind: K }> | undefined {
   return steps.find((s): s is Extract<Instruction, { kind: K }> => s.kind === kind);
 }
 
-/** The cards a draw step draws, before the clamp to the draw deck, or null for a count the player picks. */
+/** The cards a draw instruction draws, before the clamp to the draw deck, or null for a count the player picks. */
 export function drawWanted(
   count: DrawCount,
   facts: {
@@ -3729,15 +3729,15 @@ export const downloadNoneText = (upTo: DownloadCount): string =>
 /** The cards a draw of `wanted` takes from a draw deck of `deck` cards, the count clamped to `0..most`. */
 export const drawUpToCount = (most: number, wanted: number, deck: number): number => Math.max(0, Math.min(Math.floor(wanted), most, deck));
 
-/** The cards a hand step asks for: the step's number, or the whole hand when it holds fewer. */
+/** The cards a hand instruction asks for: the instruction's number, or the whole hand when it holds fewer. */
 export const handCount = (step: { count: number }, hand: number): number => Math.min(step.count, hand);
 
-/** The cards of the hand a discard step may take (#1904): those that pass its test, or every card. */
+/** The cards of the hand a discard instruction may take (#1904): those that pass its test, or every card. */
 export const discardableFromHand = <C extends { card?: DownloadedCard | null }>(of: Pick<FromHand, 'test'>, hand: C[]): C[] =>
   of.test ? hand.filter((c) => downloadTakes({ test: of.test! }, c.card)) : hand;
 
 /**
- * Whether a first step that is no "may" has nothing in the hand to take, so the player may end it: an empty hand (#1808),
+ * Whether a first instruction that is no "may" has nothing in the hand to take, so the player may end it: an empty hand (#1808),
  * or a discard whose test no card of the hand passes (#2872, Trellium-D's "discard a non-personnel card" with only
  * personnel). "you may take that action even if it will have no effect" (Glossary › actions › Effects, p. 15).
  */
@@ -3746,11 +3746,11 @@ export const handHasNoneFor = <C extends { card?: DownloadedCard | null }>(lead:
   return hand.length === 0 || (!!of && !of.upToSource && !of.anyNumber && discardableFromHand(of, hand).length === 0);
 };
 
-/** The discard selector of a step that discards cards of the hand the player picks (#2353), or undefined. */
+/** The discard selector of an instruction that discards cards of the hand the player picks (#2353), or undefined. */
 export const discardFromHandOf = (step: Instruction | undefined): FromHand | undefined =>
   step?.kind === 'discard' && step.of.kind === 'fromHand' ? step.of : undefined;
 
-/** The cards an examine looks at: the step's number, or the whole draw deck when it holds fewer. */
+/** The cards an examine looks at: the instruction's number, or the whole draw deck when it holds fewer. */
 export const examineCount = (step: Pick<ExamineDrawDeckInstruction, 'count'>, deck: number): number =>
   Math.max(0, Math.min(step.count, deck));
 
@@ -3761,14 +3761,14 @@ const words = (value: unknown): string[] =>
     .map((k) => k.trim())
     .filter(Boolean);
 
-/** Whether the examine may take `card`: every card for a step with no test, else a card that passes one of its tests. */
+/** Whether the examine may take `card`: every card for an instruction with no test, else a card that passes one of its tests. */
 export function examineTakes(step: Pick<ExamineDrawDeckInstruction, 'test'>, card: DownloadedCard | null | undefined): boolean {
   return !step.test || downloadTakes({ test: step.test }, card);
 }
 
 /**
  * The most cards the examine may take: the fixed number, or one for each different title of the core with the keyword.
- * An examine that `leaves` cards for a later step takes no more than the `examined` cards it does not leave.
+ * An examine that `leaves` cards for a later instruction takes no more than the `examined` cards it does not leave.
  */
 export function examineTakeMax(
   step: Pick<ExamineDrawDeckInstruction, 'take' | 'leaves'>,
@@ -3804,7 +3804,7 @@ const speciesWords = (card: DownloadedCard): string[] =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-/** Whether a row's steps read the card of its `played` event (#2512): a `notSpeciesOfPlayed` download or an `andPlayed` draw. */
+/** Whether a row's instructions read the card of its `played` event (#2512): a `notSpeciesOfPlayed` download or an `andPlayed` draw. */
 export const readsPlayedCard = (steps: readonly { kind: string }[]): boolean =>
   steps.some((s) => {
     const step = s as Instruction;

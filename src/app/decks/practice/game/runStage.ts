@@ -1079,7 +1079,7 @@ export function runStage(
       }
       if (step.of.kind === 'affiliation') {
         // Mitena Haro Planted Observer (#2025): an affiliation of `chooseAffiliationOptions`, kept on the order's card. With
-        // none to pick the step takes no pick, and executing the order again ends the earlier effect.
+        // none to pick the instruction takes no pick, and executing the order again ends the earlier effect.
         if (subject.kind !== 'order') return null;
         const options = chooseAffiliationOptions(table, step.of);
         if (
@@ -1106,7 +1106,7 @@ export function runStage(
     }
     if (step.kind === 'chooseOne') {
       // Two of Nine Transtator Drone (#2018), an event's resolve (#2530, Tacking Into the Wind): the choice changes no
-      // card; the option's steps are the stages after it.
+      // card; the option's instructions are the stages after it.
       // A trigger's (#2567): an option with a cost is paid when chosen, the pick in `input.ids`, all or nothing.
       // A play's (#2849, The Doctor Emergency Command Hologram): its options have no cost.
       if (subject.kind === 'spend' || subject.kind === 'state' || !isIndex(input.option)) return null;
@@ -1239,8 +1239,8 @@ export function runStage(
     if (step.kind === 'destroy') {
       // The verb destroy (#2329): Sickbay's own card (#2190), out of the core with the cards on it; or (#2347) the events
       // in play the player picks, "Destroy an event." (#2014) and Azetbur Visionary Chancellor's three (#2282).
-      // At What Cost?'s "Destroy this event." (#2543): the resolving event, as the last step of its model, whose end
-      // (`finishResolving`) moves it to the discard pile, so the step moves nothing itself.
+      // At What Cost?'s "Destroy this event." (#2543): the resolving event, as the last instruction of its model, whose end
+      // (`finishResolving`) moves it to the discard pile, so the instruction moves nothing itself.
       if (step.of.kind === 'thisCard' && subject.kind === 'resolving') {
         if (!subject.last) return null;
         record = { step: 'destroy', thisEvent: true };
@@ -1411,7 +1411,7 @@ export function runStage(
     if (step.kind === 'playAsIfInHand') {
       // Kortar Slayer of Gods, Benjamin Sisko Master Chef (#2912): no card moves. The record names the cards of the
       // discard pile that pass the test, and opens up to `upTo` plays of them as if from the hand (`pendingDiscountsOf`),
-      // which the player makes with the table's own play. With none there the step has no effect.
+      // which the player makes with the table's own play. With none there the instruction has no effect.
       const cards = playAsIfInHandCandidates(table, step);
       if (lead)
         record = {
