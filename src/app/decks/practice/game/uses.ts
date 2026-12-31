@@ -197,8 +197,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
   if (isMovedInstruction(step)) return runnerOf(step).leadsWithoutInput(step);
   switch (step.kind) {
     case 'flipMission':
-    // The engagement in progress prevented (#3069).
-    case 'preventEngagement':
     // The turn moved to a segment, and the dilemma pile flipped (#2640, Quick Trip).
     case 'beginSegment':
     case 'flipPile':
@@ -215,9 +213,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
       return placeNeedsNoPick(step);
     case 'exchange':
       return exchangeNeedsNoPick(step);
-    case 'join':
-      // The ship the trigger's card is aboard joins the engagement (#2726).
-      return step.ship === 'aboard';
     case 'modify':
       return (
         // The change of the personnel the use named (#2636, Delegated Assignment).
@@ -266,7 +261,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
     // Input: each of these waits for a pick or a choice of the player.
     case 'searchDilemmaPile':
     case 'chooseOne':
-    case 'combat':
     case 'takeNamedDilemmas':
     case 'chooseValue':
     case 'removeDamage':

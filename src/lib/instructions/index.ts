@@ -16,6 +16,9 @@ import { forbidSpec, type ForbidInstruction } from './forbid';
 import { returnSpec, type ReturnInstruction } from './return';
 import { removeFromGameSpec, type RemoveFromGameInstruction } from './removeFromGame';
 import { scoreSpec, type ScoreInstruction } from './score';
+import { combatSpec, type CombatInstruction } from './combat';
+import { joinSpec, type JoinInstruction } from './join';
+import { preventEngagementSpec, type PreventEngagementInstruction } from './preventEngagement';
 
 /** What the data half of an instruction kind answers for the questions across kinds. */
 export interface InstructionSpec<I extends Instruction> {
@@ -38,7 +41,10 @@ export type MovedInstruction =
   | ForbidInstruction
   | ScoreInstruction
   | ReturnInstruction
-  | RemoveFromGameInstruction;
+  | RemoveFromGameInstruction
+  | CombatInstruction
+  | JoinInstruction
+  | PreventEngagementInstruction;
 
 /** The spec of each moved kind, one entry each: a moved kind with no entry is a type error here. */
 export const INSTRUCTION_SPECS: { [K in MovedInstruction['kind']]: InstructionSpec<Extract<MovedInstruction, { kind: K }>> } = {
@@ -53,6 +59,9 @@ export const INSTRUCTION_SPECS: { [K in MovedInstruction['kind']]: InstructionSp
   score: scoreSpec,
   return: returnSpec,
   removeFromGame: removeFromGameSpec,
+  combat: combatSpec,
+  join: joinSpec,
+  preventEngagement: preventEngagementSpec,
 };
 
 /**

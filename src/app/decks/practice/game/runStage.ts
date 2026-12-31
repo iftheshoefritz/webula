@@ -38,7 +38,6 @@ import {
   placeNeedsNoPick,
   beneathPickedMission,
   type CostBound,
-  type CombatInstruction,
   readsDownloadedCost,
   modifyChangesOf,
   pickedAttributeChangesOf,
@@ -77,8 +76,7 @@ import {
   withDrawnCount,
 } from './place';
 import { runRemoveDamage } from './removeDamage';
-import { beginGroupsOf, ownAttributeOf, runCombat, runJoin, runPreventEngagement, strengthCombatOf, withCombatAddition } from './combat';
-import { resolvingTopRecord } from './effectInProgress';
+import { beginGroupsOf, ownAttributeOf, strengthCombatOf, withCombatAddition } from './combat';
 import { tableViewOf } from '../tableView';
 import { costStepsPaid } from './costs';
 import { removeFromGame } from './removeFromGame';
@@ -108,6 +106,7 @@ import type { EffectStepInput, GameState } from './state';
 import {
   type StageSubject,
   costRecordBound,
+  recordsSoFar,
   costRecordDiscardedCost,
   downloadPlaceShipsOf,
   unchosenCandidatesOf,
@@ -117,10 +116,6 @@ import { unhandledKind } from '../../../../lib/unhandledKind';
 
 // The name a record of a `chooseValue` keeps (#2330): the names of the instructions it replaced, so a save from before loads.
 const chooseValueRecordName = (of: ChooseValueOf): EffectRecordStepName => (of.kind === 'skill' ? 'choose' : 'affiliation');
-
-// The name of a combat stage's record (#2649), by the stage its instruction leads.
-const combatRecordName = (step: CombatInstruction): EffectRecordStepName =>
-  step.stage === 'result' ? 'combatResult' : step.stage === 'end' ? 'combatEnd' : 'combat';
 
 /** The name a record gives the stage led by `step` (#1863). */
 export const recordStepName = (step: Instruction): EffectRecordStepName =>
@@ -148,16 +143,7 @@ export const recordStepName = (step: Instruction): EffectRecordStepName =>
                         ? revealRecordName(step)
                         : step.kind === 'searchDilemmaPile'
                           ? 'searchDilemmas'
-                          : step.kind === 'combat'
-                            ? combatRecordName(step)
-                            : step.kind;
-
-// The records of the effect a stage belongs to, before the stage: a combat's result and end read its begin (#2649).
-function recordsSoFar(table: TableState, subject: StageSubject): EffectStepRecord[] {
-  if (subject.kind === 'order' || subject.kind === 'trigger' || subject.kind === 'play') return subject.pending.steps;
-  if (subject.kind === 'resolving') return resolvingTopRecord(table)?.steps ?? [];
-  return [];
-}
+                          : step.kind;
 
 // Whether the player commands a personnel that passes `test`, stopped or not, never the brig (#2152): "If you command a
 // [Fut] or [Pa] personnel".
@@ -1141,51 +1127,6 @@ export function runStage(
         cards: copies.map((c) => cardName(start, c.id)),
         ...(copies.length ? { mission: cardName(start, run.table.missions[missionIndex!].mission!.id) } : {}),
       };
-      continue;
-    }
-    if (step.kind === 'combat') {
-      // The verb begin combat (#2649, `game/combat.ts`): each of its stages leads its own, and reads the begin from the
-      // effect's records so far.
-      // An engagement's change for the engagement only (#2650) is the order's, by its card.
-      if (!lead) return null;
-      const by = subject.kind === 'order' ? { title: subject.pending.name, sourceId: subject.pending.id } : undefined;
-      // The Killers Are Here (#2737): "that ship", the one the order's cost recorded.
-      const costShip = subject.kind === 'order' ? (subject.pending.ship ?? '') : undefined;
-      // Metreon Cloud's "at this mission", Limara'Son's "involving this personnel" (#3068): the ability's own card.
-      const source =
-        subject.kind === 'trigger'
-          ? subject.pending.target.source
-          : subject.kind === 'order' || subject.kind === 'play'
-            ? subject.pending.id
-            : undefined;
-      const ran = runCombat(run.table, step, input, recordsSoFar(start, subject), by, costShip, source);
-      if (!ran) return null;
-      run.table = ran.table;
-      run.record = ran.record;
-      continue;
-    }
-    if (step.kind === 'join') {
-      // The verb join (#2726, `game/combat.ts`): a ship of the player's joins the engagement in progress of another
-      // effect, the trigger's own card being the one aboard for `aboard`.
-      if (!lead || subject.kind !== 'trigger') return null;
-      const ran = runJoin(
-        run.table,
-        step,
-        { ...(typeof input.shipId === 'string' ? { shipId: input.shipId } : {}) },
-        subject.pending.target.source,
-      );
-      if (!ran) return null;
-      run.table = ran.table;
-      run.record = ran.record;
-      continue;
-    }
-    if (step.kind === 'preventEngagement') {
-      // Malcolm Reed, Rachel Garrett (#3069): the engagement in progress of another effect ends with no result.
-      if (!lead || subject.kind !== 'trigger') return null;
-      const ran = runPreventEngagement(run.table, subject.pending.name);
-      if (!ran) return null;
-      run.table = ran.table;
-      run.record = ran.record;
       continue;
     }
     if (step.kind === 'beginSegment') {
