@@ -139,7 +139,7 @@ const VOCABULARIES = {
     file: 'src/lib/costSteps.ts',
     type: 'CostReturnOf',
     read: 'kinds',
-    also: [{ file: 'src/lib/effectSteps.ts', type: 'ReturnOf' }],
+    also: [{ file: 'src/lib/instructions/return.ts', type: 'ReturnOf' }],
   },
   // The selector and the destination of the verb take (#2360).
   'take.of': {
@@ -183,7 +183,7 @@ const VOCABULARIES = {
   },
   // The selector of the verb remove from the game (#2297), and a cost's (#2341).
   'remove.of': {
-    file: 'src/lib/effectSteps.ts',
+    file: 'src/lib/instructions/removeFromGame.ts',
     type: 'RemoveOf',
     read: 'kinds',
     also: [{ file: 'src/lib/costSteps.ts', type: 'CostRemoveOf' }],

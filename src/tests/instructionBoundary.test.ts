@@ -101,6 +101,9 @@ const EXPECTED = [
   'src/lib/instructions/lose.ts',
   'src/lib/instructions/stop.ts',
   'src/lib/instructions/unstop.ts',
+  'src/lib/instructions/removeFromGame.ts',
+  'src/lib/instructions/return.ts',
+  'src/lib/instructions/score.ts',
 ];
 
 /** The game halves the rule must find. */
@@ -113,6 +116,9 @@ const EXPECTED_GAME = [
   'src/app/decks/practice/game/instructions/lose.ts',
   'src/app/decks/practice/game/instructions/stop.ts',
   'src/app/decks/practice/game/instructions/unstop.ts',
+  'src/app/decks/practice/game/instructions/removeFromGame.ts',
+  'src/app/decks/practice/game/instructions/return.ts',
+  'src/app/decks/practice/game/instructions/score.ts',
 ];
 
 function missingHalves(files: string[], expected: string[] = EXPECTED): string[] {

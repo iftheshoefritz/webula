@@ -11,14 +11,12 @@ import {
   chooseSkillOptions,
   nameCardTitles,
   discardPileCards,
-  destroyEventCandidates,
   placeBeneathMissionsOf,
   placeShipMissionsOf,
   yourShipCandidates,
   commandedShipsOf,
   completedMissionSlots,
   namedDilemmaCopies,
-  scoreStepPoints,
 } from '../orders';
 import {
   downloadMayTakeNone,
@@ -83,7 +81,7 @@ import { beginGroupsOf, ownAttributeOf, runCombat, runJoin, runPreventEngagement
 import { resolvingTopRecord } from './effectInProgress';
 import { tableViewOf } from '../tableView';
 import { costStepsPaid } from './costs';
-import { removeFromGame, removeOrderCard, runRemoveFromGame } from './removeFromGame';
+import { removeFromGame } from './removeFromGame';
 import { runSearchDilemmaPile } from './searchDilemmaPile';
 import { isMovedInstruction, runnerOf } from './instructions';
 import type { StageRun } from './instructions/stage';
@@ -106,7 +104,6 @@ import {
   runReveal,
   withExamineCount,
 } from './examine';
-import { returnPersonnelCandidates, runReturn, runReturnRandom, runReturnSelected } from './returnToHand';
 import type { EffectStepInput, GameState } from './state';
 import {
   type StageSubject,
@@ -135,27 +132,25 @@ export const recordStepName = (step: Instruction): EffectRecordStepName =>
         ? 'name'
         : step.kind === 'take'
           ? 'fromDiscard'
-          : step.kind === 'removeFromGame'
-            ? 'remove'
-            : step.kind === 'takeNamedDilemmas'
-              ? 'takeDilemmas'
-              : step.kind === 'chooseOne'
-                ? 'option'
-                : step.kind === 'changeDraw' || step.kind === 'changeSpend'
-                  ? 'attemptChange'
-                  : step.kind === 'place'
-                    ? placeRecordName(step)
-                    : step.kind === 'exchange'
-                      ? exchangeRecordName(step)
-                      : step.kind === 'examine'
-                        ? examineRecordName(step)
-                        : step.kind === 'reveal'
-                          ? revealRecordName(step)
-                          : step.kind === 'searchDilemmaPile'
-                            ? 'searchDilemmas'
-                            : step.kind === 'combat'
-                              ? combatRecordName(step)
-                              : step.kind;
+          : step.kind === 'takeNamedDilemmas'
+            ? 'takeDilemmas'
+            : step.kind === 'chooseOne'
+              ? 'option'
+              : step.kind === 'changeDraw' || step.kind === 'changeSpend'
+                ? 'attemptChange'
+                : step.kind === 'place'
+                  ? placeRecordName(step)
+                  : step.kind === 'exchange'
+                    ? exchangeRecordName(step)
+                    : step.kind === 'examine'
+                      ? examineRecordName(step)
+                      : step.kind === 'reveal'
+                        ? revealRecordName(step)
+                        : step.kind === 'searchDilemmaPile'
+                          ? 'searchDilemmas'
+                          : step.kind === 'combat'
+                            ? combatRecordName(step)
+                            : step.kind;
 
 // The records of the effect a stage belongs to, before the stage: a combat's result and end read its begin (#2649).
 function recordsSoFar(table: TableState, subject: StageSubject): EffectStepRecord[] {
@@ -500,41 +495,6 @@ export function runStage(
       run.record = ran.record;
       continue;
     }
-    if (step.kind === 'removeFromGame') {
-      // The verb remove from the game (#2297, `game/removeFromGame.ts`): a pick (#2013, Borg Nanoprobes) and the top of
-      // the dilemma pile (#2284, Rayva) lead their stage; the cards revealed this way (#2308, Joachim) follow the reveal,
-      // whose record names them.
-      // Each card of a source (#2639, Cultist Attack) needs no pick, so it may follow another instruction too.
-      // An order's own card after its exchange (#3043) is the third.
-      const ownAfter = step.of.kind === 'thisCard' && subject.kind === 'order';
-      if (step.of.kind !== 'revealedThisWay' && step.of.kind !== 'eachFromSource' && !ownAfter && !lead) return null;
-      // The interrupt an order played (#2697, Historical Monitor): out of the game at once, as its record names it.
-      if (ownAfter) {
-        // After an exchange of the card itself (#3043, Borum Selfless Hero) the exchange's record names it.
-        const exchanged =
-          !lead && run.record?.step === 'exchangeDiscard' && 'into' in run.record && run.record.into === 'play' ? run.record : undefined;
-        if (!lead && !exchanged) return null;
-        const ran = removeOrderCard(run.table, subject.pending.id);
-        if (!ran) return null;
-        run.table = ran.table;
-        run.record = exchanged ? { ...exchanged, removed: ran.removed } : { step: 'remove', ownCard: ran.removed };
-        run.removedCount = ran.removed.length;
-        continue;
-      }
-      // The resolving event's own removal (#2545) ends its model, whose end removes it.
-      if (step.of.kind === 'thisCard' && (subject.kind !== 'resolving' || !subject.last)) return null;
-      // The trigger's own card (#2457, Annexation Drone), wherever it now is.
-      const source = subject.kind === 'trigger' ? subject.pending.target.source : undefined;
-      const ran = runRemoveFromGame(run.table, step, input.ids, run.revealedThisWay, triggerEntry, source, input.roll);
-      if (!ran) return null;
-      run.table = ran.table;
-      // The card removed at random (#2689, Warrior's Resolve), for a modify of its cost after it.
-      if (step.of.kind === 'randomFromSource') run.picked = ran.picked;
-      if (ran.record) run.record = ran.record;
-      else if (run.record?.step === 'revealDilemmas') run.record = { ...run.record, removed: ran.removed };
-      run.removedCount = ran.removed.length;
-      continue;
-    }
     if (step.kind === 'modify') {
       // The verb modify of an order (#2557): the change on each card of the selector until `nextTurn` (`turnTimed`).
       // Preeminent Precision's "that ship", the ship its cost recorded; Face Off's "each of your [Vid] personnel", the
@@ -760,8 +720,8 @@ export function runStage(
       else if (restored.length) run.tail.restoredRange = restored;
       continue;
     }
-    // Every instruction below leads its stage, but the score for each card the lead took (#2822, Cardassian Outskirts).
-    if (!lead && !(step.kind === 'score' && step.perPick)) return null;
+    // Every instruction below leads its stage.
+    if (!lead) return null;
     if (step.kind === 'searchDilemmaPile') {
       // Not Easily Avoided (#2152): one dilemma of the pile aside, the rest shuffled in the order the action carries,
       // then the chosen one on top; Machinations (#2664) of a cost read from the effect's records, to the dilemma stack.
@@ -1115,27 +1075,6 @@ export function runStage(
       }
       continue;
     }
-    if (step.kind === 'return') {
-      // The verb return (#2553): the events in play of the test the player picks, to the hand, Rule of Acquisition #76's
-      // "Return a Rule to its owner's hand.", the order's own card a candidate; or (#2784) one personnel at random present
-      // with the ability's own card, on the page's roll.
-      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
-      // Or (#2880) the personnel the trigger's use named, Phlox Damaged Doctor's "return that personnel to his or her
-      // owner's hand".
-      const ran =
-        step.of.kind === 'eventSubject'
-          ? runReturnSelected(run.table, selectedCardsOf(step.of, triggerEntry, run.table))
-          : step.of.kind === 'randomPresent'
-            ? runReturnRandom(run.table, source, input.roll)
-            : // Willard Decker Recommended Replacement (#2910): one personnel of the test the player commands, his own card too.
-              step.of.kind === 'commandedPersonnel'
-              ? runReturn(run.table, {}, { ids: input.ids, candidates: returnPersonnelCandidates(run.table, step.of.test) })
-              : runReturn(run.table, step.of, { ids: input.ids, candidates: destroyEventCandidates(run.table, step.of.exactly?.test) });
-      if (!ran) return null;
-      run.table = ran.table;
-      run.record = ran.record;
-      continue;
-    }
     if (step.kind === 'takeNamedDilemmas') {
       // Krim Thoughtful Tactician (#2026): a dilemma title, each copy of it in the bot's dilemma pile
       // beneath a completed mission (the player's pick when more than one), then the pile shuffled face down in the
@@ -1296,31 +1235,6 @@ export function runStage(
       if (!moved) return null;
       run.table = tableReducer(moved, { type: 'endAttempt', notFailed: true });
       if (lead) run.record = { step: 'endAttempt', mission, returned };
-      continue;
-    }
-    if (step.kind === 'score') {
-      // Risa Shore Leave (#2262): the points for each different species of the selector's cards, the users of the cover.
-      const users = step.perSpeciesOf ? selectedCardsOf(step.perSpeciesOf, triggerEntry, start) : [];
-      const species = new Set(
-        users
-          .map((id) =>
-            String(findInstanceAnywhere(start, id)?.instance.card?.species ?? '')
-              .trim()
-              .toLowerCase(),
-          )
-          .filter(Boolean),
-      );
-      // Homeward Bound (#2402): none without a mission of `ifCommandsMission`; One With the Borg (#2461): per personnel.
-      // Cardassian Outskirts (#2822): for each card the stage's lead placed, so the lead's record keeps the points.
-      const delta = step.perPick
-        ? step.points * run.removedCount
-        : step.perSpeciesOf
-          ? step.points * species.size
-          : scoreStepPoints(start, step, triggerEntry);
-      const next = tableReducer(run.table, { type: 'adjustScore', delta });
-      if (step.perPick && !lead) run.tail.scored = next.score - run.table.score;
-      else run.record = { step: 'score', points: next.score - run.table.score };
-      run.table = next;
       continue;
     }
     // Every kind is narrowed away by now (#3166): a new kind with no block above fails the type check here. At run time

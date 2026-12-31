@@ -1201,7 +1201,7 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
 }
 
 /**
- * The removals from the game of an effect's records (#2297, `game/removeFromGame.ts`), in the order of the records: one
+ * The removals from the game of an effect's records (#2297, `game/instructions/removeFromGame.ts`), in the order of the records: one
  * `removedFromGame` for each record that removed a card, with the selector it came from, read from the shape it wrote:
  * a `remove` with `removed` (the player's pick), a `remove` with `cards` (the top of the dilemma pile), and the `removed`
  * of a reveal's `revealDilemmas` record (the cards revealed this way). Each card is found in the discard pile, flagged.
@@ -1238,7 +1238,7 @@ export function removedFromGameEventsOf(table: TableState, effect: PlayEffectRec
 }
 
 /**
- * The returns of an effect's records (#2553, `game/returnToHand.ts`): one `returned` for each `return` record that names a
+ * The returns of an effect's records (#2553, `game/instructions/return.ts`): one `returned` for each `return` record that names a
  * card, each found in the hand. A return of no card, or skipped, gives none.
  */
 export function returnedEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {

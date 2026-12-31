@@ -104,7 +104,7 @@
 //   pass a test (#2197, U.S.S. Phoenix), with a source after them (#2264, the bot's brig), or each card removed from
 //   the game that passes it (#2282, Elder T'Pol). Its event is `taken`. A pick into the draw deck or onto its top is the
 //   verb place (#2359).
-// - `removeFromGame`: the verb remove from the game (#2297, `game/removeFromGame.ts`; Glossary › remove from the game,
+// - `removeFromGame`: the verb remove from the game (#2297, `game/instructions/removeFromGame.ts`; Glossary › remove from the game,
 //   p. 19) of the cards of its selector (`RemoveOf`): one dilemma with no card placed on it, in the core or placed on a
 //   mission card of the player (#2013, Borg Nanoprobes); the top cards of the player's own dilemma pile, no pick (#2284,
 //   Rayva Bureaucratic Ally); or the cards the stage's reveal revealed "this way" that have a copy beneath one of the
@@ -176,6 +176,9 @@ import type { StopInstruction } from './instructions/stop';
 import type { UnstopInstruction } from './instructions/unstop';
 import type { LoseInstruction } from './instructions/lose';
 import type { ForbidInstruction } from './instructions/forbid';
+import type { ReturnInstruction } from './instructions/return';
+import type { RemoveFromGameInstruction } from './instructions/removeFromGame';
+import type { ScoreInstruction } from './instructions/score';
 
 // The data half of the moved instruction kinds (#3219), re-exported so that no file that imports from here changes.
 export {
@@ -236,6 +239,19 @@ export {
   cannotAttemptEventMissionThisTurn,
   cannotBeginCombatThisTurn,
 } from './instructions/forbid';
+export { type ReturnOf, type ReturnInstruction, returnEvent, returnRandomPresent } from './instructions/return';
+export {
+  type RemoveOf,
+  type RemoveFromGameInstruction,
+  removeFromDiscardUpTo,
+  removeEachFromDiscard,
+  removeDilemmaFromGame,
+  removeThisFromGame,
+  removeSourceFromGame,
+  removeTopDilemmasFromGame,
+  removeRevealedDilemmasFromGame,
+} from './instructions/removeFromGame';
+export { type ScoreInstruction, score, losePoints, scorePerPick, scorePerUserSpecies } from './instructions/score';
 
 /** How many cards an examine may take: a fixed number, or one for each different card of the core with a keyword. */
 export type ExamineTakeCount = { kind: 'fixed'; count: number } | { kind: 'differentCoreKeyword'; keyword: string };
@@ -845,35 +861,6 @@ export const fromHandWithCount = (
         ? { ...of, count: of.perMission.each * read.missionsCounted(of.perMission.test) }
         : of;
 
-export interface ScoreInstruction {
-  kind: 'score';
-  points: number;
-  /** `points` for each card the instruction before picked (#1909, Ba'ku Planet: "Score 5 points for each."). */
-  perPick?: true;
-  /**
-   * `points` for each different species of the cards of the selector (#2262, Risa Shore Leave: the users of the cover):
-   * each personnel's whole `species` value, as Cheron counts.
-   */
-  perSpeciesOf?: CardSelector;
-  /**
-   * `points` for each unstopped personnel of the cards of the selector (#2461, One With the Borg: "score 5 points for
-   * each personnel you command but do not own"). A stopped personnel meets no "for each … you command" (#1751).
-   */
-  perPersonnelOf?: CardSelector;
-  /**
-   * `points` for each mission slot of the player marked completed (#2869, Telari: "lose 5 points for each completed
-   * mission you command"), as the download's `perCompletedMission` counts them. With none completed, no points.
-   */
-  perCompletedMission?: true;
-  /**
-   * Only while the player commands a mission of this type, else no points (#2402, Homeward Bound: "if you command a
-   * planet mission, lose 5 points"). "You command each card you have in play" (Play and Draw Cards › Important Game
-   * Terms, p. 9), the missions too.
-   */
-  ifCommandsMission?: 'planet' | 'space';
-  may?: boolean;
-}
-
 /**
  * An instruction on the dilemma about to be revealed (#2186, step 3.b), the face-down top card of the dilemma stack, which the
  * use records by its instance id and no log names: `overcome`, James T. Kirk Original Thinker's "to prevent and overcome
@@ -1157,40 +1144,6 @@ export function eventsInPlayTest(of: EventsInPlayOf, bound: number): DownloadTes
 }
 
 /**
- * The verb return (#2553), the effect's: the events in play of its selector, which the player picks, each to its
- * owner's hand, which in a practice game is the player's own. Rule of Acquisition #76's "Return a Rule to its owner's
- * hand.": `exactly` one event of the test, the order's own card among the candidates (`destroyEventCandidates`); with
- * fewer candidates than `count`, every one, so with none the instruction has no effect: "you may take that action even if it
- * will have no effect." (Glossary › actions › Effects, p. 15). The cards placed on an event go to the discard pile, as
- * a destroy's do. A cost's return is the cost step's (`CostReturnOf`). Its event is `returned`.
- *
- * `randomPresent` (#2784, Rachel Garrett Displaced Captain's "randomly return one of your personnel present to his or her
- * owner's hand"): one other unstopped personnel of the player's in the away team or crew of the ability's own card, which
- * the page rolls (`withShuffleOrders`), with no pick. "You cannot use another card's text to affect one of your stopped
- * personnel" (Glossary › stopped, p. 20). With none left the instruction has no effect.
- *
- * `eventSubject` (#2880): the personnel the trigger's use named (`CardSelector`), each still in play, to the hand, with
- * no pick: Phlox Damaged Doctor's "return that personnel to his or her owner's hand", Elim Garak Plain, Simple Tailor's
- * "take this personnel into your hand". With none in play the instruction has no effect.
- *
- * `commandedPersonnel` (#2910): one unstopped personnel the player commands that passes `test`, the player's pick, Willard
- * Decker Recommended Replacement's "return your [TOS] personnel who has a cost of 4 or more to his or her owner's hand":
- * the played card itself may be the one. Not a "may": with a candidate the player must pick one; with none the instruction has
- * no effect. "You cannot use another card's text to affect one of your stopped personnel" (Glossary › stopped, p. 20).
- */
-export interface ReturnInstruction {
-  kind: 'return';
-  of: ReturnOf;
-}
-
-/** The selectors of the effect's verb return (`ReturnInstruction`). */
-export type ReturnOf =
-  | EventsInPlayOf
-  | { kind: 'randomPresent' }
-  | { kind: 'eventSubject' }
-  | { kind: 'commandedPersonnel'; test: DownloadTest[]; testText: string };
-
-/**
  * "to remove a Damage card from that ship" (#2019): the player picks a Damage card (`isDamageCard`) placed on the ship
  * the subject's own card is aboard, or on the subject's card itself when it is a ship (#2188, the removal of damage at a
  * headquarters). With `from: 'yourShipsHere'` (#2188), on any of the player's ships on the ship row of the subject's
@@ -1257,80 +1210,6 @@ export interface TakeInstruction {
   of: TakeOf;
   to: TakeTo;
   /** A take the player may skip (#2872, Ilia Probing Simulacrum's "you may shuffle two personnel from your discard pile"). */
-  may?: true;
-}
-
-/**
- * The cards a `removeFromGame` takes (#2297), a selector of the verb remove from the game:
- * - `pickedDilemma`: "choose a dilemma with no cards on it in your core or on your mission and remove it from the game"
- *   (#2013, Borg Nanoprobes). The player picks one dilemma of the core or placed on any of their mission cards whose own
- *   `placedOn` is empty, never one under a mission. With `inCore` (#2402, Old Feelings' "a dilemma that has no cards on it in
- *   your core"), only those of the core. With `onMission` (#3053, Jane Taylor's "remove a Harbinger dilemma on a mission
- *   from the game"), only one placed on a mission card that passes its test, cards on it or not. With no such dilemma the
- *   instruction has no effect, and the player ends it (Glossary › actions › Effects, p. 15). With `pileTop` (#3090, Spock
- *   Science Officer's "examine the top four dilemmas of an opponent's dilemma pile and remove one from the game"), only
- *   one of the top `pileTop` cards of the table's dilemma pile; the others stay on top in the same order.
- * - `dilemmaPileTop`: the top `count` cards of the player's own dilemma pile, with no pick (#2284, Rayva Bureaucratic
- *   Ally's "each player removes the top two cards of his or her dilemma pile from the game"). In a bot game the dilemma
- *   pile of the table is the bot's, and no bot instruction removes from it, so the instruction removes nothing there.
- * - `revealedThisWay`: the cards the reveal of the stage's lead revealed (#2308, "the cards revealed this way", a
- *   selector of control flow), each with a copy beneath one of the player's missions of `withCopyBeneath`, by dilemma
- *   title, completed or not, with no pick: Joachim Sensible Challenger's "Remove each revealed dilemma that has a copy
- *   beneath your planet mission from the game."
- * - `thisCard`: the resolving event itself, "Remove this event from the game." (#2545, Common Purpose), as the last instruction
- *   of its resolve model, with no pick. The end of that stage (`finishResolving`) moves the event out of the resolving
- *   zone, removed from the game because its text says so (`removesItselfFromGame`), so the instruction moves nothing itself. A
- *   stage of its own lets the player confirm it after the play's choice. In an order (#2697), the interrupt the order
- *   played, which leaves the resolving zone removed from the game at once: Historical Monitor's "remove this interrupt
- *   from the game", one answer of a `chooseOne`, so no static `removeFromGame` of the row.
- * - `pickedFromSource` (#2543): 0 to `upTo` cards of `source` the player picks, Bajoran Gratitude Festival's "Remove up
- *   to four cards in your discard pile from the game". The discard pile's source leaves out the cards already removed
- *   from the game, which the table keeps there too (`sourceCardsOf`). With `atLeast` (#2657), the pick takes that many
- *   or more, Frantic Probe's "remove one or more of those dilemmas from the game" from the drawn dilemmas; with fewer
- *   cards in the source the instruction cannot run.
- * - `randomFromSource` (#2689): one card of `source` at random, with no pick, Warrior's Resolve's "Randomly select a card
- *   in your discard pile to be removed from the game". Glossary › selections (p. 19): "shuffle together all eligible cards
- *   … and let your opponent indicate a single card, at random". The page rolls it before the dispatch, as it rolls
- *   `randomFromHand`, so undo and reload remove the same card. The removed card is the stage's pick, which a `modify`'s
- *   `byPickedCost` after it reads. An empty source removes nothing (Glossary › actions › Effects, p. 15).
- * - `sourceCard` (#2457): the trigger row's own card wherever it now is, with no pick: Annexation Drone's and
- *   Pemberton's "When you lose command of this personnel, remove it from the game.", from the bot's `botCommanded`. A
- *   card gone already removes nothing. Distinct from `thisCard`, the resolving event.
- */
-export type RemoveOf =
-  | { kind: 'pickedDilemma'; inCore?: true; onMission?: { test: DownloadTest[]; testText: string }; pileTop?: number }
-  | { kind: 'thisCard' }
-  | { kind: 'sourceCard' }
-  // With `orEach` (#3044), `atLeast` or each card of the source when it holds fewer: Dukat Pah-Wraith Puppet's "remove two
-  // cards", an effect that does as much as it can (Glossary › actions › Effects, p. 15), where a cost must be paid in full.
-  | { kind: 'pickedFromSource'; source: CardSource; upTo: number; atLeast?: number; orEach?: true }
-  | { kind: 'randomFromSource'; source: CardSource }
-  // Each card of `source` that passes `test`, with no pick (#2639): Cultist Attack's "removes all interrupts in his or
-  // her discard pile from the game". The discard pile's source leaves out the cards removed already (`sourceCardsOf`).
-  | { kind: 'eachFromSource'; source: CardSource; test: DownloadTest[]; testText: string }
-  | { kind: 'dilemmaPileTop'; count: number }
-  // Joachim (#2308): each revealed dilemma with a copy beneath the player's planet mission. Helen Noel Enterprise
-  // Psychiatrist (#3090): each with a printed cost of `costAtLeast` or more that `requiresNoSkill`, read from its text
-  // (`textRequiresSkill`), since a play has no attempt for the bot's model to read.
-  | { kind: 'revealedThisWay'; withCopyBeneath: 'planet' }
-  | { kind: 'revealedThisWay'; costAtLeast: number; requiresNoSkill: true }
-  // The dilemma the trigger's `aboutToReturn` event names, while it is the face-up top card of the dilemma stack (#2637,
-  // Ambitious Intellect's "remove that dilemma from the game"), no pick. Its Resolve ends there, as Playing by the
-  // Rules' place ends it, so the return does not follow.
-  | { kind: 'eventDilemma' };
-
-/**
- * The verb remove from the game (#2297, `game/removeFromGame.ts`), of the cards of its selector (`RemoveOf`). Glossary ›
- * remove from the game (p. 19): "do not place it in any discard pile. Instead, separate it from all other cards in the
- * game." The table keeps such a card in the discard pile, flagged `removedFromGame`.
- */
-export interface RemoveFromGameInstruction {
-  kind: 'removeFromGame';
-  of: RemoveOf;
-  /**
-   * "You may remove two cards in your discard pile from the game to …" (#2849, Winn Adami Uneasy Shepherd): a "may" cost
-   * instruction, whose Skip leaves the instructions after it unrun, as Pemberton's "you may lose 5 points to …".
-   */
   may?: true;
 }
 
@@ -2517,9 +2396,6 @@ export const searchDilemmaPile = (): SearchDilemmaPileInstruction => ({ kind: 's
 /** The k of an `upTo` change of the draw (#2152): the player's pick, clamped to `0..upTo` and to the attempt's draw. */
 export const drawToSpendCount = (upTo: number, wanted: number, draw: number): number =>
   Math.max(0, Math.min(Math.floor(wanted), upTo, draw));
-export const score = (points: number): ScoreInstruction => ({ kind: 'score', points, may: true });
-/** "Lose `points` points" (#2189, Tosk Noble Prey): a score of minus `points`, which the score's clamp stops at 0. */
-export const losePoints = (points: number): ScoreInstruction => ({ kind: 'score', points: -points });
 /** "place each personnel and equipment on this planet into their owner's discard pile" (#2857, Genesis Planet). */
 export const discardAwayTeamHere = (): PlaceInstruction => ({
   kind: 'place',
@@ -2557,10 +2433,6 @@ export const eventInPlayToDeck = (): PlaceInstruction => ({
   of: { kind: 'pickedFromSource', source: { kind: 'eventsInPlay' }, upTo: 1, testText: 'an event' },
   to: { kind: 'drawDeck' },
 });
-/** A score of `points` for each card the instruction before picked, which runs with that instruction. */
-export const scorePerPick = (points: number): ScoreInstruction => ({ kind: 'score', points, perPick: true });
-/** "score 5 points for each different species of personnel who uses his or her skills to complete this mission" (#2262). */
-export const scorePerUserSpecies = (points: number): ScoreInstruction => ({ kind: 'score', points, perSpeciesOf: coverUsers() });
 export const chooseSkill = (exclude: string[]): ChooseValueInstruction => ({ kind: 'chooseValue', of: { kind: 'skill', exclude } });
 export const chooseAffiliation = (min: number): ChooseValueInstruction => ({ kind: 'chooseValue', of: { kind: 'affiliation', min } });
 export const removeDamage = (from?: RemoveDamageInstruction['from']): RemoveDamageInstruction => ({
@@ -2617,23 +2489,6 @@ export const fromDiscardIntoDeck = (upTo: number, testText: string, test: Downlo
   kind: 'take',
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, test, testText },
   to: { kind: 'drawDeck' },
-});
-/** "Return a Rule to its owner's hand." (#2553): the verb return, one event in play of `test` the player picks. */
-export const returnEvent = (testText: string, test: DownloadTest[]): ReturnInstruction => ({
-  kind: 'return',
-  of: { kind: 'eventsInPlay', exactly: { count: 1, test, testText } },
-});
-/** "Randomly return one of your personnel present to his or her owner's hand" (#2784): the verb return, on the page's roll. */
-export const returnRandomPresent = (): ReturnInstruction => ({ kind: 'return', of: { kind: 'randomPresent' } });
-/** "Remove up to `upTo` cards in your discard pile from the game" (#2543, Bajoran Gratitude Festival): the player's pick. */
-export const removeFromDiscardUpTo = (upTo: number): RemoveFromGameInstruction => ({
-  kind: 'removeFromGame',
-  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo },
-});
-/** "removes all interrupts in his or her discard pile from the game" (#2639, Cultist Attack): each card of the test. */
-export const removeEachFromDiscard = (testText: string, test: DownloadTest[]): RemoveFromGameInstruction => ({
-  kind: 'removeFromGame',
-  of: { kind: 'eachFromSource', source: { kind: 'discardPile' }, test, testText },
 });
 /** "then put the cards you set aside on top of your deck in any order" (#2569). */
 export const setAsideOnTop = (): PlaceInstruction => ({ kind: 'place', of: { kind: 'setAside' }, to: { kind: 'drawDeckTop' } });
@@ -2869,20 +2724,6 @@ export const exchangeKeywordTakes = (step: ExchangeInstruction, card: Downloaded
   (step.filter ?? []).every((f) => f.kind !== 'keyword' || words(card?.keywords).includes(f.keyword));
 /** Whether an exchange has a pick on neither side, so it runs with no input (#2302, The Trial Never Ended). */
 export const exchangeNeedsNoPick = (step: ExchangeInstruction): boolean => !step.original.pick && !step.replacement.pick;
-export const removeDilemmaFromGame = (): RemoveFromGameInstruction => ({ kind: 'removeFromGame', of: { kind: 'pickedDilemma' } });
-/** "Remove this event from the game." (#2545): the resolving event, as the last instruction of its resolve model. */
-export const removeThisFromGame = (): RemoveFromGameInstruction => ({ kind: 'removeFromGame', of: { kind: 'thisCard' } });
-/** "remove it from the game" of a trigger row (#2457): the row's own card, wherever it now is. */
-export const removeSourceFromGame = (): RemoveFromGameInstruction => ({ kind: 'removeFromGame', of: { kind: 'sourceCard' } });
-export const removeTopDilemmasFromGame = (count: number): RemoveFromGameInstruction => ({
-  kind: 'removeFromGame',
-  of: { kind: 'dilemmaPileTop', count },
-});
-/** "Remove each revealed dilemma that has a copy beneath your planet mission from the game." (#2308) */
-export const removeRevealedDilemmasFromGame = (withCopyBeneath: 'planet'): RemoveFromGameInstruction => ({
-  kind: 'removeFromGame',
-  of: { kind: 'revealedThisWay', withCopyBeneath },
-});
 export const downloadWithUsedSkill = (testText: string, test: DownloadTest[]): DownloadInstruction => ({
   ...download(1, testText, test),
   of: { kind: 'test', test, testText, usedSkill: true },
@@ -3044,8 +2885,6 @@ const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean 
     case 'restoreRange':
     case 'endAttempt':
       return true;
-    case 'removeFromGame':
-      return step.of.kind !== 'pickedDilemma' && step.of.kind !== 'pickedFromSource' && step.of.kind !== 'randomFromSource';
     case 'modify':
       return (
         // A modify of the picked card's cost (#2689) runs with the instruction that picked it; one of a ship the player picks
@@ -3055,8 +2894,6 @@ const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean 
         // A gain of the skills of the card the reveal before it revealed (#2949) runs with the reveal.
         step.gainsSkillsOfPicked !== undefined
       );
-    case 'score':
-      return step.perPick === true;
     // Not automatic: each of these leads a stage of its own.
     case 'playAsIfInHand':
     case 'searchDilemmaPile':
@@ -3069,7 +2906,6 @@ const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean 
     case 'removeDamage':
     case 'nameCard':
     case 'take':
-    case 'return':
     case 'reveal':
     case 'examine':
     case 'download':
