@@ -3,7 +3,7 @@
 // in play (or "exchange" or "replace" a card in play with another card), you have not "played" that card." So an
 // exchange is its own event, `exchanged`, derived from the verb's record in each entry kind that carries effect records.
 // The cards are invented.
-import { exchangeRecordName, runExchange } from '../../../app/decks/practice/game/exchange';
+import { exchangeRecordName, runExchange } from '../../../app/decks/practice/game/instructions/exchange/run';
 import { isPlayEffectRecord, type EffectStepRecord, type RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { runStage } from '../../../app/decks/practice/game/runStage';
 import { initialGameState } from '../../../app/decks/practice/game/state';

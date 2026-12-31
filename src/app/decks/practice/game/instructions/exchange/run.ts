@@ -1,5 +1,6 @@
-// The verb exchange of the shared interpreter (#2302, Glossary › exchange, p. 17): "When one card is exchanged for
-// another, any effects that were about to happen to the original card are transferred to the replacement." Each side
+// The run of the instruction kind `exchange` (#3230), its candidates and its records. The verb exchange of the shared
+// interpreter (#2302, Glossary › exchange, p. 17): "When one card is exchanged for another, any effects that were about
+// to happen to the original card are transferred to the replacement." Each side
 // gives one card, read before either move; then the replacement goes to the original's place and the original to the
 // replacement's, through the move primitive (`moveCards`), and the transfer applies by the original's place.
 //
@@ -14,7 +15,7 @@
 // modelled yet, and its stage is refused. `exchangedEventsOf` (`gameEvents.ts`) reads these records back as the
 // exchange event.
 
-import type { CardInstance, MoveTarget, TableState } from '../tableReducer';
+import type { CardInstance, MoveTarget, TableState } from '../../../tableReducer';
 import {
   downloadTakes,
   exchangeAffiliationOf,
@@ -22,15 +23,47 @@ import {
   type ExchangePlace,
   type ExchangeSide,
   type ExchangeInstruction,
-} from '../../../../lib/effectSteps';
-import { underUnfacedOf } from '../gameEvents';
-import { exchangeCandidatesOf, exchangeMatches, presentPersonnelGroups, type PersonnelCandidateGroup } from '../personnelChoice';
-import { beneathMissionCards, discardPileCards } from '../orders';
-import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
-import { cardName, missionName } from './record/entryFor';
-import type { EffectStepInput } from './state';
-import { moveCards, type MovePlace } from './move';
-import { headquartersDestinationsOf } from './place';
+} from '../../../../../../lib/effectSteps';
+import { underUnfacedOf } from '../../../gameEvents';
+import { exchangeCandidatesOf, exchangeMatches, presentPersonnelGroups, type PersonnelCandidateGroup } from '../../../personnelChoice';
+import { beneathMissionCards, discardPileCards } from '../../../orders';
+import type { EffectStepRecord, RecordEntry } from '../../record/entries';
+import { cardName, missionName } from '../../record/entryFor';
+import type { EffectStepInput, GameState } from '../../state';
+import { moveCards, type MovePlace } from '../../move';
+import { headquartersDestinationsOf } from '../../place';
+import type { PendingTrigger } from '../../pending';
+
+/**
+ * The records of the stages an exchange leads (#3230), one member for each name the kind owns. It writes `take`'s record
+ * `fromDiscard` too (`exchangeRecordName`), which `game/instructions/take.ts` owns.
+ */
+export type ExchangeRecord =
+  // An exchange (#1765): the hand's personnel and the table's; `replaced` when the table's went to the discard pile.
+  | { step: 'exchange'; fromHand: string; fromTable: string; replaced?: true }
+  // An exchange with the top of the draw deck (#2023, Seven of Nine Efficient Analyst): the hand card put on top. The
+  // card taken into hand is not named, as a draw names none. With no `card`, the hand or the draw deck was empty.
+  // With `hand` (#3055, Yelgrun Blunt Negotiator): the cards of the hand put on the bottom of the draw deck, in their
+  // shuffled order, for as many from its bottom, not named either; empty, no card was exchanged. No `card` then.
+  | { step: 'exchangeTop'; card?: string; hand?: string[] }
+  // The faced dilemma a trigger's "about to be overcome" event named (#2170, The Trial Never Ended), by name, put on
+  // top of the dilemma pile; the card it `took` from there, now beneath `mission`, overcome. None of the three when
+  // the dilemma pile was empty or the dilemma had left the stack.
+  | { step: 'exchangeDilemma'; card?: string; took?: string; mission?: string }
+  // The dilemma the exchange of the dilemma about to be faced (`exchangeWithDualUnder`, #2302) took off the top of
+  // the stack, now beneath `mission`, and the one it `took` from beneath it, now face down on top of the stack
+  // (#2187), by name. None of the three with no exchange.
+  | { step: 'exchangeFacedDilemma'; card?: string; took?: string; mission?: string }
+  // The exchange of the trigger's card beneath `mission` with a card of the core (#2568): the `card` now in the core,
+  // the one it `took` now beneath the mission. None of the three with no exchange. With `from` `drawDeckTop` (#3042):
+  // the top card of the draw deck, the `card` now beneath `mission`, with the one it `took` from beneath it, now on top.
+  | { step: 'exchangeBeneath'; card?: string; took?: string; mission?: string; from?: 'drawDeckTop' }
+  // The exchange of a personnel present with one of the discard pile (#2955): the `card` now in the discard pile, the
+  // one it `took` now in the attempt at `mission`. None of the three with no exchange. With `into` (#3043): `hand`, a
+  // card of the hand with one of the discard pile, which it `took` into the hand, with no `mission`; `play`, the
+  // ability's own card, whose away team or crew at `mission` the one it `took` joins, and `removed` that card when the
+  // stage then removed it from the game (Borum Selfless Hero).
+  | { step: 'exchangeDiscard'; card?: string; took?: string; mission?: string; into?: 'hand' | 'play'; removed?: string[] };
 
 /**
  * The dilemmas a `beneathMission` side may take: those beneath the attempted mission, of the instruction's filter: no attempt
@@ -47,6 +80,15 @@ export function beneathMissionCandidatesOf(table: TableState, log: RecordEntry[]
     : under.map((c) => ({ id: c.id, dilemmaType: String(c.card?.dilemmatype ?? '').toLowerCase() }));
   const ids = new Set(unfaced.filter((c) => !filter.some((f) => f.kind === 'dual') || c.dilemmaType === 'd').map((c) => c.id));
   return under.filter((c) => ids.has(c.id));
+}
+
+/**
+ * The dilemmas an exchange stage may take beneath the attempted mission (#2187, #2302): of its filter, for Telle Macet's
+ * Aide those that no attempt faced this turn (`underUnfacedOf`), only the dual ones (`beneathMissionCandidatesOf`).
+ */
+export function faceExchangeCandidatesOf(state: Pick<GameState, 'table' | 'log'>, pending: Pick<PendingTrigger, 'stage'>): CardInstance[] {
+  const lead = pending.stage.lead;
+  return lead.kind === 'exchange' ? beneathMissionCandidatesOf(state.table, state.log, lead) : [];
 }
 
 /**
@@ -164,7 +206,7 @@ function groupMissionName(table: TableState, group: MoveTarget): string {
 const slotBeneath = (table: TableState, id: string): number => table.missions.findIndex((m) => m.underMission.some((c) => c.id === id));
 
 /** The name a record gives an exchange stage: the shape its pair of places wrote before the verb. */
-export const exchangeRecordName = (step: ExchangeInstruction): EffectRecordStepName =>
+export const exchangeRecordName = (step: ExchangeInstruction): ExchangeRecord['step'] | 'fromDiscard' =>
   step.original.place.kind === 'sourceCard' ||
   (step.original.place.kind === 'drawDeckTop' && step.replacement.place.kind === 'beneathMission')
     ? 'exchangeBeneath'

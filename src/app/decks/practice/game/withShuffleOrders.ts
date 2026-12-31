@@ -347,17 +347,13 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
     const steps = subject.stage.steps;
     let out = action;
     // The rolls of the moved kinds (#3217), from their game halves (`game/instructions/`), with the stage's subject. A roll
-    // whose runner says so (`rollEnds`) is the stage's order and ends here: a draw of dilemmas', or a shuffle of the
-    // dilemma pile's (#3225), less the cards revealed this way that the stage removes from the game. A random discard's
+    // whose runner says so (`rollEnds`) is the stage's order and ends here: a draw of dilemmas', a shuffle of the
+    // dilemma pile's (#3225), or an exchange of the whole hand's (#3230, Yelgrun Blunt Negotiator), less the cards revealed this way that the stage removes from the game. A random discard's
     // roll (#3222, Disruptive Presence), a shuffle of the draw deck's order, and a download's order and warnings (#3229)
     // go on.
     const rolled = movedRolls(steps, table, action, subject, checkRules);
     if (rolled.ends) return rolled.action ?? action;
     if (rolled.action) out = rolled.action;
-    // Yelgrun Blunt Negotiator's exchange of the whole hand (#3055) carries the order the hand is shuffled in.
-    const exchanged = instructionOf(steps, 'exchange');
-    if (!action.order && exchanged?.original.place.kind === 'hand' && exchanged.original.all)
-      return { ...out, order: shuffledIds(table.hand) };
     return out;
   }
   if (action.type === 'downloadForCharge') {

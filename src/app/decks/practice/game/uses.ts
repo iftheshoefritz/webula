@@ -22,7 +22,7 @@ import { printedCostOf, tableViewOf } from '../tableView';
 import { playConditionOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
 import { orderCardOf, orderRandomCandidatesOf, scoreStepPoints, triggerUnstopScopeOf } from '../orders';
-import { EffectStage, exchangeNeedsNoPick, placeNeedsNoPick, stagesOf, type UnstopInstruction } from '../../../../lib/effectSteps';
+import { EffectStage, placeNeedsNoPick, stagesOf, type UnstopInstruction } from '../../../../lib/effectSteps';
 import type { GameEventOf } from '../../../../lib/triggers/model';
 import { namesEventSubject, responseOfRow, eventMissionIndex, subjectCountOf, triggerRowsOf } from '../../../../lib/triggers';
 import {
@@ -198,8 +198,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
   switch (step.kind) {
     case 'place':
       return placeNeedsNoPick(step);
-    case 'exchange':
-      return exchangeNeedsNoPick(step);
       // Input: each of these waits for a pick or a choice of the player.
       return false;
     default:

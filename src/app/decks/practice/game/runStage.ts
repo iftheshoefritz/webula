@@ -14,7 +14,6 @@ import {
 import { type EffectRecordStepName, type EffectStepRecord, costDiscardedIdsOf } from './record/entries';
 import { cardName } from './record/entryFor';
 import { moveCards } from './move';
-import { exchangeRecordName, runExchange } from './exchange';
 import {
   handPlaceCandidates,
   pickedFromSourceCandidates,
@@ -41,10 +40,8 @@ export const recordStepName = (step: Instruction): EffectRecordStepName =>
     ? runnerOf(step).recordName(step)
     : step.kind === 'place'
       ? placeRecordName(step)
-      : step.kind === 'exchange'
-        ? exchangeRecordName(step)
-        : // Every kind is named above (#3166); a kind the code no longer knows, from a saved game, keeps its own name.
-          (unhandledKind(step) ?? (step as { kind: EffectRecordStepName }).kind);
+      : // Every kind is named above (#3166); a kind the code no longer knows, from a saved game, keeps its own name.
+        (unhandledKind(step) ?? (step as { kind: EffectRecordStepName }).kind);
 
 // Applies the instructions of a stage in order (#1863), checked against the table as each per-kind reducer before it
 // checked them: null when the input does not fit the stage, so a stale dispatch changes nothing. The first instruction
@@ -275,18 +272,6 @@ export function runStage(
         run.tail.placedBeneath = { cards: ran.record.cards, mission: ran.record.mission };
       else if ((ran.record.step === 'topOnThis' || ran.record.step === 'inPlayOnThis') && 'cards' in ran.record)
         run.tail.placedOnThis = [...(run.tail.placedOnThis ?? []), ...ran.record.cards];
-      continue;
-    }
-    if (step.kind === 'exchange') {
-      // The verb exchange (#2302, `game/exchange.ts`): a pick is always the stage's lead; The Trial Never Ended's
-      // exchange, with no pick, may follow another instruction.
-      if ((step.original.pick || step.replacement.pick) && !lead) return null;
-      const used = subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;
-      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
-      const ran = runExchange(run.table, state.log, used, step, input, source);
-      if (!ran) return null;
-      run.table = ran.table;
-      if (lead) run.record = ran.record;
       continue;
     }
     // Every instruction below leads its stage.

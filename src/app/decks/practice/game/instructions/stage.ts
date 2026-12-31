@@ -145,11 +145,14 @@ export interface RecordSpec<R> {
 
 /**
  * What the game half of an instruction kind answers for the questions across kinds (the registry,
- * `game/instructions/index.ts`). `R` is the records of the stages the kind leads.
+ * `game/instructions/index.ts`). `R` is the records of the stages the kind leads, which its `records` own. `W` (#3230)
+ * is the record names it writes and does not own, each owned by another moved kind, which the registry checks against
+ * the moved names: `fromDiscard`, `take`'s, for an exchange of the discard pile with the draw deck, and for a place
+ * (#3231). None by default.
  */
-export interface InstructionRunner<I extends Instruction, R extends { step: string }> {
+export interface InstructionRunner<I extends Instruction, R extends { step: string }, W extends string = never> {
   /** The name a record gives the stage the instruction leads (`recordStepName`). */
-  recordName: (i: I) => R['step'];
+  recordName: (i: I) => R['step'] | W;
   /** Whether a trigger's stage led by the instruction runs with no panel, at once (`stageNeedsNoInput`). */
   leadsWithoutInput: (i: I) => boolean;
   /**

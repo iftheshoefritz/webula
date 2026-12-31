@@ -6,7 +6,6 @@ import { cardDisplayName } from '../../../../lib/cardCount';
 import { CardInstance, findInstanceAnywhere, resolvingTop, TableState } from '../tableReducer';
 import { resolvingPlayEntryOf, resolvingTopRecord, withPlaysInProgress } from './effectInProgress';
 import type { GameState } from './state';
-import { beneathMissionCandidatesOf } from './exchange';
 import { shownCardsOf } from './show';
 import { handPlaceCandidates } from './place';
 import { mayBegin } from './combat';
@@ -588,18 +587,6 @@ export function unchosenCandidatesOf(
   const cards = shownCardsOf(state.table, { kind: 'unchosenDilemmas' }, { used: state.log[pending.entry] });
   const of = lead.kind === 'place' ? lead.of : undefined;
   return of?.kind === 'unchosenDilemmas' ? cards.filter((c) => unchosenTypeTakes(of, c.card)) : cards;
-}
-
-/**
- * The dilemmas an exchange stage may take beneath the attempted mission (#2187, #2302): of its filter, for Telle Macet's
- * Aide those that no attempt faced this turn (`underUnfacedOf`), only the dual ones (`beneathMissionCandidatesOf`).
- */
-export function faceExchangeCandidatesOf(
-  state: { table: TableState; log: RecordEntry[] },
-  pending: Pick<PendingTrigger, 'stage'>,
-): CardInstance[] {
-  const lead = pending.stage.lead;
-  return lead.kind === 'exchange' ? beneathMissionCandidatesOf(state.table, state.log, lead) : [];
 }
 
 export const isTriggerUsed = (entry: RecordEntry): entry is Extract<RecordEntry, { kind: 'triggerUsed' }> =>

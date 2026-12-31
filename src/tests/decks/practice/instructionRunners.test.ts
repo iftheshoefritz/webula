@@ -62,7 +62,17 @@ import {
   stopThis,
   subtractRequirementSkill,
   unstop,
+  exchangeDiscardWithDeck,
+  exchangeHandWithDiscard,
+  exchangePersonnelFromHand,
+  exchangePresentWithDiscard,
+  exchangeThisWithDiscard,
+  exchangeTopForBeneath,
+  exchangeWithDualUnder,
+  exchangeWithPileTop,
+  exchangeWithTop,
   type CombatInstruction,
+  type ExchangeInstruction,
   type Instruction,
   type RemoveFromGameInstruction,
 } from '../../../lib/effectSteps';
@@ -998,6 +1008,135 @@ describe('the roll of a moved download (#3229)', () => {
     walk(RULE_TRIGGER_ROWS);
     expect(found).toBeGreaterThan(50);
     expect(bad).toEqual([]);
+  });
+});
+
+describe('the records of a moved exchange (#3230)', () => {
+  it.each<[EffectStepRecord, string]>([
+    [{ step: 'exchange', fromHand: 'Invented A', fromTable: 'Invented B' }, 'exchanged Invented A for Invented B'],
+    [
+      { step: 'exchange', fromHand: 'Invented A', fromTable: 'Invented B', replaced: true },
+      'replaced Invented B with Invented A, Invented B went to the discard pile',
+    ],
+    [{ step: 'exchangeTop', card: 'Invented A' }, 'put Invented A on top of the draw deck and took the top card into hand'],
+    [{ step: 'exchangeTop' }, 'exchanged no card'],
+    [
+      { step: 'exchangeTop', hand: ['Invented A', 'Invented B'] },
+      'shuffled the hand and put Invented A and Invented B on the bottom of the draw deck for as many cards from its bottom',
+    ],
+    [
+      { step: 'exchangeDilemma', card: 'Invented D', took: 'Invented E', mission: 'Invented M' },
+      'exchanged Invented D with Invented E from the top of the dilemma pile; Invented E is overcome beneath Invented M',
+    ],
+    [{ step: 'exchangeDilemma' }, 'exchanged no dilemma'],
+    [
+      { step: 'exchangeFacedDilemma', card: 'Invented D', took: 'Invented E', mission: 'Invented M' },
+      'exchanged Invented D with Invented E from beneath Invented M; Invented D goes beneath it',
+    ],
+    [
+      { step: 'exchangeBeneath', card: 'Invented A', took: 'Invented B', mission: 'Invented M' },
+      'exchanged Invented A from beneath Invented M with Invented B from the core; Invented B goes beneath it',
+    ],
+    [
+      { step: 'exchangeBeneath', card: 'Invented A', took: 'Invented B', mission: 'Invented M', from: 'drawDeckTop' },
+      'exchanged Invented A from the top of the draw deck with Invented B from beneath Invented M; Invented B goes on top of the draw deck',
+    ],
+    [
+      { step: 'exchangeDiscard', card: 'Invented A', took: 'Invented B', mission: 'Invented M' },
+      'exchanged Invented A with Invented B from the discard pile; Invented B joins the attempt at Invented M',
+    ],
+    [
+      { step: 'exchangeDiscard', card: 'Invented A', took: 'Invented B', into: 'hand' },
+      'exchanged Invented A from hand with Invented B from the discard pile; Invented B goes into hand',
+    ],
+    [
+      { step: 'exchangeDiscard', card: 'Invented A', took: 'Invented B', mission: 'Invented M', into: 'play', removed: ['Invented A'] },
+      'exchanged Invented A with Invented B from the discard pile; Invented B takes that place at Invented M, removed Invented A from the game',
+    ],
+    [{ step: 'exchangeDiscard', into: 'play' }, 'exchanged no personnel'],
+    // `take`'s record, which an exchange of the discard pile with the draw deck writes (#2303).
+    [
+      { step: 'fromDiscard', cards: ['Invented A'], fromDeck: ['Invented B'] },
+      'exchanged Invented A of the discard pile with Invented B of the draw deck',
+    ],
+  ])('loads %j and reads it as before', (record, words) => {
+    expect(isEffectStepRecord(JSON.parse(JSON.stringify(record)))).toBe(true);
+    expect(text(record).toLowerCase()).toContain(words.toLowerCase());
+  });
+
+  it.each([
+    { step: 'exchange', fromHand: 'Invented A' },
+    { step: 'exchangeBeneath', from: 'hand' },
+    { step: 'exchangeDiscard', into: 'hand', removed: ['Invented A'] },
+    { step: 'exchangeDiscard', into: 'library' },
+    { step: 'exchangeDiscard', card: 'Invented A', took: 'Invented B', into: 'hand', mission: 'Invented M' },
+    { step: 'exchangeTop', card: 'Invented A', hand: ['Invented B'] },
+    { step: 'exchangeTop', card: '' },
+    { step: 'exchangeDilemma', card: 'Invented D' },
+    { step: 'exchangeFacedDilemma', took: 'Invented E' },
+  ])('refuses %j', (record) => {
+    expect(isEffectStepRecord(record)).toBe(false);
+  });
+
+  // Yelgrun Blunt Negotiator's exchange (#3055), which has no builder.
+  const wholeHand: ExchangeInstruction = {
+    kind: 'exchange',
+    original: { place: { kind: 'hand' }, all: true },
+    replacement: { place: { kind: 'drawDeckBottom' } },
+  };
+
+  it.each<[Instruction, string]>([
+    [exchangeWithPileTop(), 'exchangeDilemma'],
+    [exchangeWithDualUnder(), 'exchangeFacedDilemma'],
+    [exchangeDiscardWithDeck(3), 'fromDiscard'],
+    [exchangeWithTop(), 'exchangeTop'],
+    [wholeHand, 'exchangeTop'],
+    [exchangePersonnelFromHand({ affiliation: 'vidiian' }), 'exchange'],
+    [exchangePresentWithDiscard(), 'exchangeDiscard'],
+    [exchangeHandWithDiscard('an Orb', [], 'a personnel', []), 'exchangeDiscard'],
+    [exchangeThisWithDiscard('a personnel', []), 'exchangeDiscard'],
+    [exchangeTopForBeneath('Invented Mission'), 'exchangeBeneath'],
+  ])('names the stage of %j as before', (step, name) => {
+    expect(recordStepName(step)).toBe(name);
+  });
+
+  const card = (id: string): CardInstance => ({ id, face: 'up', card: { name: id, type: 'personnel' } }) as unknown as CardInstance;
+  const table: TableState = { ...initialTableState, hand: [card('h1'), card('h2')], drawDeck: ['d1', 'd2', 'd3'].map(card) };
+  const run = (steps: Instruction[], input: Record<string, unknown> = {}) => {
+    const stage = { index: 0, lead: steps[0], steps, may: false };
+    const pending = { entry: 0, name: 'src', target: { source: 'src', index: 0 }, stage };
+    const subject = { kind: 'trigger', pending, stage };
+    return runStage(initialGameState(table), subject as unknown as Parameters<typeof runStage>[1], input);
+  };
+
+  // A pick is the stage's lead: an exchange with one, after another instruction, refuses the stage, as it did above the
+  // guard of `runStage` before the move.
+  it('refuses an exchange with a pick that does not lead its stage', () => {
+    expect(run([exchangeWithTop()], { handId: 'h1' })).not.toBeNull();
+    expect(run([draw(1), exchangeWithTop()], { handId: 'h1' })).toBeNull();
+  });
+
+  // An exchange with no pick may follow another instruction, and writes no record then: the lead's record stands.
+  it('runs an exchange with no pick after the instruction that leads its stage', () => {
+    const ran = run([draw(1), wholeHand]);
+    expect(ran?.record.step).toBe('draw');
+    // The draw leaves h1, h2 and d1 in the hand and two cards in the deck: the first two of the hand go for those two.
+    expect(ran?.table.hand.map((c) => c.id).sort()).toEqual(['d1', 'd2', 'd3']);
+    expect(ran?.table.drawDeck.map((c) => c.id)).toEqual(['h1', 'h2']);
+  });
+
+  it("rolls the hand's order, which ends the stage's rolls, and keeps the order an action holds", () => {
+    const action = { type: 'effectStep' as const };
+    const rolled = movedRolls([wholeHand, shuffle()], table, action);
+    expect(rolled.ends).toBe(true);
+    expect([...rolled.action!.order!].sort()).toEqual(['h1', 'h2']);
+    expect(movedRollOf([wholeHand], table, { ...action, order: ['h2', 'h1'] })).toBeUndefined();
+    expect(movedRollOf([exchangeWithTop()], table, action)).toBeUndefined();
+  });
+
+  it('owns its six record names, and not the fromDiscard it writes', () => {
+    for (const name of ['exchange', 'exchangeTop', 'exchangeDilemma', 'exchangeFacedDilemma', 'exchangeBeneath', 'exchangeDiscard'])
+      expect(isMovedRecordName(name)).toBe(true);
   });
 });
 

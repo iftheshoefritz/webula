@@ -748,7 +748,7 @@ const exchangedEvent = (
 
 /**
  * The exchanges of an effect's records (#2303): one `exchanged` for each record of the verb `exchange`, read back from
- * the shape its pair of places writes (`game/exchange.ts`), with each card found at the place it went to. A record of
+ * the shape its pair of places writes (`game/instructions/exchange/run.ts`), with each card found at the place it went to. A record of
  * no exchange (no card on a side, or skipped) gives none.
  */
 export function exchangedEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {

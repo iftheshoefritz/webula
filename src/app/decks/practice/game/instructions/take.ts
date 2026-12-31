@@ -2,7 +2,7 @@
 // check and log text. Its data half is `src/lib/instructions/take.ts`.
 //
 // The record `fromDiscard` is this half's, whole: `place` (`placeRecordName`, `game/place.ts`) and `exchange`
-// (`exchangeRecordName`, `game/exchange.ts`) write it too, with fields a take never writes (`fromDeck`, `fromShip`,
+// (`exchangeRecordName`, `game/instructions/exchange/`) write it too, with fields a take never writes (`fromDeck`, `fromShip`,
 // `to: 'attempt'`, …), so its check and its clauses here read every variant of it.
 //
 // The verb take of the shared interpreter (#2360): the cards of the row's selector (`TakeOf`) into the hand, the draw
