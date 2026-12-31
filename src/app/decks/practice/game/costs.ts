@@ -2,6 +2,7 @@
 // play's cost (personnel, a download, a use of a card, a discard), a Dismiss, and the cost of an order or an
 // ability (`costPaid`, over the cost steps of `src/lib/costSteps.ts`).
 
+import { unhandledKind } from '../../../../lib/unhandledKind';
 import { cannotBeStoppedOn, CardInstance, findInstanceAnywhere, TableState, tableReducer } from '../tableReducer';
 import { costPlayOf } from '../../../../lib/playCost';
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
@@ -429,6 +430,8 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
   if (step.kind === 'choose') return {};
   // Chang Gorkon's Chief of Staff (#2984): "lost 2 Treachery".
   if (step.kind === 'lose') return { lostSkill: { skill: step.skill, level: step.level } };
+  if (step.kind === 'score') return { lostPoints: paid.lostPoints ?? 0 };
+  unhandledKind(step);
   return { lostPoints: paid.lostPoints ?? 0 };
 }
 
@@ -662,8 +665,12 @@ function costStepPaid(
   // "Lose 5 points" (#2020): refused at a score of 0, "you must have points to lose to pay this cost" (Play and Draw
   // Cards › Paying Costs, p. 8); a lower score pays it and falls to 0.
   // A trigger's (#2186, Jean-Luc Picard Bearer of Ill Tidings) is paid at 0 too, losing 0 (`loseAtZero`).
-  if (step.points >= 0 || (start.score < 1 && !payment.loseAtZero)) return null;
-  const table = tableReducer(start, { type: 'adjustScore', delta: step.points });
-  const lost = start.score - table.score;
-  return lost > 0 || payment.loseAtZero ? { table, paid: { step, names: [], lostPoints: lost } } : null;
+  if (step.kind === 'score') {
+    if (step.points >= 0 || (start.score < 1 && !payment.loseAtZero)) return null;
+    const table = tableReducer(start, { type: 'adjustScore', delta: step.points });
+    const lost = start.score - table.score;
+    return lost > 0 || payment.loseAtZero ? { table, paid: { step, names: [], lostPoints: lost } } : null;
+  }
+  unhandledKind(step);
+  return null;
 }
