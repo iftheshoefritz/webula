@@ -200,34 +200,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
       return placeNeedsNoPick(step);
     case 'exchange':
       return exchangeNeedsNoPick(step);
-    case 'modify':
-      return (
-        // The change of the personnel the use named (#2636, Delegated Assignment).
-        step.of.kind === 'eventSubject' ||
-        // The keyword the personnel present the use named gains (#2949, T'Les Syrrannite).
-        (step.of.kind === 'presentSubject' && !step.gainsSkillOf) ||
-        // The attempted mission's attribute requirements (#2954, Chakotay Steadfast Commander), and the span and
-        // requirement skills of that mission on the trigger's own card (#2954, Wixiban Old Friend).
-        step.of.kind === 'attemptedMission' ||
-        (step.of.kind === 'thisCard' &&
-          !step.may &&
-          (!!step.bySpanOfAttemptedMission || !!step.gainsRequirementSkillsOfAttemptedMission)) ||
-        // Set numbers on the trigger's own card (#2799, Tugat, Richard Castillo Assuming Command): nothing to pick.
-        (step.of.kind === 'thisCard' &&
-          !step.may &&
-          !step.gainsSkillOf &&
-          !step.gainsSkillsOf &&
-          !step.byPickedAttributeOf &&
-          Object.keys(step.changes).length > 0) ||
-        // Set numbers on each personnel of a test the player commands (#2974, Karyn Archer Displaced Descendant).
-        (step.of.kind === 'commandedPersonnel' &&
-          !step.may &&
-          !step.gainsSkillOf &&
-          !step.gainsSkillsOf &&
-          !step.byPickedAttributeOf &&
-          !step.byPickedCost &&
-          Object.keys(step.changes).length > 0)
-      );
     // Input: each of these waits for a pick or a choice of the player.
     case 'searchDilemmaPile':
     case 'chooseOne':

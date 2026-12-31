@@ -217,25 +217,6 @@ export type EffectStepRecord = EffectStepTail &
     // The cards of the hand or of the top of the draw deck a place put beneath the player's mission of a card title
     // (#2909, Obol, Kol), by name; no `mission` when none of that title was there.
     | { step: 'cardsBeneath'; cards: string[]; mission?: string }
-    // The cards an order's change of numbers changed (#2557, Preeminent Precision, Face Off), by name, and the change.
-    // With `skills` (#2605, Torture), the skills each card gained, once per level, from the card named `from`.
-    // `total` (#2655): an addition to the player's total of the combat in progress, no card's change; `from` names the
-    // card whose printed values it added, none with no card picked. `granted` (#2913, James T. Kirk Experienced
-    // Commander): each card gained the text "may be excluded from random selections" until the end of the turn.
-    // `keywords` (#2949, T'Les Syrrannite): the keywords each card gained, lowercased. A `skills` with no `from` (#2949,
-    // Kathryn Janeway Mostly Assimilated): a skill of the player's choice. `requirementAttributes` (#2954, Chakotay
-    // Steadfast Commander): the change of each attribute requirement of the one mission of `cards`, negative: reduced.
-    | {
-        step: 'modify';
-        cards: string[];
-        changes: Partial<Record<AmountQuantity, number>>;
-        skills?: string[];
-        from?: string;
-        keywords?: string[];
-        total?: true;
-        granted?: true;
-        requirementAttributes?: number;
-      }
     // Krim's take (#2026): the dilemma named, the copies taken from the bot's dilemma pile, and the completed mission
     // they went beneath; no `mission` when there was no completed mission or no copy.
     // `revealed` and `points` (#2620, My Patience Has Limits): the count of the copies revealed, and the points the
@@ -1109,7 +1090,6 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectReco
   'bottom',
   'download',
   'exchange',
-  'modify',
   'option',
   'exchangeTop',
   'place',
@@ -1136,7 +1116,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectReco
 export const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
 // The changes of a `modify` record: finite numbers by quantity.
-const isChanges = (value: unknown): boolean =>
+export const isChanges = (value: unknown): boolean =>
   !!value && typeof value === 'object' && Object.values(value).every((n) => typeof n === 'number' && Number.isFinite(n));
 
 // A `modified` tail (#2689): the names of the cards and their changes.
@@ -1147,7 +1127,7 @@ const isModified = (value: unknown): boolean => {
 
 // What a `modify` gave: the skills (#2605), the name of the card they came from, none for a skill of the player's choice
 // (#2949, Kathryn Janeway Mostly Assimilated), and the keywords (#2949).
-const isGainedSkills = (m: Record<string, unknown>): boolean =>
+export const isGainedSkills = (m: Record<string, unknown>): boolean =>
   (m.skills === undefined || isNames(m.skills)) &&
   (m.from === undefined || (typeof m.from === 'string' && m.from !== '')) &&
   (m.keywords === undefined || isNames(m.keywords));
@@ -1225,15 +1205,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     return isNames(s.cards) && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
   if (s.step === 'beneath')
     return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
-  if (s.step === 'modify')
-    return (
-      isNames(s.cards) &&
-      isChanges(s.changes) &&
-      (s.requirementAttributes === undefined || (Number.isInteger(s.requirementAttributes) && s.requirementAttributes !== 0)) &&
-      (s.total === true
-        ? s.skills === undefined && (s.from === undefined || (typeof s.from === 'string' && s.from !== ''))
-        : s.total === undefined && isGainedSkills(s))
-    );
   if (s.step === 'takeDilemmas')
     return (
       typeof s.named === 'string' &&

@@ -1,17 +1,13 @@
 // One stage of an effect (#1863, #2219): `runStage` applies a stage of a play, an order, a trigger, a resolve
 // or a mission spend to the table, with the player's input, and returns what the record keeps of it.
 
-import { CardInstance, facedDilemmaOf, findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
+import { findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
 import { printedCost } from '../../../../lib/playCost';
-import { SKILLS } from '../../../../lib/missionRequirements';
-import { skillLevelsOf } from '../../../../lib/attemptAbilities';
-import { skillsNowOf, skillsOfItsMissionOf } from '../attemptAbilities';
 import {
   discardPileCards,
   placeBeneathMissionsOf,
   placeShipMissionsOf,
   yourShipCandidates,
-  commandedShipsOf,
   completedMissionSlots,
   namedDilemmaCopies,
 } from '../orders';
@@ -33,10 +29,8 @@ import {
   beneathPickedMission,
   type CostBound,
   readsDownloadedCost,
-  modifyChangesOf,
-  pickedAttributeChangesOf,
 } from '../../../../lib/effectSteps';
-import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
+import { downloadCopyOf } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
 import {
   type EffectRecordStepName,
@@ -50,9 +44,7 @@ import { cardName } from './record/entryFor';
 import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
-import { gainsSkillsCandidates, modifyPickCandidates, selectedCardsOf } from './select';
-import { runRequirementAttributesChange, setStatus, setUntil } from './stop';
-import { attemptedMissionRequirementSkillsOf, withAttemptedMissionSpan } from '../attempt';
+import { setStatus } from './stop';
 import {
   downloadHeadquartersTakes,
   handPlaceCandidates,
@@ -67,7 +59,7 @@ import {
   type PlacePick,
   withDrawnCount,
 } from './place';
-import { beginGroupsOf, ownAttributeOf, strengthCombatOf, withCombatAddition } from './combat';
+import { beginGroupsOf } from './combat';
 import { tableViewOf } from '../tableView';
 import { costStepsPaid } from './costs';
 import { removeFromGame } from './removeFromGame';
@@ -352,198 +344,6 @@ export function runStage(
       if (!ran) return null;
       run.table = ran.table;
       if (lead) run.record = ran.record;
-      continue;
-    }
-    if (step.kind === 'modify') {
-      // The verb modify of an order (#2557): the change on each card of the selector until `nextTurn` (`turnTimed`).
-      // Preeminent Precision's "that ship", the ship its cost recorded; Face Off's "each of your [Vid] personnel", the
-      // unstopped personnel the player commands now (`ModifyOf`).
-      // Full Throttle (#2624): the ship the player picks among `yourShipCandidates`, none with no candidate; Hidden
-      // Resource: each ship of the test the player commands now.
-      // Warrior's Resolve (#2689): with `byPickedCost`, the cost of the card the removal before it took, after it.
-      // A Royal Welcome (#2698): "That personnel", the card the download of this stage placed, where it is now; as a
-      // lead it has none.
-      const of = step.of;
-      if (step.gainsSkillOf) {
-        // Lursa Romulan Conspirator (#2865): one skill of the personnel the use named, the player's pick, on her own card
-        // for the attempt; a subject with no skill gives none. Hoshi Sato Damaged Linguist (#2949): of the personnel
-        // present the use named; Kathryn Janeway Mostly Assimilated (#2949): any skill.
-        if (!lead || subject.kind !== 'trigger') return null;
-        const { source } = subject.pending.target;
-        const gainOf = step.gainsSkillOf;
-        // Brathaw First Mate (#3073): those the mission the source is at requires.
-        const [from] =
-          gainOf.kind === 'anySkill' || gainOf.kind === 'itsMission'
-            ? []
-            : selectedCardsOf(gainOf, state.log[subject.pending.entry], run.table);
-        const options =
-          gainOf.kind === 'anySkill'
-            ? SKILLS
-            : gainOf.kind === 'itsMission'
-              ? skillsOfItsMissionOf(run.table, source)
-              : skillsNowOf(run.table, from);
-        if (options.length ? typeof input.skill !== 'string' || !options.includes(input.skill) : input.skill !== undefined) return null;
-        const skills = input.skill !== undefined ? [input.skill] : [];
-        if (skills.length)
-          run.table = setUntil(
-            run.table,
-            { title: subject.pending.name, sourceId: source, targetId: source, changes: {}, skills },
-            step.until !== 'attempt',
-          );
-        run.record = {
-          step: 'modify',
-          cards: skills.length ? [cardName(run.table, source)] : [],
-          changes: {},
-          ...(skills.length ? { skills, ...(from !== undefined ? { from: cardName(run.table, from) } : {}) } : {}),
-        };
-        continue;
-      }
-      if (of.kind === 'attemptedMission') {
-        // Chakotay Steadfast Commander (#2954): each attribute requirement of the attempted mission, to the end of the
-        // attempt, by a count of the player's completed missions.
-        if (!lead || subject.kind !== 'trigger' || !step.requirementAttributes) return null;
-        const ran = runRequirementAttributesChange(
-          run.table,
-          { id: subject.pending.target.source, title: subject.pending.name },
-          step.requirementAttributes,
-        );
-        if (!ran) return null;
-        run.table = ran.table;
-        run.record = ran.record;
-        continue;
-      }
-      if (of.kind === 'combatTotal') {
-        // Vision of Violence (#2655): an addition to the total of the combat in progress, by the card the use played,
-        // of the printed values of the card the player picks (`byPickedAttributeOf`); none with no candidate. The combat
-        // is another effect's, which waits for its result under this one (`strengthCombatOf`).
-        if (!lead || subject.kind === 'resolving') return null;
-        const combat = strengthCombatOf(run.table);
-        if (!combat) return null;
-        const by =
-          subject.kind === 'order'
-            ? { title: subject.pending.name, sourceId: subject.pending.id }
-            : subject.kind === 'trigger'
-              ? { title: subject.pending.name, sourceId: subject.pending.target.source }
-              : null;
-        if (!by) return null;
-        const pick = step.byPickedAttributeOf;
-        const sources = pick ? modifyPickCandidates(run.table, pick) : [];
-        const ids = Array.isArray(input.ids) ? input.ids : [];
-        if (sources.length ? ids.length !== 1 || !sources.some((c) => c.id === ids[0]) : ids.length) return null;
-        const source = sources.find((c) => c.id === ids[0]);
-        // I.K.S. Lukara (#3067): the values of its own card, as the table reads them now.
-        const ownAmount = step.byOwnAttribute ? ownAttributeOf(run.table, by.sourceId, step.byOwnAttribute) : 0;
-        const own = step.byOwnAttribute ? Object.fromEntries(Object.keys(step.changes).map((q) => [q, ownAmount])) : null;
-        const changes = pick ? pickedAttributeChangesOf(step, source?.card) : pickedAttributeChangesOf(step, own);
-        const amount = Object.values(changes).reduce((sum, n) => sum + (n ?? 0), 0);
-        if (amount) run.table = withCombatAddition(run.table, combat, amount, by);
-        const fromId = source?.id ?? (step.byOwnAttribute ? by.sourceId : undefined);
-        run.record = { step: 'modify', cards: [], changes, total: true, ...(fromId ? { from: cardName(run.table, fromId) } : {}) };
-        continue;
-      }
-      // Arridor "Great Sage" (#2949): the skills of the card the reveal before it revealed, with the reveal.
-      const afterPick = step.byPickedCost !== undefined || step.gainsSkillsOfPicked !== undefined;
-      const follows = afterPick || of.kind === 'downloaded';
-      // Delegated Assignment (#2636): a trigger's change of the personnel its use named (`eventSubject`), still in play.
-      // T'Les Syrrannite (#2949): of the personnel present it named (`presentSubject`); Arridor: of its own card. Karyn
-      // Archer Displaced Descendant, Gabriel Bell American Hero (#2974): of each personnel of a test the player commands.
-      const order = subject.kind === 'order' && of.kind !== 'eventSubject' ? subject.pending : null;
-      const trigger =
-        subject.kind === 'trigger' &&
-        (of.kind === 'eventSubject' || of.kind === 'presentSubject' || of.kind === 'thisCard' || of.kind === 'commandedPersonnel')
-          ? subject.pending
-          : null;
-      // A "when you play" change (#2902, Stadi Focused, Ruk Old One Servitor): by the played card. A play records no cost ship.
-      const played = subject.kind === 'play' && of.kind !== 'eventSubject' && of.kind !== 'costShip' ? subject.pending : null;
-      const by = order
-        ? { title: order.name, sourceId: order.id }
-        : played
-          ? { title: played.name, sourceId: played.id }
-          : trigger && { title: trigger.name, sourceId: trigger.target.source };
-      if (!by) return null;
-      if (lead ? afterPick : !follows) return null;
-      let targets: CardInstance[];
-      if (of.kind === 'costShip') targets = run.table.missions.flatMap((s) => s.ships).filter((c) => c.id === order?.ship);
-      else if (of.kind === 'commandedShips') targets = commandedShipsOf(run.table, of.test);
-      else if (of.kind === 'eventSubject' || of.kind === 'presentSubject') {
-        const named = trigger ? selectedCardsOf(of, state.log[trigger.entry], run.table) : [];
-        targets = personnelCandidateGroups(run.table)
-          .flatMap((g) => g.cards.map((c) => c.card))
-          .filter((c) => named.includes(c.id));
-      } else if (of.kind === 'downloaded') targets = run.downloaded.flatMap((c) => findInstanceAnywhere(run.table, c.id)?.instance ?? []);
-      else if (of.kind === 'yourShip') {
-        const ships = yourShipCandidates(run.table, of);
-        const ids = Array.isArray(input.ids) ? input.ids : [];
-        if (ships.length ? ids.length !== 1 || !ships.some((c) => c.id === ids[0]) : ids.length) return null;
-        targets = ships.filter((c) => c.id === ids[0]);
-      } else if (of.kind === 'thisCard') {
-        // Koral Dour Smuggler (#2910): "he is attributes +2", the played card itself, where it is now; a prevent's
-        // own card is not modelled. Arridor "Great Sage" (#2949): a trigger's source card. Four of Twelve
-        // Standardization Drone, I.S.S. Avenger Admiral's Ship (#3051): an order's own card, kept to the end of the turn
-        // where it is now, stopped or moved.
-        const id = order ? order.id : played ? played.id : trigger?.target.source;
-        if (id === undefined) return null;
-        targets = [id].flatMap((c) => findInstanceAnywhere(run.table, c)?.instance ?? []);
-      } else
-        targets = personnelCandidateGroups(run.table)
-          .flatMap((g) => g.cards.map((c) => c.card))
-          .filter((c) => downloadTakes({ test: of.test }, c.card));
-      // Torture (#2605): the printed skills of the card of `gainsSkillsOf` the player picks, none with no candidate. The
-      // pick is the instruction's input, so the instruction leads its stage.
-      let skills: string[] = [];
-      let from: string | undefined;
-      if (step.gainsSkillsOf) {
-        const sources = gainsSkillsCandidates(run.table, step.gainsSkillsOf);
-        const ids = Array.isArray(input.ids) ? input.ids : [];
-        if (!lead || (sources.length ? ids.length !== 1 || !sources.some((c) => c.id === ids[0]) : ids.length)) return null;
-        const source = sources.find((c) => c.id === ids[0]);
-        if (source) {
-          skills = skillLevelsOf(source.card?.skills);
-          from = cardName(run.table, source.id);
-        }
-      }
-      // Arridor "Great Sage" (#2949): the printed skills of the revealed card, when it passes the test.
-      if (step.gainsSkillsOfPicked && run.picked && downloadTakes({ test: step.gainsSkillsOfPicked }, run.picked.card)) {
-        skills = skillLevelsOf(run.picked.card?.skills);
-        from = cardName(run.table, run.picked.id);
-      }
-      // Wixiban Old Friend (#2954): one level of each skill the attempted mission's requirements name.
-      if (step.gainsRequirementSkillsOfAttemptedMission) skills = attemptedMissionRequirementSkillsOf(run.table);
-      // A change of 0 adds no `turnTimed` entry (#2689): a removed card that is no [Kli] personnel changes no ship.
-      // Wixiban Old Friend (#2954): the attempted mission's span added to each quantity of `bySpanOfAttemptedMission`.
-      const changes = withAttemptedMissionSpan(modifyChangesOf(step, run.picked?.card), step.bySpanOfAttemptedMission, run.table);
-      // A gained text (#2913, Kirk's "may be excluded from random selections") is a change with no number.
-      const grants = step.grantsExclusionFromRandomSelections === true;
-      // T'Les Syrrannite (#2949): a gained keyword is a change with no number too.
-      const keywords = step.gainsKeywords ?? [];
-      const changed = Object.keys(changes).length || skills.length || grants || keywords.length ? targets : [];
-      // Rom Younger Brother (#2975): "until the end of the dilemma", keyed to the faced dilemma, which
-      // `pruneDilemmaTimed` drops when it is no longer faced.
-      const faced = step.until === 'dilemma' ? facedDilemmaOf(run.table)?.id : undefined;
-      for (const target of changed)
-        run.table = setUntil(
-          run.table,
-          {
-            ...by,
-            targetId: target.id,
-            changes: { ...changes },
-            ...(skills.length ? { skills: [...skills] } : {}),
-            ...(keywords.length ? { keywords: [...keywords] } : {}),
-            ...(grants ? { mayExcludeFromRandomSelections: true as const } : {}),
-            ...(faced !== undefined ? { untilDilemma: faced } : {}),
-          },
-          step.until === undefined,
-        );
-      const modified = {
-        cards: changed.map((c) => cardName(run.table, c.id)),
-        changes,
-        ...(skills.length ? { skills } : {}),
-        ...(from ? { from } : {}),
-        ...(keywords.length && changed.length ? { keywords } : {}),
-        ...(grants && changed.length ? { granted: true as const } : {}),
-      };
-      if (lead) run.record = { step: 'modify', ...modified };
-      else run.tail.modified = modified;
       continue;
     }
     // Every instruction below leads its stage.

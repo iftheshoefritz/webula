@@ -1,4 +1,3 @@
-import { SKILLS } from '../../../lib/missionRequirements';
 import { shownCardsOf } from './game/show';
 import { searchDilemmaCandidates } from './game/searchDilemmaPile';
 import { isMovedInstruction, runnerOf } from './game/instructions';
@@ -25,7 +24,7 @@ import {
   revealedBeneathCandidates,
   shipsThereFor,
 } from './game/place';
-import { gainsSkillsCandidates, modifyPickCandidates, selectedCardsOf } from './game/select';
+import { selectedCardsOf } from './game/select';
 import {
   pendingPlayEffectOf,
   pendingOrderOf,
@@ -65,11 +64,10 @@ import {
 } from '../../../lib/effectSteps';
 import { costPickCount, costStepWords, stepNeedsPick } from '../../../lib/costSteps';
 import { ResolveStep } from './ResolvingPanel';
-import { skillsNowOf, skillsOfItsMissionOf } from './attemptAbilities';
 import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, presentPersonnelGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
 import { costFactsOf } from './costFacts';
-import { CardInstance, findInstanceAnywhere, handLimitOf, resolvingTop } from './tableReducer';
+import { CardInstance, handLimitOf, resolvingTop } from './tableReducer';
 import { resolvingTopRecord } from './game/effectInProgress';
 import {
   completedMissionSlots,
@@ -702,76 +700,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const count = of.upTo === 'any' ? cards.length : of.upTo;
         const task = of.upTo === 'any' ? `Place any ${of.testText} on this event` : `Place up to ${of.upTo} ${of.testText} on this event`;
         return { step: 'orderCost', task, action: 'Place', count, upTo: true, cards, onPay: (ids) => send({ ids }) };
-      }
-      case 'modify': {
-        // Kathryn Janeway Mostly Assimilated (#2949): any skill.
-        if (step.gainsSkillOf?.kind === 'anySkill')
-          return { step: 'chooseSkill', prompt: 'Choose a skill to gain', skills: SKILLS, onChoose: (skill) => send({ skill }) };
-        // Brathaw First Mate (#3073): a skill the mission the source is at requires; with none, a confirm that gains none.
-        if (step.gainsSkillOf?.kind === 'itsMission') {
-          const skills = skillsOfItsMissionOf(table, pendingTrigger?.target.source);
-          if (skills.length) return { step: 'chooseSkill', prompt: 'Choose a skill to gain', skills, onChoose: (skill) => send({ skill }) };
-        }
-        // Lursa Romulan Conspirator (#2865): one skill of the personnel the use named; with none, a confirm that gains none.
-        // Hoshi Sato Damaged Linguist (#2949): of the personnel present the use named.
-        if (step.gainsSkillOf && step.gainsSkillOf.kind !== 'itsMission') {
-          const used = pendingTrigger ? game.log[pendingTrigger.entry] : undefined;
-          const from = selectedCardsOf(step.gainsSkillOf, used, table)[0];
-          const card = from === undefined ? undefined : findInstanceAnywhere(table, from)?.instance;
-          const skills = skillsNowOf(table, from);
-          if (skills.length) return { step: 'chooseSkill', ...(card ? { card } : {}), skills, onChoose: (skill) => send({ skill }) };
-        }
-        // Full Throttle (#2624): the player picks the ship among the candidates; with none, a confirm that changes none.
-        if (step.of.kind === 'yourShip') {
-          const ships = yourShipCandidates(table, step.of);
-          return {
-            step: 'orderCost',
-            task: `Choose ${step.of.text}: ${step.text}`,
-            action: 'Apply',
-            count: Math.min(1, ships.length),
-            cards: ships,
-            ...(ships.length ? {} : { noPick: true as const }),
-            onPay: (ids) => send({ ids }),
-          };
-        }
-        // Torture (#2605): the player picks the card whose skills the targets gain; with none, a confirm that gives none.
-        if (step.gainsSkillsOf) {
-          const sources = gainsSkillsCandidates(table, step.gainsSkillsOf);
-          return {
-            step: 'orderCost',
-            task: `Choose ${step.gainsSkillsOf.text}: ${step.text}`,
-            action: 'Apply',
-            count: Math.min(1, sources.length),
-            cards: sources,
-            ...(sources.length ? {} : { noPick: true as const }),
-            onPay: (ids) => send({ ids }),
-          };
-        }
-        // Vision of Violence (#2655): the player picks the card whose printed values are added; with none, a confirm that
-        // adds nothing.
-        if (step.byPickedAttributeOf) {
-          const sources = modifyPickCandidates(table, step.byPickedAttributeOf);
-          return {
-            step: 'orderCost',
-            task: `Choose ${step.byPickedAttributeOf.text}: ${step.text}`,
-            action: 'Add',
-            count: Math.min(1, sources.length),
-            cards: sources,
-            ...(sources.length ? {} : { noPick: true as const }),
-            onPay: (ids) => send({ ids }),
-          };
-        }
-        // Preeminent Precision, Face Off (#2557): a confirm in the card's words, which the definition keeps to one short
-        // clause (#2660), so it serves as the prompt.
-        return {
-          step: 'orderCost',
-          task: step.text.charAt(0).toUpperCase() + step.text.slice(1),
-          action: 'Apply',
-          count: 0,
-          noPick: true,
-          cards: [],
-          onPay: () => send({}),
-        };
       }
       case 'exchange': {
         // The verb exchange (#2302) owns its prompt, by its places.
