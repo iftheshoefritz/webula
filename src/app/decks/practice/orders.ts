@@ -23,6 +23,7 @@ import {
   type RemoveOf,
 } from '../../../lib/effectSteps';
 import { costFactsSource } from '../../../lib/costModels/factsSource';
+import { unhandledKind } from '../../../lib/unhandledKind';
 import { isCommanderOf } from '../../../lib/commander';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
 import { AFFILIATIONS, SKILLS } from '../../../lib/missionRequirements';
@@ -210,182 +211,202 @@ export function costCandidates(
   option?: number,
   targetId?: string,
 ): CardInstance[] {
-  if (step.kind === 'discard') {
-    // A pick relative to the use's target (#2399, Infinite Combinations) reads `targetId`; with none, every card.
-    if (step.of.kind === 'fromHand') return handPicks(table, step.of, sourceId, targetId);
-    // Opportunity Seized (#2624): the player's own cards beneath their mission of the title.
-    // Nog Drill Instructor (#3042): of the cost's test, "an equipment".
-    if (step.of.kind === 'beneathMission') {
-      const test = step.of.test;
-      return beneathMissionCards(table, step.of.title).filter((c) => !test || downloadTakes({ test }, c.card));
+  switch (step.kind) {
+    case 'discard': {
+      // A pick relative to the use's target (#2399, Infinite Combinations) reads `targetId`; with none, every card.
+      if (step.of.kind === 'fromHand') return handPicks(table, step.of, sourceId, targetId);
+      // Opportunity Seized (#2624): the player's own cards beneath their mission of the title.
+      // Nog Drill Instructor (#3042): of the cost's test, "an equipment".
+      if (step.of.kind === 'beneathMission') {
+        const test = step.of.test;
+        return beneathMissionCards(table, step.of.title).filter((c) => !test || downloadTakes({ test }, c.card));
+      }
+      const chosen = step.of.kind === 'fromHandChoice' && option !== undefined ? step.of.options[option] : undefined;
+      // An option of the top of the draw deck (#2504) takes its count of cards from the top, with no pick.
+      if (chosen?.drawDeckTop) return table.drawDeck.slice(0, chosen.count);
+      return chosen ? handPicks(table, chosen, sourceId) : [];
     }
-    const chosen = step.of.kind === 'fromHandChoice' && option !== undefined ? step.of.options[option] : undefined;
-    // An option of the top of the draw deck (#2504) takes its count of cards from the top, with no pick.
-    if (chosen?.drawDeckTop) return table.drawDeck.slice(0, chosen.count);
-    return chosen ? handPicks(table, chosen, sourceId) : [];
-  }
-  if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') {
-    // "Stop one of your personnel present" (#1960): only the personnel of the source's own group.
-    const { test, present, aboardShip, presentWithSubject, attributeAbove, skillRequiredHere } = step.of;
-    const members = present ? new Set((group ?? []).map((c) => c.id)) : null;
-    const groups = personnelCandidateGroups(table);
-    // "stop one of your [E] personnel present to prevent that" (#2621): the group of the personnel the use is for, him
-    // excluded; none with no such personnel.
-    const withSubject = presentWithSubject ? groups.find((g) => g.cards.some((c) => c.card.id === targetId)) : undefined;
-    if (presentWithSubject && !withSubject) return [];
-    const view = presentWithSubject || attributeAbove || skillRequiredHere ? tableViewOf(table) : null;
-    const viewed = (id: string) => (view ? personnel(view, { unstopped: true }).find((p) => p.id === id) : undefined);
-    // Edward Jellico Brusque Martinet (#3053): a skill the mission he is at requires.
-    const skilledHere = (id: string) => {
-      const p = viewed(id);
-      return !!view && !!p && hasSkillRequiredByItsMission(view, p);
-    };
-    return (withSubject ? [withSubject] : groups)
-      .flatMap((g) => g.cards.map((c) => c.card))
-      .filter(
-        (c) =>
-          (!members || members.has(c.id)) &&
-          // One that cannot be stopped (#3090) pays no cost that stops it.
-          !cannotBeStoppedOn(table, c.id) &&
-          (!aboardShip || shipAboardOf(table, c.id) !== undefined) &&
-          downloadTakes({ test }, c.card) &&
-          (!withSubject || (c.id !== targetId && !!view && stoppableFacingDilemma(view, c.id))) &&
-          (!attributeAbove || attributeAboveOf(view, viewed(c.id), attributeAbove)) &&
-          (!skillRequiredHere || skilledHere(c.id)),
-      );
-  }
-  // Rudolph Ransom Devious Captain (#3018): "choose two of your stopped [Voy] Treachery personnel present", and Tasha Yar
-  // Tactical Officer's "one of your personnel present", an unstopped one: of the source's own group, never the source.
-  if (step.kind === 'choose') {
-    const { test, stopped } = step.of;
-    return (group ?? []).filter(
-      (c) =>
-        c.id !== sourceId &&
-        !!c.stopped === !!stopped &&
-        typeOf(c) === 'personnel' &&
-        commanderInPlayOf(c) === 'player' &&
-        downloadTakes({ test }, c.card),
-    );
-  }
-  // Umat'Adan Eager Fifth (#2975): "return your non-Alpha Jem'Hadar present", an unstopped personnel of the player's
-  // that passes the test, with `present` of the source's own group, never the source itself.
-  // Locutus' Borg Cube (#3052): with `thisShip`, of the crew of the ability's own ship.
-  if (step.kind === 'return' && step.of.kind === 'yourPersonnel') {
-    const { test, present, thisShip } = step.of;
-    const crew = thisShip ? (table.missions.flatMap((m) => m.ships).find((sh) => sh.id === sourceId)?.crew ?? []) : null;
-    const members = present || crew ? new Set((crew ?? group ?? []).map((c) => c.id)) : null;
-    return personnelCandidateGroups(table)
-      .flatMap((g) => g.cards.map((c) => c.card))
-      .filter(
+    case 'stop': {
+      if (step.of.kind !== 'yourPersonnel') return [];
+      // "Stop one of your personnel present" (#1960): only the personnel of the source's own group.
+      const { test, present, aboardShip, presentWithSubject, attributeAbove, skillRequiredHere } = step.of;
+      const members = present ? new Set((group ?? []).map((c) => c.id)) : null;
+      const groups = personnelCandidateGroups(table);
+      // "stop one of your [E] personnel present to prevent that" (#2621): the group of the personnel the use is for, him
+      // excluded; none with no such personnel.
+      const withSubject = presentWithSubject ? groups.find((g) => g.cards.some((c) => c.card.id === targetId)) : undefined;
+      if (presentWithSubject && !withSubject) return [];
+      const view = presentWithSubject || attributeAbove || skillRequiredHere ? tableViewOf(table) : null;
+      const viewed = (id: string) => (view ? personnel(view, { unstopped: true }).find((p) => p.id === id) : undefined);
+      // Edward Jellico Brusque Martinet (#3053): a skill the mission he is at requires.
+      const skilledHere = (id: string) => {
+        const p = viewed(id);
+        return !!view && !!p && hasSkillRequiredByItsMission(view, p);
+      };
+      return (withSubject ? [withSubject] : groups)
+        .flatMap((g) => g.cards.map((c) => c.card))
+        .filter(
+          (c) =>
+            (!members || members.has(c.id)) &&
+            // One that cannot be stopped (#3090) pays no cost that stops it.
+            !cannotBeStoppedOn(table, c.id) &&
+            (!aboardShip || shipAboardOf(table, c.id) !== undefined) &&
+            downloadTakes({ test }, c.card) &&
+            (!withSubject || (c.id !== targetId && !!view && stoppableFacingDilemma(view, c.id))) &&
+            (!attributeAbove || attributeAboveOf(view, viewed(c.id), attributeAbove)) &&
+            (!skillRequiredHere || skilledHere(c.id)),
+        );
+    }
+    // Rudolph Ransom Devious Captain (#3018): "choose two of your stopped [Voy] Treachery personnel present", and Tasha Yar
+    // Tactical Officer's "one of your personnel present", an unstopped one: of the source's own group, never the source.
+    case 'choose': {
+      const { test, stopped } = step.of;
+      return (group ?? []).filter(
         (c) =>
           c.id !== sourceId &&
-          !c.stopped &&
-          (!members || members.has(c.id)) &&
+          !!c.stopped === !!stopped &&
+          typeOf(c) === 'personnel' &&
           commanderInPlayOf(c) === 'player' &&
           downloadTakes({ test }, c.card),
       );
-  }
-  // Discreet Inquiry (#2665): "reveal a personnel from hand", the cards of the hand that pass the test.
-  if (step.kind === 'reveal' && step.of.kind === 'fromHand') return handPicks(table, step.of, sourceId, targetId);
-  // Face Off (#2557): "your captive", a personnel in the player's brig.
-  if (step.kind === 'kill' && step.of.kind === 'captive') return table.brig.filter((c) => typeOf(c) === 'personnel');
-  // Left with No Choice (#2618): a personnel that passes the test in the crew of the player's ship of the card title.
-  // The Killers Are Here (#2737): of a ship that passes a test, and with `engages` only one whose ship, without him, may
-  // still begin an engagement: staffed, at a mission that is not a headquarters mission.
-  if (step.kind === 'kill' && step.of.kind === 'yourPersonnelAboard') {
-    // With `thisShip` (#2841, Assimilated Transport), only aboard the ability's own card; with `notOwned`, only a personnel
-    // the player commands but does not own.
-    const { shipTitled, ship: shipTest, test, engages, thisShip, notOwned } = step.of;
-    return table.missions
-      .filter((m) => !engages || (!!m.mission && !isHeadquarters(m.mission.card)))
-      .flatMap((m) => m.ships)
-      .filter(
-        (ship) =>
-          !!ship.card &&
-          (!thisShip || ship.id === sourceId) &&
-          (shipTitled === undefined || rowCardTitleOf(ship.card) === shipTitled.toLowerCase()) &&
-          (shipTest === undefined || downloadTakes({ test: shipTest }, ship.card)),
-      )
-      .flatMap((ship) =>
-        (ship.crew ?? []).filter(
+    }
+    // Umat'Adan Eager Fifth (#2975): "return your non-Alpha Jem'Hadar present", an unstopped personnel of the player's
+    // that passes the test, with `present` of the source's own group, never the source itself.
+    // Locutus' Borg Cube (#3052): with `thisShip`, of the crew of the ability's own ship.
+    case 'return': {
+      if (step.of.kind !== 'yourPersonnel') return [];
+      const { test, present, thisShip } = step.of;
+      const crew = thisShip ? (table.missions.flatMap((m) => m.ships).find((sh) => sh.id === sourceId)?.crew ?? []) : null;
+      const members = present || crew ? new Set((crew ?? group ?? []).map((c) => c.id)) : null;
+      return personnelCandidateGroups(table)
+        .flatMap((g) => g.cards.map((c) => c.card))
+        .filter(
           (c) =>
-            typeOf(c) === 'personnel' &&
-            downloadTakes({ test }, c.card) &&
-            (!notOwned || ownerOf(c) !== 'player') &&
-            (!engages || isStaffed({ ...ship, crew: (ship.crew ?? []).filter((o) => o.id !== c.id) })),
+            c.id !== sourceId &&
+            !c.stopped &&
+            (!members || members.has(c.id)) &&
+            commanderInPlayOf(c) === 'player' &&
+            downloadTakes({ test }, c.card),
+        );
+    }
+    // Discreet Inquiry (#2665): "reveal a personnel from hand", the cards of the hand that pass the test.
+    case 'reveal':
+      return step.of.kind === 'fromHand' ? handPicks(table, step.of, sourceId, targetId) : [];
+    case 'kill': {
+      // Face Off (#2557): "your captive", a personnel in the player's brig.
+      if (step.of.kind === 'captive') return table.brig.filter((c) => typeOf(c) === 'personnel');
+      // Left with No Choice (#2618): a personnel that passes the test in the crew of the player's ship of the card title.
+      // The Killers Are Here (#2737): of a ship that passes a test, and with `engages` only one whose ship, without him, may
+      // still begin an engagement: staffed, at a mission that is not a headquarters mission.
+      if (step.of.kind === 'yourPersonnelAboard') {
+        // With `thisShip` (#2841, Assimilated Transport), only aboard the ability's own card; with `notOwned`, only a personnel
+        // the player commands but does not own.
+        const { shipTitled, ship: shipTest, test, engages, thisShip, notOwned } = step.of;
+        return table.missions
+          .filter((m) => !engages || (!!m.mission && !isHeadquarters(m.mission.card)))
+          .flatMap((m) => m.ships)
+          .filter(
+            (ship) =>
+              !!ship.card &&
+              (!thisShip || ship.id === sourceId) &&
+              (shipTitled === undefined || rowCardTitleOf(ship.card) === shipTitled.toLowerCase()) &&
+              (shipTest === undefined || downloadTakes({ test: shipTest }, ship.card)),
+          )
+          .flatMap((ship) =>
+            (ship.crew ?? []).filter(
+              (c) =>
+                typeOf(c) === 'personnel' &&
+                downloadTakes({ test }, c.card) &&
+                (!notOwned || ownerOf(c) !== 'player') &&
+                (!engages || isStaffed({ ...ship, crew: (ship.crew ?? []).filter((o) => o.id !== c.id) })),
+            ),
+          );
+      }
+      // The Order of Things and Immoral Choice (#2617): one of the player's personnel that passes the test, present with
+      // the personnel the use is for (unstopped, in his away team or crew, never him), or in an away team at a planet mission.
+      if (step.of.kind === 'yourPersonnel') {
+        const { test, present, presentWithSubject, onPlanet, presentWith } = step.of;
+        // John Frederick Paxton Man of His Word (#3023): "your [SF] Dissident personnel present", one of the source's group,
+        // the source too: the text has no "another". Never a stopped one: "You cannot use another card's text to affect one of
+        // your stopped personnel or ships." (Glossary › stopped, p. 20)
+        const members = present ? new Set((group ?? []).flatMap((c) => (c.stopped ? [] : [c.id]))) : null;
+        // Vorta Discipline (#2646): an unstopped one in an away team or crew with another unstopped personnel of the
+        // player's that passes `presentWith`; a personnel is never his own partner.
+        const partnered = presentWith
+          ? new Set(
+              personnelCandidateGroups(table).flatMap((g) => {
+                const own = g.cards.map((c) => c.card).filter((c) => commanderInPlayOf(c) === 'player');
+                return own.filter((c) => own.some((o) => o.id !== c.id && downloadTakes({ test: presentWith }, o.card))).map((c) => c.id);
+              }),
+            )
+          : null;
+        return killYourPersonnelCandidates(table, test, presentWithSubject, onPlanet, targetId).filter(
+          (c) => (!partnered || partnered.has(c.id)) && (!members || members.has(c.id)),
+        );
+      }
+      return [];
+    }
+    // Grav-Plating Trap (#2403): a card the player commands that passes the test, "one of your non-Hand Weapon equipment";
+    // with `present` (#2617, Brutal Experiments), only one of the source's group.
+    // With `presentWithSubject` (#2868, Earring of Li Nalas), only one of the away team or crew of the personnel `targetId`;
+    // with `or`, one of any of its scopes. With `costAtLeastFacedDilemma` (#3023, Naomi Wildman Astrometrics Officer), only
+    // one whose printed cost is at least the faced dilemma's; none with no dilemma faced.
+    case 'destroy': {
+      if (step.of.kind !== 'commanded') return [];
+      const scopes = destroyScopesOf(step.of);
+      const subjectGroup = new Set(groupHolding(table, targetId).map((c) => c.id));
+      const members = new Set((group ?? []).map((c) => c.id));
+      const faced = facedDilemmaOf(table);
+      return commandedCardsOf(table).filter((c) =>
+        scopes.some(
+          ({ test, present, presentWithSubject, costAtLeastFacedDilemma }) =>
+            (!present || members.has(c.id)) &&
+            (!presentWithSubject || (subjectGroup.has(c.id) && c.id !== targetId)) &&
+            (!costAtLeastFacedDilemma || (!!faced && printedCostOf(c) >= printedCostOf(faced))) &&
+            downloadTakes({ test }, c.card),
         ),
       );
+    }
+    case 'remove': {
+      // Covenant (#2398): the cards of the discard pile that pass the test, never one removed from the game already.
+      if (step.of.kind === 'fromDiscardPile') {
+        const { test } = step.of;
+        return discardPileCards(table).filter((c) => downloadTakes({ test }, c.card));
+      }
+      // Reyga Young Scientist (#3024): the player's own cards beneath their mission of the title that pass the test.
+      if (step.of.kind === 'beneathMission') {
+        const { test } = step.of;
+        return beneathMissionCards(table, step.of.title).filter((c) => downloadTakes({ test }, c.card));
+      }
+      return [];
+    }
+    case 'place': {
+      const of = step.of;
+      if (of.kind === 'fromHand') return handPicks(table, of, sourceId);
+      // Seven of Nine Part of the Greater Whole (#3052): of the place's test too, "your Drone present".
+      if (of.kind === 'present')
+        return (group ?? []).filter(
+          (c) => c.id !== sourceId && of.types.includes(typeOf(c)) && (!of.test || downloadTakes({ test: of.test }, c.card)),
+        );
+      // Renewal Scroll (#1837): the cards of the discard pile that pass the test, never one removed from the game.
+      if (of.kind === 'fromDiscardPile') return discardPileCards(table).filter((c) => downloadTakes({ test: of.test }, c.card));
+      // "a personnel you command but do not own" (#2449): the cards the player commands and the bot owns that pass the test.
+      if (of.kind === 'commandedNotOwned') return commandedNotOwnedOf(table).filter((c) => downloadTakes({ test: of.test }, c.card));
+      // Rule of Acquisition #239 (#2620): the player's own cards beneath their mission of the title.
+      if (of.kind === 'pickedFromSource') return beneathMissionCards(table, of.source.title);
+      // Doctor Chaotica Ruler of the Cosmos (#2865): the cards placed on the player's events of the core that pass the test.
+      if (of.kind === 'onYourEvents')
+        return table.core.filter((e) => downloadTakes({ test: of.test }, e.card)).flatMap((e) => e.placedOn ?? []);
+      return [];
+    }
+    // No pick: a counter change and a loss of skill levels on the ability's own card.
+    case 'score':
+    case 'lose':
+      return [];
+    default:
+      unhandledKind(step);
+      return [];
   }
-  // The Order of Things and Immoral Choice (#2617): one of the player's personnel that passes the test, present with
-  // the personnel the use is for (unstopped, in his away team or crew, never him), or in an away team at a planet mission.
-  if (step.kind === 'kill' && step.of.kind === 'yourPersonnel') {
-    const { test, present, presentWithSubject, onPlanet, presentWith } = step.of;
-    // John Frederick Paxton Man of His Word (#3023): "your [SF] Dissident personnel present", one of the source's group,
-    // the source too: the text has no "another". Never a stopped one: "You cannot use another card's text to affect one of
-    // your stopped personnel or ships." (Glossary › stopped, p. 20)
-    const members = present ? new Set((group ?? []).flatMap((c) => (c.stopped ? [] : [c.id]))) : null;
-    // Vorta Discipline (#2646): an unstopped one in an away team or crew with another unstopped personnel of the
-    // player's that passes `presentWith`; a personnel is never his own partner.
-    const partnered = presentWith
-      ? new Set(
-          personnelCandidateGroups(table).flatMap((g) => {
-            const own = g.cards.map((c) => c.card).filter((c) => commanderInPlayOf(c) === 'player');
-            return own.filter((c) => own.some((o) => o.id !== c.id && downloadTakes({ test: presentWith }, o.card))).map((c) => c.id);
-          }),
-        )
-      : null;
-    return killYourPersonnelCandidates(table, test, presentWithSubject, onPlanet, targetId).filter(
-      (c) => (!partnered || partnered.has(c.id)) && (!members || members.has(c.id)),
-    );
-  }
-  // Grav-Plating Trap (#2403): a card the player commands that passes the test, "one of your non-Hand Weapon equipment";
-  // with `present` (#2617, Brutal Experiments), only one of the source's group.
-  // With `presentWithSubject` (#2868, Earring of Li Nalas), only one of the away team or crew of the personnel `targetId`;
-  // with `or`, one of any of its scopes. With `costAtLeastFacedDilemma` (#3023, Naomi Wildman Astrometrics Officer), only
-  // one whose printed cost is at least the faced dilemma's; none with no dilemma faced.
-  if (step.kind === 'destroy' && step.of.kind === 'commanded') {
-    const scopes = destroyScopesOf(step.of);
-    const subjectGroup = new Set(groupHolding(table, targetId).map((c) => c.id));
-    const members = new Set((group ?? []).map((c) => c.id));
-    const faced = facedDilemmaOf(table);
-    return commandedCardsOf(table).filter((c) =>
-      scopes.some(
-        ({ test, present, presentWithSubject, costAtLeastFacedDilemma }) =>
-          (!present || members.has(c.id)) &&
-          (!presentWithSubject || (subjectGroup.has(c.id) && c.id !== targetId)) &&
-          (!costAtLeastFacedDilemma || (!!faced && printedCostOf(c) >= printedCostOf(faced))) &&
-          downloadTakes({ test }, c.card),
-      ),
-    );
-  }
-  // Covenant (#2398): the cards of the discard pile that pass the test, never one removed from the game already.
-  if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') {
-    const { test } = step.of;
-    return discardPileCards(table).filter((c) => downloadTakes({ test }, c.card));
-  }
-  // Reyga Young Scientist (#3024): the player's own cards beneath their mission of the title that pass the test.
-  if (step.kind === 'remove' && step.of.kind === 'beneathMission') {
-    const { test } = step.of;
-    return beneathMissionCards(table, step.of.title).filter((c) => downloadTakes({ test }, c.card));
-  }
-  if (step.kind !== 'place') return [];
-  const of = step.of;
-  if (of.kind === 'fromHand') return handPicks(table, of, sourceId);
-  // Seven of Nine Part of the Greater Whole (#3052): of the place's test too, "your Drone present".
-  if (of.kind === 'present')
-    return (group ?? []).filter(
-      (c) => c.id !== sourceId && of.types.includes(typeOf(c)) && (!of.test || downloadTakes({ test: of.test }, c.card)),
-    );
-  // Renewal Scroll (#1837): the cards of the discard pile that pass the test, never one removed from the game.
-  if (of.kind === 'fromDiscardPile') return discardPileCards(table).filter((c) => downloadTakes({ test: of.test }, c.card));
-  // "a personnel you command but do not own" (#2449): the cards the player commands and the bot owns that pass the test.
-  if (of.kind === 'commandedNotOwned') return commandedNotOwnedOf(table).filter((c) => downloadTakes({ test: of.test }, c.card));
-  // Rule of Acquisition #239 (#2620): the player's own cards beneath their mission of the title.
-  if (of.kind === 'pickedFromSource') return beneathMissionCards(table, of.source.title);
-  // Doctor Chaotica Ruler of the Cosmos (#2865): the cards placed on the player's events of the core that pass the test.
-  if (of.kind === 'onYourEvents')
-    return table.core.filter((e) => downloadTakes({ test: of.test }, e.card)).flatMap((e) => e.placedOn ?? []);
-  return [];
 }
 
 // The kill of one of the player's personnel that passes `test` (#2617): present with the personnel `targetId` the use is
@@ -485,54 +506,74 @@ export const costPayable = (
         return costCandidates(table, step, sourceId ?? '', counts.group, undefined, opts.targetId).length >= costPickCount(step);
       return true;
     }
-    if (step.kind === 'stop' && (step.of.kind === 'thisCard' || step.of.kind === 'thisAndPresent'))
-      return sourceId === undefined || !(findInstanceAnywhere(table, sourceId)?.instance.stopped || cannotBeStoppedOn(table, sourceId));
-    // Edward Jellico Brusque Martinet (#3053): with no such personnel present, a headquarters mission's too, the order is
-    // not offered.
-    if (step.kind === 'stop' && step.of.kind === 'yourPersonnel' && step.of.skillRequiredHere)
-      return costCandidates(table, step, sourceId ?? '', opts.group).length > 0;
-    // Face Off (#2557): with no captive in the brig there is none to kill, so the order is not offered.
-    // Left with No Choice (#2618): with no such personnel aboard such a ship, neither ability is offered.
-    // A kill of a personnel present (#3023) reads the source's `group`.
-    if (step.kind === 'kill' && (step.of.kind === 'captive' || step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel'))
-      return costCandidates(table, step, sourceId ?? '', opts.group, undefined, opts.targetId).length >= costPickCount(step);
-    // Opportunity Seized (#2624): with no Ferenginar, or none of the player's cards beneath it, the order is not offered.
-    if (step.kind === 'discard' && step.of.kind === 'beneathMission') return costCandidates(table, step, sourceId ?? '').length > 0;
-    // Reyga Young Scientist (#3024): "remove two Rule cards from beneath your {Ferenginar}" needs two such cards.
-    if (step.kind === 'remove' && step.of.kind === 'beneathMission')
-      return costCandidates(table, step, sourceId ?? '').length >= costPickCount(step);
-    // Rule of Acquisition #239 (#2620): likewise for a place of a card from beneath it; Doctor Chaotica (#2865), of a
-    // card on a Holoprogram event.
-    if (step.kind === 'place' && (step.of.kind === 'pickedFromSource' || step.of.kind === 'onYourEvents'))
-      return costCandidates(table, step, sourceId ?? '').length > 0;
-    // A choice of personnel present (#3018): with fewer such personnel in the source's group, the ability is not offered.
-    if (step.kind === 'choose') return costCandidates(table, step, sourceId ?? '', opts.group).length >= step.of.count;
-    // Umat'Adan Eager Fifth (#2975): with no such personnel in his group, the ability is not offered; Locutus' Borg Cube
-    // (#3052) with none aboard the ship.
-    if (step.kind === 'return' && step.of.kind === 'yourPersonnel')
-      return costCandidates(table, step, sourceId ?? '', opts.group).length > 0;
-    // A reveal of cards of the hand needs its count too (#2945, Juliana Tainer's "reveal three Androids from hand").
-    if (opts.handPicks && (step.kind === 'discard' || step.kind === 'reveal') && step.of.kind === 'fromHand')
-      return costCandidates(table, step, sourceId ?? '', undefined, undefined, opts.targetId).length >= step.of.count;
-    // A pick of the discard pile (#2398, Covenant) needs its count of cards to pick (#2599, Dark Secrets' two); so does
-    // the top of the deck its count of cards.
-    if (opts.handPicks && step.kind === 'remove' && step.of.kind === 'fromDiscardPile')
-      return costCandidates(table, step, sourceId ?? '').length >= costPickCount(step);
-    // A destroy of a card the player commands (#2599, Advanced Tactical Training's "destroy one of your events") needs one.
-    // With `present` (#2788, Hugh Rogue Borg's "your equipment present"), one of the source's `group`.
-    if (opts.handPicks && step.kind === 'destroy' && step.of.kind === 'commanded')
-      return costCandidates(table, step, sourceId ?? '', opts.group).length > 0;
-    if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
-    // Random discards of the hand (#2641, The Rite of Emergence's "discard two random cards from hand"; #2604, Improved
-    // Scenery's order) need a card each, never the card of the ability itself.
-    if (step.kind === 'discard' && step.of.kind === 'randomFromHand')
-      return (
-        table.hand.filter((c) => c.id !== sourceId).length >=
-        cost.filter((s) => s.kind === 'discard' && s.of.kind === 'randomFromHand').length
-      );
-    // Any other random step is not rolled for an attempt ability.
-    if (opts.handPicks && stepIsRandom(step)) return false;
-    return true;
+    // `score` and `lose` returned above.
+    switch (step.kind) {
+      case 'stop':
+        if (step.of.kind === 'thisCard' || step.of.kind === 'thisAndPresent')
+          return sourceId === undefined || !(findInstanceAnywhere(table, sourceId)?.instance.stopped || cannotBeStoppedOn(table, sourceId));
+        // Edward Jellico Brusque Martinet (#3053): with no such personnel present, a headquarters mission's too, the order is
+        // not offered.
+        if (step.of.kind === 'yourPersonnel' && step.of.skillRequiredHere)
+          return costCandidates(table, step, sourceId ?? '', opts.group).length > 0;
+        return true;
+      case 'kill':
+        // Face Off (#2557): with no captive in the brig there is none to kill, so the order is not offered.
+        // Left with No Choice (#2618): with no such personnel aboard such a ship, neither ability is offered.
+        // A kill of a personnel present (#3023) reads the source's `group`.
+        if (step.of.kind === 'captive' || step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel')
+          return costCandidates(table, step, sourceId ?? '', opts.group, undefined, opts.targetId).length >= costPickCount(step);
+        // Any other random step is not rolled for an attempt ability.
+        return !(opts.handPicks && stepIsRandom(step));
+      case 'discard':
+        // Opportunity Seized (#2624): with no Ferenginar, or none of the player's cards beneath it, the order is not offered.
+        if (step.of.kind === 'beneathMission') return costCandidates(table, step, sourceId ?? '').length > 0;
+        if (opts.handPicks && step.of.kind === 'fromHand')
+          return costCandidates(table, step, sourceId ?? '', undefined, undefined, opts.targetId).length >= step.of.count;
+        if (opts.handPicks && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
+        // Random discards of the hand (#2641, The Rite of Emergence's "discard two random cards from hand"; #2604, Improved
+        // Scenery's order) need a card each, never the card of the ability itself.
+        if (step.of.kind === 'randomFromHand')
+          return (
+            table.hand.filter((c) => c.id !== sourceId).length >=
+            cost.filter((s) => s.kind === 'discard' && s.of.kind === 'randomFromHand').length
+          );
+        return true;
+      case 'remove':
+        // Reyga Young Scientist (#3024): "remove two Rule cards from beneath your {Ferenginar}" needs two such cards.
+        if (step.of.kind === 'beneathMission') return costCandidates(table, step, sourceId ?? '').length >= costPickCount(step);
+        // A pick of the discard pile (#2398, Covenant) needs its count of cards to pick (#2599, Dark Secrets' two).
+        if (opts.handPicks && step.of.kind === 'fromDiscardPile')
+          return costCandidates(table, step, sourceId ?? '').length >= costPickCount(step);
+        return true;
+      case 'place':
+        // Rule of Acquisition #239 (#2620): likewise for a place of a card from beneath it; Doctor Chaotica (#2865), of a
+        // card on a Holoprogram event.
+        if (step.of.kind === 'pickedFromSource' || step.of.kind === 'onYourEvents')
+          return costCandidates(table, step, sourceId ?? '').length > 0;
+        // Any other random step is not rolled for an attempt ability.
+        return !(opts.handPicks && stepIsRandom(step));
+      case 'choose':
+        // A choice of personnel present (#3018): with fewer such personnel in the source's group, the ability is not offered.
+        return costCandidates(table, step, sourceId ?? '', opts.group).length >= step.of.count;
+      case 'return':
+        // Umat'Adan Eager Fifth (#2975): with no such personnel in his group, the ability is not offered; Locutus' Borg Cube
+        // (#3052) with none aboard the ship.
+        if (step.of.kind === 'yourPersonnel') return costCandidates(table, step, sourceId ?? '', opts.group).length > 0;
+        return true;
+      case 'reveal':
+        // A reveal of cards of the hand needs its count too (#2945, Juliana Tainer's "reveal three Androids from hand").
+        if (opts.handPicks && step.of.kind === 'fromHand')
+          return costCandidates(table, step, sourceId ?? '', undefined, undefined, opts.targetId).length >= step.of.count;
+        return true;
+      case 'destroy':
+        // A destroy of a card the player commands (#2599, Advanced Tactical Training's "destroy one of your events") needs one.
+        // With `present` (#2788, Hugh Rogue Borg's "your equipment present"), one of the source's `group`.
+        if (opts.handPicks && step.of.kind === 'commanded') return costCandidates(table, step, sourceId ?? '', opts.group).length > 0;
+        return true;
+      default:
+        unhandledKind(step);
+        return true;
+    }
   });
 
 /**
