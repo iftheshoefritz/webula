@@ -1,7 +1,8 @@
 // The layers of the game (#2214, #2219): the game model (`src/app/decks/practice/game/`), the record of the
 // game (`game/record/`) and the text of the game log (`gameLogText.ts`). The text only reports: the model,
 // the record, the rules modules and `src/lib/` never import it, directly or through another module. The
-// record never imports the model. The test parses the imports of every module of `src/` with the TypeScript
+// record never imports the model, but for the registry of the instruction kinds' game halves (#3217), which holds the
+// check of a moved kind's record beside its kind. The test parses the imports of every module of `src/` with the TypeScript
 // compiler and follows them.
 
 import { readdirSync, readFileSync, statSync } from 'fs';
@@ -17,6 +18,7 @@ const RULES = ['triggers.ts', 'timing.ts', 'attemptAbilities.ts', 'gameEvents.ts
 
 const isModel = (path: string) => path.startsWith(`${PRACTICE}game/`);
 const isRecord = (path: string) => path.startsWith(`${PRACTICE}game/record/`);
+const RECORD_REGISTRY = `${PRACTICE}game/instructions/index.ts`;
 const mustNotReachText = (path: string) => isModel(path) || RULES.includes(path) || path.startsWith('src/lib/');
 
 interface Import {
@@ -82,7 +84,7 @@ function layerViolations(graph: Map<string, Import[]>): string[] {
     if (mustNotReachText(path) && reachable(graph, path).has(TEXT)) out.push(`${path} reaches ${TEXT}`);
     if (isRecord(path)) {
       for (const { to, typeOnly } of imports) {
-        if (isModel(to) && !isRecord(to) && !typeOnly) out.push(`${path} imports the model ${to}`);
+        if (isModel(to) && !isRecord(to) && to !== RECORD_REGISTRY && !typeOnly) out.push(`${path} imports the model ${to}`);
       }
     }
   }

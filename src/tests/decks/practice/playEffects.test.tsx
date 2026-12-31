@@ -14,7 +14,8 @@ import { playConditionLine, playConditionOf, playModelOf, PlayModel, playStagesO
 import type { CostMission } from '../../../lib/costModels/model';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import type { PendingPlayEffect } from '../../../app/decks/practice/game/pending';
-import { discardFromHand, discardFromHandOf, drawUpTo, drawUpToCount, handCount, instructionOf } from '../../../lib/effectSteps';
+import { discardFromHand, discardFromHandOf, drawUpTo, handCount, instructionOf } from '../../../lib/effectSteps';
+import { drawUpToCount } from '../../../app/decks/practice/game/instructions/draw';
 
 // The stages of a model as the record names them (#1863), and whether each is a "may".
 const stageSummary = (m: PlayModel) => playStagesOf(m).map((s) => ({ step: recordStepName(s.lead), may: s.may }));

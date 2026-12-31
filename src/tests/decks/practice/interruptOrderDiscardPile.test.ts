@@ -4,7 +4,7 @@ import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/g
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
-import { runDraw } from '../../../app/decks/practice/game/draw';
+import { runDraw } from '../../../app/decks/practice/game/instructions/draw';
 import { removedCardsOf } from '../../../app/decks/practice/game/removeFromGame';
 import { cardDefinitionOf } from '../../../lib/cards';
 import { MODIFIER_ROWS } from '../../../lib/modifiers';
