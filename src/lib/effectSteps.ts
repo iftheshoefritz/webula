@@ -165,8 +165,7 @@ import type { CostCoreCard } from './costModels/model';
 import type { AmountQuantity } from './modifiers/model';
 import { missions, requiresSkill, type TableReader } from './tableView';
 import type { DrawCount, DrawInstruction } from './instructions/draw';
-import { isMovedInstruction, specOf, type MovedInstruction } from './instructions';
-import { unhandledKind } from './unhandledKind';
+import { isKnownInstruction, specOf } from './instructions';
 import { coverUsers, words, type EventsInPlayOf, type ExamineOf, type FromHand } from './instructions/shared';
 import type { ExchangeInstruction } from './instructions/exchange';
 import type { RevealInstruction } from './instructions/reveal';
@@ -1042,22 +1041,11 @@ export function pairedPickFits(
  */
 export const isDamageCard = (card: { gametext?: unknown } | undefined): boolean => /\bDamage\s*-\s/i.test(String(card?.gametext ?? ''));
 
-/** Whether an instruction runs on its own, with no input of the player, so it joins the stage of the instruction before it. */
-export const isAutomaticInstruction = (step: Instruction): boolean => {
-  // A moved kind answers from its module (#3219); the `switch` names every other kind.
-  if (isMovedInstruction(step)) return specOf(step).follows(step);
-  return automaticByKind(step);
-};
-
 /**
- * `isAutomaticInstruction` of a kind that is not moved. Every kind is moved since `place` (#3231), so `step` is `never`
- * here, and a new kind not moved fails the type check at `unhandledKind`. A kind of a saved game that the code no longer
- * knows is not automatic, as before.
+ * Whether an instruction runs on its own, with no input of the player, so it joins the stage of the instruction before it.
+ * Each kind answers from its module (#3219); a kind of a saved game that the code no longer knows is not automatic.
  */
-const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean => {
-  unhandledKind(step);
-  return false;
-};
+export const isAutomaticInstruction = (step: Instruction): boolean => isKnownInstruction(step) && specOf(step).follows(step);
 
 /** The points of a score instruction after an instruction that picked `picks` cards: `points`, or `points` for each pick. */
 export const scorePoints = (step: Pick<ScoreInstruction, 'points' | 'perPick'>, picks: number): number =>

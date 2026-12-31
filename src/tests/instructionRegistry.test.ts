@@ -48,7 +48,7 @@ import {
   shuffleHandIntoDeck,
   type Instruction,
 } from '../lib/effectSteps';
-import { isMovedInstruction } from '../lib/instructions';
+import { isKnownInstruction } from '../lib/instructions';
 
 describe('isAutomaticInstruction with the registry (#3219)', () => {
   it('answers a draw from its module, as the switch did', () => {
@@ -121,7 +121,7 @@ describe('isAutomaticInstruction with the registry (#3219)', () => {
 
   it.each(['noSuchKind', 'toString', 'constructor', '__proto__'])('gives false for the unknown kind %s', (kind) => {
     const unknown = { kind } as unknown as Instruction;
-    expect(isMovedInstruction(unknown)).toBe(false);
+    expect(isKnownInstruction(unknown)).toBe(false);
     expect(isAutomaticInstruction(unknown)).toBe(false);
   });
 });

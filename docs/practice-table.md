@@ -307,19 +307,20 @@ pile, lives beside the cards' models. A literal that only happens to equal a tit
 
 #### The instruction modules
 
-A kind of instruction is moved (#3167) when it has two files: its data half in `src/lib/instructions/` (the types,
-the builders, `follows`) and its game half in `src/app/decks/practice/game/instructions/` (the run, the prompt,
-`leadsWithoutInput`, its records with their check and their log text, and its random roll), each with an entry
-in its folder's registry, `index.ts`. Today `draw` (#3219, #3217), `discard`, `kill` and `destroy` (#3222),
-`return`, `removeFromGame` and `score` (#3223), `stop`, `unstop`, `lose` and `forbid` (#3224), `examine`,
-`reveal` and `shuffle` (#3225), `combat`, `join` and `preventEngagement` (#3226), `flipMission`, `beginSegment`,
-`flipPile`, `restoreRange`, `endAttempt`, `unrevealedDilemma`, `changeDraw` and `changeSpend` (#3227),
-`playAsIfInHand`, `nameCard`, `removeDamage`, `chooseValue` and `take` (#3228), `chooseOne`,
-`searchDilemmaPile` and `takeNamedDilemmas` (#3239), `modify` and `download` (#3229), `exchange` (#3230), and `place`
-(#3231) are moved.
+Every kind of instruction (#3167, #3246) has two files: its data half in `src/lib/instructions/` (the types, the
+builders, `follows`) and its game half in `src/app/decks/practice/game/instructions/` (the run, the prompt,
+`leadsWithoutInput`, its records with their check and their log text, and its random roll), each with an entry in its
+folder's registry, `index.ts`. To add a kind, write the two halves, add the instruction's type to `Instruction` in
+`src/lib/effectSteps.ts`, and add one entry to each registry: `INSTRUCTION_SPECS`, and `InstructionRecordOf`, `runners`
+and `recordSpecs`. A member of `Instruction` with no entry is a type error in either registry. No site switches over
+the kinds: `isAutomaticInstruction`, `runStage`, `stageNeedsNoInput`, `stageView`, `recordStepName`,
+`effectStageClauses`, `isEffectStepRecord` and `withShuffleOrders` ask the registries. A kind or a record name of a saved
+game that the code no longer knows, or a name such as `toString`, fails the own-key guards `isKnownInstruction` and
+`isKnownRecordName`, and each site gives it a fixed result: not automatic, waits for input, no prompt, its own name as
+the record's, skipped when it leads the stage and refusing the stage after the lead, no clause, the record refused.
 `take`'s half owns the record `fromDiscard` whole, its check and every clause, though `place` and `exchange` write it
-too. A half names a record that another moved kind owns through the second type parameter of `InstructionRunner`
-(`never` by default), which the registry checks against the moved names (`MovedWritesOf`): `exchange` and `place`
+too. A half names a record that another kind owns through the second type parameter of `InstructionRunner`
+(`never` by default), which the registry checks against the record names (`WritesOf`): `exchange` and `place`
 name `fromDiscard` there and list it in no `records`. The game half of `exchange` is a folder,
 `game/instructions/exchange/`, with its run and its prompt in files of their own; its roll gives Yelgrun Blunt
 Negotiator's order of the hand, which ends the stage's rolls. The game half of `place` is a folder too, `game/instructions/place/`: `run.ts` holds
@@ -328,15 +329,12 @@ its records. The destinations that other modules share, such as a download's and
 `game/placeTo.ts`, which is no kind's half. `recordsSoFar`, the effect's records before the stage,
 which `chooseValue` and `searchDilemmaPile` read, is in `game/pending.ts`. The prompt of `takeNamedDilemmas` reads
 the titles it offers from `nameableDilemmaTitles` of `PromptContext`, since they come from the page's card data.
-No kind is left in the
-old code of each site (`isAutomaticInstruction`, `runStage`, `stageNeedsNoInput`, `stageView`, `recordStepName`,
-`effectStageClauses`, `isEffectStepRecord`, `withShuffleOrders`), which asks the registry first; what remains there is
-for a kind of a saved game that the code no longer knows, and #3246 removes the rest. What crosses kinds is in the contracts of `game/instructions/stage.ts`:
+What crosses kinds is in the contracts of `game/instructions/stage.ts`:
 `StageRun` for `runStage`'s loop, with the game and the subject as the stage started, and `PromptContext` for
 `stageView`. The verbs discard, kill and destroy share the move primitive of `game/toDiscardPile.ts`; the move
 primitive of remove from the game, `game/removeFromGame.ts`, serves other modules too; stop, unstop, lose and forbid
 share the set primitive of `game/stop.ts`; the show helpers that examine, reveal, shuffle and other modules share, such as
-`revealedThisWayOf`, stay in `game/examine.ts`. A roll (`withShuffleOrders`, `movedRolls`) reads the stage's instructions
+`revealedThisWayOf`, stay in `game/examine.ts`. A roll (`withShuffleOrders`, `stageRolls`) reads the stage's instructions
 and its subject (`RollStage`), and a roll whose runner says `rollEnds`, a draw of dilemmas', a shuffle of the dilemma
 pile's, a search of the dilemma pile's or a take of a named dilemma's, is the stage's order and ends the rolls; a shuffle of the draw deck's goes on. Combat, join and preventEngagement share the
 queries of `game/combat.ts`, which the readers outside a stage use too. `changeDraw` and `changeSpend` share the record

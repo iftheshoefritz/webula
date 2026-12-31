@@ -4,7 +4,7 @@
 import { isEffectStepRecord, type EffectStepRecord } from '../../../app/decks/practice/game/record/entries';
 import { playEffectText } from '../../../app/decks/practice/gameLogText';
 import { recordStepName, runStage } from '../../../app/decks/practice/game/runStage';
-import { isMovedRecordName, movedRollOf, movedRolls } from '../../../app/decks/practice/game/instructions';
+import { isKnownRecordName, stageRollOf, stageRolls } from '../../../app/decks/practice/game/instructions';
 import { CARD_DEFINITIONS } from '../../../lib/cards';
 import { RULE_TRIGGER_ROWS } from '../../../lib/triggers/rules';
 import {
@@ -315,15 +315,15 @@ describe('the records of a moved score, return and removeFromGame (#3223)', () =
     ],
   ])('rolls %s once, with or without an order', (_, step) => {
     const action = { type: 'effectStep' as const };
-    const rolled = movedRollOf([step], initialTableState, action);
+    const rolled = stageRollOf([step], initialTableState, action);
     expect(typeof rolled?.roll).toBe('number');
-    expect(movedRollOf([step], initialTableState, { ...action, order: ['c1'] })).toEqual({
+    expect(stageRollOf([step], initialTableState, { ...action, order: ['c1'] })).toEqual({
       ...action,
       order: ['c1'],
       roll: expect.any(Number),
     });
-    expect(movedRollOf([step], initialTableState, { ...action, roll: 0.5 })).toBeUndefined();
-    expect(movedRollOf([returnEvent('Rule', []), removeDilemmaFromGame(), score(5)], initialTableState, action)).toBeUndefined();
+    expect(stageRollOf([step], initialTableState, { ...action, roll: 0.5 })).toBeUndefined();
+    expect(stageRollOf([returnEvent('Rule', []), removeDilemmaFromGame(), score(5)], initialTableState, action)).toBeUndefined();
   });
 });
 
@@ -417,24 +417,24 @@ describe('the roll of a moved shuffle (#3225)', () => {
   const action = { type: 'effectStep' as const };
 
   it('rolls the draw deck with the cards that join it and without those that leave it, and goes on', () => {
-    const rolled = movedRolls([shuffleHandIntoDeck(), returnRandomPresent()], table, action);
+    const rolled = stageRolls([shuffleHandIntoDeck(), returnRandomPresent()], table, action);
     expect(rolled.ends).toBe(false);
     expect([...rolled.action!.order!].sort()).toEqual(['d1', 'd2', 'd3', 'h1']);
     expect(typeof rolled.action!.roll).toBe('number');
-    const taken = movedRollOf([examineReplace(3, 'topOrdered'), shuffle()], table, { ...action, take: ['d2'] });
+    const taken = stageRollOf([examineReplace(3, 'topOrdered'), shuffle()], table, { ...action, take: ['d2'] });
     expect([...taken!.order!].sort()).toEqual(['d1', 'd3']);
   });
 
   it('rolls the dilemma pile, which ends the rolls', () => {
-    const rolled = movedRolls([shuffleDilemmaPile(), returnRandomPresent()], table, action);
+    const rolled = stageRolls([shuffleDilemmaPile(), returnRandomPresent()], table, action);
     expect(rolled.ends).toBe(true);
     expect([...rolled.action!.order!].sort()).toEqual(['p1', 'p2']);
     expect(rolled.action!.roll).toBeUndefined();
   });
 
   it('keeps the order an action holds', () => {
-    expect(movedRollOf([shuffle()], table, { ...action, order: ['d3', 'd1', 'd2'] })).toBeUndefined();
-    expect(movedRollOf([shuffleDilemmaPile()], table, { ...action, order: ['p2', 'p1'] })).toBeUndefined();
+    expect(stageRollOf([shuffle()], table, { ...action, order: ['d3', 'd1', 'd2'] })).toBeUndefined();
+    expect(stageRollOf([shuffleDilemmaPile()], table, { ...action, order: ['p2', 'p1'] })).toBeUndefined();
   });
 });
 
@@ -868,20 +868,20 @@ describe('the records of a moved chooseOne, searchDilemmaPile and takeNamedDilem
     const action = { type: 'effectStep' as const };
 
     it('rolls the dilemma pile less the chosen dilemma of a search, which ends the rolls', () => {
-      const rolled = movedRolls([searchDilemmaPile()], table, { ...action, ids: ['p2'] });
+      const rolled = stageRolls([searchDilemmaPile()], table, { ...action, ids: ['p2'] });
       expect(rolled.ends).toBe(true);
       expect([...rolled.action!.order!].sort()).toEqual(['p1', 'p3']);
     });
 
     it('rolls the dilemma pile less the copy a take of a name removes, which ends the rolls', () => {
-      const rolled = movedRolls([takeNamedDilemmas({ removeOne: true })], table, { ...action, name: 'Invented Dilemma' });
+      const rolled = stageRolls([takeNamedDilemmas({ removeOne: true })], table, { ...action, name: 'Invented Dilemma' });
       expect(rolled.ends).toBe(true);
       expect([...rolled.action!.order!].sort()).toEqual(['p1', 'p3']);
     });
 
     it('keeps the order an action holds', () => {
-      expect(movedRollOf([searchDilemmaPile()], table, { ...action, order: ['p3', 'p1', 'p2'] })).toBeUndefined();
-      expect(movedRollOf([takeNamedDilemmas()], table, { ...action, name: 'Invented Dilemma', order: ['p3', 'p1', 'p2'] })).toBeUndefined();
+      expect(stageRollOf([searchDilemmaPile()], table, { ...action, order: ['p3', 'p1', 'p2'] })).toBeUndefined();
+      expect(stageRollOf([takeNamedDilemmas()], table, { ...action, name: 'Invented Dilemma', order: ['p3', 'p1', 'p2'] })).toBeUndefined();
     });
   });
 });
@@ -974,15 +974,15 @@ describe('the roll of a moved download (#3229)', () => {
   const stage = [download(2, 'card', []), shuffle()];
 
   it('rolls the draw deck less the cards it takes, and goes on', () => {
-    const rolled = movedRolls([...stage, returnRandomPresent()], table, { ...action, ids: ['d2'] });
+    const rolled = stageRolls([...stage, returnRandomPresent()], table, { ...action, ids: ['d2'] });
     expect(rolled.ends).toBe(false);
     expect([...rolled.action!.order!].sort()).toEqual(['d1', 'd3']);
     expect(typeof rolled.action!.roll).toBe('number');
   });
 
   it('keeps the order an action holds, and rolls none for a stage that does not shuffle', () => {
-    expect(movedRollOf(stage, table, { ...action, ids: ['d2'], order: ['d3', 'd1'] })).toBeUndefined();
-    expect(movedRollOf([download(1, 'card', [])], table, { ...action, ids: ['d2'] })).toBeUndefined();
+    expect(stageRollOf(stage, table, { ...action, ids: ['d2'], order: ['d3', 'd1'] })).toBeUndefined();
+    expect(stageRollOf([download(1, 'card', [])], table, { ...action, ids: ['d2'] })).toBeUndefined();
   });
 
   it('warns of a second copy aboard a ship, only with the setting of the rules on', () => {
@@ -992,8 +992,8 @@ describe('the roll of a moved download (#3229)', () => {
     const withCopy: TableState = { ...table, missions, drawDeck: [card('d9', row)] };
     const aboard = { ...action, ids: ['d9'], shipId: 's1' };
     const only = [download(1, 'card', [])];
-    expect(movedRollOf(only, withCopy, aboard, undefined, true)?.ruleWarnings).toHaveLength(1);
-    expect(movedRollOf(only, withCopy, aboard)).toBeUndefined();
+    expect(stageRollOf(only, withCopy, aboard, undefined, true)?.ruleWarnings).toHaveLength(1);
+    expect(stageRollOf(only, withCopy, aboard)).toBeUndefined();
   });
 
   // The download's roll orders the deck as it is, so a stage that also brings a card into the deck would lose that card.
@@ -1138,16 +1138,16 @@ describe('the records of a moved exchange (#3230)', () => {
 
   it("rolls the hand's order, which ends the stage's rolls, and keeps the order an action holds", () => {
     const action = { type: 'effectStep' as const };
-    const rolled = movedRolls([wholeHand, shuffle()], table, action);
+    const rolled = stageRolls([wholeHand, shuffle()], table, action);
     expect(rolled.ends).toBe(true);
     expect([...rolled.action!.order!].sort()).toEqual(['h1', 'h2']);
-    expect(movedRollOf([wholeHand], table, { ...action, order: ['h2', 'h1'] })).toBeUndefined();
-    expect(movedRollOf([exchangeWithTop()], table, action)).toBeUndefined();
+    expect(stageRollOf([wholeHand], table, { ...action, order: ['h2', 'h1'] })).toBeUndefined();
+    expect(stageRollOf([exchangeWithTop()], table, action)).toBeUndefined();
   });
 
   it('owns its six record names, and not the fromDiscard it writes', () => {
     for (const name of ['exchange', 'exchangeTop', 'exchangeDilemma', 'exchangeFacedDilemma', 'exchangeBeneath', 'exchangeDiscard'])
-      expect(isMovedRecordName(name)).toBe(true);
+      expect(isKnownRecordName(name)).toBe(true);
   });
 });
 
@@ -1248,13 +1248,13 @@ describe('the records of a moved place (#3231)', () => {
       'dilemmasBeneath',
       'cardsBeneath',
     ])
-      expect(isMovedRecordName(name)).toBe(true);
+      expect(isKnownRecordName(name)).toBe(true);
   });
 });
 
 describe('a kind the code does not know (#3217)', () => {
   it.each(['noSuchStep', 'toString', 'constructor', '__proto__'])('refuses the record name %s', (step) => {
-    expect(isMovedRecordName(step)).toBe(false);
+    expect(isKnownRecordName(step)).toBe(false);
     expect(isEffectStepRecord({ step, count: 1 })).toBe(false);
   });
 
@@ -1263,6 +1263,6 @@ describe('a kind the code does not know (#3217)', () => {
     expect(recordStepName(unknown)).toBe('noSuchKind');
     expect(recordStepName(draw(1))).toBe('draw');
     const action = { type: 'effectStep' as const };
-    expect(movedRollOf([unknown, draw(1)], initialTableState, action)).toBeUndefined();
+    expect(stageRollOf([unknown, draw(1)], initialTableState, action)).toBeUndefined();
   });
 });

@@ -4,19 +4,18 @@
 import { TableAction, TableState } from '../tableReducer';
 import { Instruction, type CostBound } from '../../../../lib/effectSteps';
 import { type EffectRecordStepName, type EffectStepRecord } from './record/entries';
-import { isMovedInstruction, runnerOf } from './instructions';
+import { isKnownInstruction, runnerOf } from './instructions';
 import type { StageRun } from './instructions/stage';
 import { downloadOntoDrawDeck } from './download';
 import type { EffectStepInput, GameState } from './state';
 import { type StageSubject, costRecordBound } from './pending';
-import { unhandledKind } from '../../../../lib/unhandledKind';
 
 /** The name a record gives the stage led by `step` (#1863). */
 export const recordStepName = (step: Instruction): EffectRecordStepName =>
-  isMovedInstruction(step)
+  isKnownInstruction(step)
     ? runnerOf(step).recordName(step)
-    : // Every kind is named above (#3166); a kind the code no longer knows, from a saved game, keeps its own name.
-      (unhandledKind(step) ?? (step as { kind: EffectRecordStepName }).kind);
+    : // A kind the code no longer knows, from a saved game, keeps its own name.
+      (step as { kind: EffectRecordStepName }).kind;
 
 // Applies the instructions of a stage in order (#1863), checked against the table as each per-kind reducer before it
 // checked them: null when the input does not fit the stage, so a stale dispatch changes nothing. The first instruction
@@ -62,18 +61,15 @@ export function runStage(
   for (const [i, step] of subject.stage.steps.entries()) {
     const lead = i === 0;
     run.lead = lead;
-    // A moved kind (#3217) runs from its game half (`game/instructions/`).
-    if (isMovedInstruction(step)) {
-      const next = runnerOf(step).run(step, input, run);
-      if (!next) return null;
-      run = next;
+    // A kind the code no longer knows, from a saved game, is skipped when it leads the stage, and fails the stage after.
+    if (!isKnownInstruction(step)) {
+      if (!lead) return null;
       continue;
     }
-    // Every instruction below leads its stage.
-    if (!lead) return null;
-    // Every kind is narrowed away by now (#3166): a new kind with no block above fails the type check here. At run time
-    // a kind the code no longer knows, from a saved game, falls off the loop as before.
-    unhandledKind(step);
+    // Each kind runs from its game half (#3217, `game/instructions/`).
+    const next = runnerOf(step).run(step, input, run);
+    if (!next) return null;
+    run = next;
   }
   if (run.toTop) {
     const topped = downloadOntoDrawDeck(run.table, run.toTop);

@@ -96,7 +96,7 @@ import type { GameState } from './state';
 import { availableOrdersOf, effectSubjectOf, pendingOrderOf, pendingTriggerOf, playWindowOpen, triggerPlayerSteps } from './pending';
 import { finishResolving, playIntoResolving, withDilemmaPart, withHeldPlayPrevented, withPlayPrevented } from './resolve';
 import { runStage } from './runStage';
-import { isMovedInstruction, runnerOf } from './instructions';
+import { isKnownInstruction, runnerOf } from './instructions';
 import { examinedByAbility } from './examine';
 import { costPaid, costStepsPaid, type CostStepPaid } from './costs';
 import { killMoves } from './toDiscardPile';
@@ -191,14 +191,10 @@ export function orderCancelState(state: GameState): GameState {
 
 // Whether a stage runs with no input of the player (#1904): a score, a fixed draw, or a change of the attempt's draw or
 // spend (#2099). A take runs these at once.
-const stageNeedsNoInput = (stage: EffectStage): boolean => {
-  const step = stage.lead;
-  // A moved kind (#3217) answers from its game half (`game/instructions/`).
-  if (isMovedInstruction(step)) return runnerOf(step).leadsWithoutInput(step);
-  // Every kind is moved since `place` (#3231): a kind of a saved game that the code no longer knows waits, as before.
-  unhandledKind(step);
-  return false;
-};
+// Each kind answers from its game half (#3217, `game/instructions/`); a kind of a saved game that the code no longer
+// knows waits.
+const stageNeedsNoInput = (stage: EffectStage): boolean =>
+  isKnownInstruction(stage.lead) && runnerOf(stage.lead).leadsWithoutInput(stage.lead);
 
 /** The instance ids of the ships and the personnel a combat or an engagement involved (#3070), from its result. */
 const involvedIdsOf = (event: GameEventOf<'combatResult'> | GameEventOf<'engagementResult'>): string[] =>
