@@ -443,7 +443,7 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
     return { ...action, order: shuffledIds(table.drawDeck.filter((c) => !action.ids.includes(c.id))) };
   }
   if (action.type === 'missionSpend') {
-    // A spend whose steps shuffle the draw deck gets the order of the cards that stay in it.
+    // A spend whose instructions shuffle the draw deck gets the order of the cards that stay in it.
     const offer = missionSpendOffersOf(table, log).find((o) => o.slot === action.slot);
     if (action.order || !offer?.spend.steps.some((s) => s.kind === 'shuffle')) return action;
     const leaving = action.ids ?? [];

@@ -279,7 +279,7 @@ export function discountDismissedEntry(state: GameState, action: { target: Charg
 }
 
 // A card names a card again (#1789), from its badge in a card list panel: a `cardNamed` entry of its own, whose undo
-// takes back the name only. The first name is the `nameCard` step of the card's play (#2114), recorded in the play's
+// takes back the name only. The first name is the `nameCard` instruction of the card's play (#2114), recorded in the play's
 // effect. Nothing writes `RecordMove.named` any more; an old save's still reads.
 export function setNamedState(state: GameState, action: { id: string; named?: string }): GameState {
   const table = tableReducer(state.table, { type: 'setNamed', id: action.id, ...(action.named ? { named: action.named } : {}) });
@@ -644,7 +644,7 @@ function costStepPaid(
   }
   if (step.kind === 'discard') {
     // "Discard four cards from the top of your deck" (#2012): the whole count, or not at all; the same move as a
-    // `discard` step's of the top of the deck.
+    // `discard` instruction's of the top of the deck.
     if (step.of.kind !== 'drawDeckTop') return null;
     const top = start.drawDeck.slice(0, step.of.count);
     if (step.of.count < 1 || top.length < step.of.count) return null;

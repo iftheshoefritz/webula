@@ -1,5 +1,5 @@
 // The move primitive of the shared interpreter (#2266 › "The design", #2302): card ids to a place, through the table's
-// own `move` and `flip`. It is internal to the interpreter: no card row names it, and no step kind is one. A verb
+// own `move` and `flip`. It is internal to the interpreter: no card row names it, and no instruction kind is one. A verb
 // (`exchange` first) is built on it.
 
 import { findInstanceAnywhere, type MoveTarget, type TableState, tableReducer } from '../tableReducer';

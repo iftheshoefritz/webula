@@ -11,7 +11,7 @@ import { type TableState, tableReducer } from '../tableReducer';
 import { moveCards } from './move';
 
 /**
- * Runs a shuffle step on `table` with the roll `order`: the hand into the draw deck first with `withHand`, then the
+ * Runs a shuffle instruction on `table` with the roll `order`: the hand into the draw deck first with `withHand`, then the
  * pile. Null where it is refused: the hand holds a card of the type `unlessHandHolds` (#2175, Briori Sector's "If you
  * do not reveal an interrupt"), or a move of a hand card the table refuses. `hand` is the count of the hand that joined.
  */

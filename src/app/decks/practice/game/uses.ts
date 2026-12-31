@@ -141,7 +141,7 @@ export function orderUseState(
   // An interrupt's order plays it from the hand (#2402), once its cost is paid: "An interrupt is a card representing an
   // important occurrence, which you destroy (place in your discard pile) after you play it." (Types of Cards ›
   // Interrupt, p. 5) Or it is removed from the game (Glossary › remove from the game, p. 19). It leaves the hand before
-  // the order's steps, so no pick of the hand offers it, and resolves in the resolving zone while they run (#2595),
+  // the order's instructions, so no pick of the hand offers it, and resolves in the resolving zone while they run (#2595),
   // after the responses to its play (#2596): the end of the order takes it out (`withOrderSteps`), and an order with no
   // stage once its window closes (`withResolvingSettled`), at once when nothing answers it. One a `playFrom` row opens
   // (#2517) is played from the card it is placed on, with the charge of a play from the hand.
@@ -214,7 +214,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
     // The plays from the discard pile a take opens (#2912), which move no card.
     case 'playAsIfInHand':
     case 'stop':
-    // A step on the dilemma about to be revealed (#2186), a shuffle of the stack in the order the action carries.
+    // An instruction on the dilemma about to be revealed (#2186), a shuffle of the stack in the order the action carries.
     case 'unrevealedDilemma':
       return true;
     case 'place':
@@ -649,7 +649,7 @@ export function triggerUseState(
     table = withHeldPlayPrevented(table, pendingId);
     playPrevented = { card: offer.event.kind === 'aboutToPlay' ? offer.event.card.name : '' };
   }
-  // The dilemma the event names (#2166), for a step that acts on it.
+  // The dilemma the event names (#2166), for an instruction that acts on it.
   const e = offer.event;
   const eventDilemma =
     e.kind === 'stopped' || e.kind === 'killed' || e.kind === 'brigged' || e.kind === 'commandLost'
@@ -657,10 +657,10 @@ export function triggerUseState(
       : e.kind === 'aboutToOvercome' || e.kind === 'aboutToReturn'
         ? e.dilemma.id
         : undefined;
-  // The unchosen dilemmas of step 2.e (#2177), for a step that moves or examines them.
+  // The unchosen dilemmas of step 2.e (#2177), for an instruction that moves or examines them.
   const eventUnchosen =
     e.kind === 'dilemmasChosen' ? e.unchosen.map((c) => c.id).filter((id): id is string => typeof id === 'string') : undefined;
-  // The users of a completion's cover (#2262), for a step that reads them.
+  // The users of a completion's cover (#2262), for an instruction that reads them.
   const eventUsers = e.kind === 'missionCompleted' && e.usedSkills?.length ? e.usedSkills.map((u) => u.id) : undefined;
   // The skills the trigger's card used in that cover (#2284), for a download "with that skill".
   const eventSkills =
@@ -670,9 +670,9 @@ export function triggerUseState(
     e.kind === 'destroyed' && offer.source
       ? (e.placedOn?.[e.cards.findIndex((c) => c.id === offer.source!.id)] ?? []).flatMap((c) => (c.id ? [c.id] : []))
       : [];
-  // The played card (#2512), for a row whose steps read it.
+  // The played card (#2512), for a row whose instructions read it.
   const eventPlayed = e.kind === 'played' && readsPlayedCard(offer.row.steps) ? e.card.id : undefined;
-  // The event's mission (#2671), for a step that forbids its attempt, or places beneath it (#2644).
+  // The event's mission (#2671), for an instruction that forbids its attempt, or places beneath it (#2644).
   const eventMission = triggerPlayerSteps(offer.row).some(
     (st) => (st.kind === 'forbid' && st.verb === 'attempt') || (st.kind === 'place' && st.to.kind === 'beneathEventMission'),
   )
@@ -683,14 +683,14 @@ export function triggerUseState(
     target: { ...action.target },
     card: offerCardOf(offer),
     ...(cost ? { cost } : {}),
-    // The dilemma about to be revealed (#2186), face down, which a per-dilemma limit counts by and the steps act on.
+    // The dilemma about to be revealed (#2186), face down, which a per-dilemma limit counts by and the instructions act on.
     ...(offer.event.kind === 'aboutToRevealDilemma' ? { dilemmaId: offer.event.dilemma.id } : faced ? { dilemmaId: faced.id } : {}),
     effect: { steps: [] },
     ...(prevented ? { prevented } : {}),
     ...(eventDilemma ? { eventDilemma } : {}),
     ...(eventUnchosen ? { eventUnchosen } : {}),
     ...(eventUsers ? { eventUsers } : {}),
-    // The personnel the use named (#2600), for a step of the selector `eventSubject`.
+    // The personnel the use named (#2600), for an instruction of the selector `eventSubject`.
     ...(subjects && namesEventSubject(offer.row) ? { eventSubjects: subjects } : {}),
     ...(eventSkills?.length ? { eventSkills } : {}),
     ...(eventPlacedOn.length ? { eventPlacedOn } : {}),
@@ -703,7 +703,7 @@ export function triggerUseState(
     turn: table.turn,
     segment: table.segment,
   };
-  // Between the actions of a dilemma in progress, a prevent with no steps of its own nests in the dilemma's entry, as an
+  // Between the actions of a dilemma in progress, a prevent with no instructions of its own nests in the dilemma's entry, as an
   // attempt ability's use does, so the dilemma keeps one entry. Before its first action it keeps its own entry.
   // Its interrupt has no entry of its own to answer, so it leaves at once.
   const snapshot = start.attempt?.revealSnapshot;
@@ -911,7 +911,7 @@ export function declinedStepState(
 // `attemptAbilityUsed` entry, which one undo takes back. Refused unless the table offers it. A use in the
 // `facingDilemma` window (#1956) keys its change to the faced dilemma, so the change ends with that dilemma. A
 // `gain` use (#1958, #2331) needs a skill among `gainSkillOptionsOf` of its target, and its change holds that skill.
-// A `modify` step `by: 'discardedCost'` (#2085) multiplies its numbers by the printed cost of the cards the cost moved
+// A `modify` instruction `by: 'discardedCost'` (#2085) multiplies its numbers by the printed cost of the cards the cost moved
 // to the discard pile, from the hand or from in play (#2599). A `replace` use (#2085) needs a `replacementId` among `replaceOptionsOf`, and
 // changes the table with `replacedTable`, after the cost. An `examine` use (#2194, #2307) changes nothing on the
 // table: it records the id of the face-down top card, never its name, for the page's examine and the 3.b ban.
@@ -1368,7 +1368,7 @@ function attemptAbilityChange(
     .reverse()
     .reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'top' }), afterReplace);
   // The score after the change (#2919): "then lose 5 points for each mission you have completed", counted as an order's
-  // score step (`scoreStepPoints`). The record keeps the points the score lost, after the clamp at 0.
+  // score instruction (`scoreStepPoints`). The record keeps the points the score lost, after the clamp at 0.
   const scoreStep = scoreStepOf(offer.ability);
   const delta = scoreStep ? scoreStepPoints(afterPlace, scoreStep) : 0;
   const table = delta ? tableReducer(afterPlace, { type: 'adjustScore', delta }) : afterPlace;
@@ -1379,7 +1379,7 @@ function attemptAbilityChange(
     : [];
   const afterUnstop = unstopped.length ? withJoinedFacing(setStatus(table, unstopped, { stopped: false }), unstopped) : table;
   // "Prevent one of your personnel present from being stopped by dilemmas until the end of this turn" (#3018), the change
-  // the effect steps' forbid sets (`runForbid`).
+  // the instructions' forbid sets (`runForbid`).
   const kept = forbidsStopOfCostCards(offer.ability) ? choices.costIds : [];
   const done = kept.reduce(
     (t, targetId) =>
@@ -1422,7 +1422,7 @@ function attemptAbilityChange(
   };
 }
 
-// The numbers of a `modify` step as the use applies them: as written, times `discardedCost`, the printed cost of the
+// The numbers of a `modify` instruction as the use applies them: as written, times `discardedCost`, the printed cost of the
 // cards the use's cost discarded (#2085), or times the cards of the core that pass its test, at most its `max` (#2401),
 // read on `table`; a `ModifyWhen` (#2642) multiplies it by its `times` while its condition holds there; `cardsOnPaid`
 // (#2799) by `onPaid`, the cards that were on the cards the cost took.

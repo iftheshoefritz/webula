@@ -33,7 +33,7 @@ import { moveCards, type MovePlace } from './move';
 import { headquartersDestinationsOf } from './place';
 
 /**
- * The dilemmas a `beneathMission` side may take: those beneath the attempted mission, of the step's filter: no attempt
+ * The dilemmas a `beneathMission` side may take: those beneath the attempted mission, of the instruction's filter: no attempt
  * faced it this turn (`underUnfacedOf`), and a dual one.
  */
 export function beneathMissionCandidatesOf(table: TableState, log: RecordEntry[], step: ExchangeInstruction): CardInstance[] {
@@ -60,7 +60,7 @@ export function topBeneathExchangeCandidatesOf(table: TableState, step: Exchange
   return beneathMissionCards(table, place.title).filter((c) => !test || downloadTakes({ test }, c.card));
 }
 
-/** The cards of the core a `core` side may take (#2568): those of the step's keyword filter. */
+/** The cards of the core a `core` side may take (#2568): those of the instruction's keyword filter. */
 export const coreExchangeCandidatesOf = (table: TableState, step: ExchangeInstruction): CardInstance[] =>
   table.core.filter((c) => exchangeKeywordTakes(step, c.card));
 

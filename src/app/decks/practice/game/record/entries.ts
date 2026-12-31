@@ -66,7 +66,7 @@ export interface RecordMove {
   // with none. Each step of the effect amends the play's own entry, so the play and its effect are one entry
   // and one undo. Absent when no card of the move has a record.
   effects?: (PlayEffectRecord | null)[];
-  // The card the moved card named (#1789), "Wavefront", in a save from before the name became a `nameCard` step of
+  // The card the moved card named (#1789), "Wavefront", in a save from before the name became a `nameCard` instruction of
   // the play's effect (#2114): it amended the move that placed the card on a mission card. Read, never written.
   named?: string;
   // The play rules the move broke (#1821), recorded while "Check uniqueness and limits" was on: "Unique:
@@ -74,7 +74,7 @@ export interface RecordMove {
   warnings?: RuleWarning[];
 }
 
-// The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
+// The names of the stages a record holds (#1863), by the kind of the stage's first instruction (`recordStepName`).
 export type EffectRecordStepName =
   | 'draw'
   | 'discard'
@@ -139,14 +139,14 @@ export type EffectRecordStepName =
   | 'join'
   | 'preventEngagement';
 
-// What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
+// What the instructions of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
 export interface EffectStepTail {
   drew?: number;
   /** The dilemmas a draw from the dilemma pile after the stage's lead drew for the attempt's choice (#2657). */
   drewDilemmas?: number;
   shuffled?: boolean;
-  /** The cards a `discardTop` step sent from the top of the draw deck to the discard pile (#1904, Quintessence). */
+  /** The cards a `discardTop` instruction sent from the top of the draw deck to the discard pile (#1904, Quintessence). */
   discardedTop?: number;
   /** Their names, top first (#2958), for a row that reads the discarded card; absent on a record from before. */
   discardedTopCards?: string[];
@@ -154,7 +154,7 @@ export interface EffectStepTail {
   discardedAtRandom?: string[];
   /** The points a `score` for each card of the stage's lead gave after it (#2822, Cardassian Outskirts). */
   scored?: number;
-  /** The sums of the `changeDraw` and `changeSpend` steps that changed the attempt in progress (#2099), signed. */
+  /** The sums of the `changeDraw` and `changeSpend` instructions that changed the attempt in progress (#2099), signed. */
   drawChange?: number;
   spendChange?: number;
   /** A `shuffle` of the dilemma pile (#2152, Temporal Delineation). */
@@ -261,36 +261,36 @@ export type EffectStepRecord = EffectStepTail &
     // Not Easily Avoided (#2152): the dilemma chosen and put on top of the shuffled dilemma pile; none from an empty pile.
     // With `toStack` (#2664, Machinations), the chosen dilemma went to the front of the dilemma stack.
     | { step: 'searchDilemmas'; card?: string; toStack?: true }
-    // The points a score step added (#1812), after the clamp of the score; below 0 for a loss (#2189).
+    // The points a score instruction added (#1812), after the clamp of the score; below 0 for a loss (#2189).
     | { step: 'score'; points: number }
-    // The mission a `flipMission` step turned over (#2189), and whether it shows its back now.
+    // The mission a `flipMission` instruction turned over (#2189), and whether it shows its back now.
     | { step: 'flipMission'; mission: string; flipped: boolean }
-    // The segment a `beginSegment` step began (#2640, Quick Trip), and the hand limit it set for the rest of the turn.
+    // The segment a `beginSegment` instruction began (#2640, Quick Trip), and the hand limit it set for the rest of the turn.
     | { step: 'beginSegment'; segment: 'discard'; handLimit?: 'any' }
-    // The count of the dilemma pile a `flipPile` step turned over (#2640, Quick Trip).
+    // The count of the dilemma pile a `flipPile` instruction turned over (#2640, Quick Trip).
     | { step: 'flipPile'; count: number }
-    // The ships a `restoreRange` step gave their full Range again (#2823), none when no ship had used any.
+    // The ships a `restoreRange` instruction gave their full Range again (#2823), none when no ship had used any.
     | { step: 'restoreRange'; ships: string[] }
-    // The attempt an `endAttempt` step ended (#2982, Kes Getting Back): its mission, and the dilemmas of the stack it
+    // The attempt an `endAttempt` instruction ended (#2982, Kes Getting Back): its mission, and the dilemmas of the stack it
     // returned to the bottom of the dilemma pile, the faced one first; no mission when there was no attempt.
     | { step: 'endAttempt'; mission?: string; returned: string[] }
-    // The cards of the discard pile a `playAsIfInHand` step let the player play as if in hand (#2912, Kortar Slayer of
+    // The cards of the discard pile a `playAsIfInHand` instruction let the player play as if in hand (#2912, Kortar Slayer of
     // Gods), by name and by id, and the most plays it opened: the `fromDiscardPile` permissions of `pendingDiscountsOf`.
     | { step: 'playAsIfInHand'; cards: string[]; ids: string[]; upTo: number; testText: string }
-    // The users of a completion's cover a `stopUsers` step stopped (#2263, Hostile Takeover); none left to stop: empty.
+    // The users of a completion's cover a `stopUsers` instruction stopped (#2263, Hostile Takeover); none left to stop: empty.
     | { step: 'stopUsers'; cards: string[] }
-    // The personnel a `lose` step marked (#2483, Deal With the Count Man); none: empty.
+    // The personnel a `lose` instruction marked (#2483, Deal With the Count Man); none: empty.
     | { step: 'lose'; cards: string[] }
-    // The personnel a `forbid` step marked (#2685, Leap of Faith); none: empty.
+    // The personnel a `forbid` instruction marked (#2685, Leap of Faith); none: empty.
     // `randomSelection` (#2950, Fennim Incisive Physician): excluded from random selections until the end of the attempt.
     // `byAnything` (#3090, Jeffrey Pierce): cannot be stopped by anything, not by dilemmas alone.
     // `beginCombat` (#3070, Maleth): of the player, who can begin no combat and no engagement, so it names no card.
     | { step: 'forbid'; cards: string[]; kill?: true; randomSelection?: true; beginCombat?: true; byAnything?: true }
-    // The mission a `forbid` step of the verb attempt marked (#2671, Indomitable), by name.
+    // The mission a `forbid` instruction of the verb attempt marked (#2671, Indomitable), by name.
     | { step: 'forbid'; mission: string }
-    // The skill a `lose` step subtracted from the requirements of the attempted mission, by name (#2672).
+    // The skill a `lose` instruction subtracted from the requirements of the attempted mission, by name (#2672).
     | { step: 'lose'; subtract: string; mission: string }
-    // The personnel a `fromBotBrig` step took from the bot's brig and the ship they boarded (#2283); none: empty.
+    // The personnel a `fromBotBrig` instruction took from the bot's brig and the ship they boarded (#2283); none: empty.
     | { step: 'fromBotBrig'; cards: string[]; ship?: string }
     // An exchange (#1765): the hand's personnel and the table's; `replaced` when the table's went to the discard pile.
     | { step: 'exchange'; fromHand: string; fromTable: string; replaced?: true }
@@ -301,7 +301,7 @@ export type EffectStepRecord = EffectStepTail &
     // with no `affiliation`, no affiliation qualified and the card is its printed affiliation again.
     | { step: 'affiliation'; card: string; affiliation?: string }
     // A Damage card removed from a ship (#2019): the card, the ship, and where it went, the discard pile or (a
-    // dilemma) the bottom of the dilemma pile. With no card, the step had no effect: no Damage card on `ship`, or,
+    // dilemma) the bottom of the dilemma pile. With no card, the instruction had no effect: no Damage card on `ship`, or,
     // with no `ship` either, the order's card was not aboard a ship. `from` (#2623): the words of the ships the player
     // picks among, none of them with a Damage card.
     | { step: 'removeDamage'; card?: string; ship?: string; from?: string; to?: 'discard' | 'dilemmaPile' | 'removed' }
@@ -361,7 +361,7 @@ export type EffectStepRecord = EffectStepTail &
     // `from: 'play'` (#2623, Invasive Transporters): the cards at a mission placed aboard a ship there, which names both.
     // `from: 'discardPile'` (#2910, Juel Ducane Above Reproach): a card of the discard pile aboard the player's ship.
     | { step: 'atHeadquarters'; cards: string[]; mission?: string; ship?: string; from?: 'brig' | 'play' | 'discardPile' }
-    // The event a `beneathMission` step placed beneath a mission (#2190, Oo-mox); no `mission` when none was there.
+    // The event a `beneathMission` instruction placed beneath a mission (#2190, Oo-mox); no `mission` when none was there.
     | { step: 'beneath'; card: string; mission?: string }
     // The top cards of the dilemma pile a place put beneath the event's mission (#2644, A British Tar), by name; no
     // `mission` when none was placed.
@@ -411,7 +411,7 @@ export type EffectStepRecord = EffectStepTail &
     // The cards of the discard pile the player removed from the game (#2543, Bajoran Gratitude Festival), by name. With
     // `drawn` (#2657, Frantic Probe), the drawn dilemmas of the attempt's choice instead. With `atRandom` (#2689, Warrior's
     // Resolve), the card the page rolled, none of an empty discard pile.
-    // With `each` (#2639, Cultist Attack), every card of the discard pile that passed the step's test, with no pick.
+    // With `each` (#2639, Cultist Attack), every card of the discard pile that passed the instruction's test, with no pick.
     | { step: 'remove'; fromDiscard: string[]; drawn?: true; atRandom?: true; each?: true }
     // The trigger's own card removed from the game (#2457, Annexation Drone), by name; none when it was gone already.
     | { step: 'remove'; ownCard: string[] }
@@ -425,12 +425,12 @@ export type EffectStepRecord = EffectStepTail &
     // `inPlace` (#2645, And Raise You): a stage with no shuffle of the pile and no place, so the revealed cards stay on top
     // in the same order. A record without either is Joachim's, whose stage shuffles the pile.
     | { step: 'revealDilemmas'; cards: string[]; removed: string[]; beneath?: string[]; mission?: string; inPlace?: true }
-    // A ship placed at a mission (#2021): the ship's name and the mission's; neither when the step had no effect.
+    // A ship placed at a mission (#2021): the ship's name and the mission's; neither when the instruction had no effect.
     // Exceed Engine Output (#2559): the event then placed on that ship, `eventOnShip`.
     // `shipId` (#2674): the ship's id, of a ship of `yourShip`, which a place of its crew in a later stage reads.
     // `becomes` (#3056, Joaquin Superhuman Lieutenant): the affiliation the ship now keeps, from a ship of the discard pile.
     | { step: 'place'; ship?: string; mission?: string; eventOnShip?: string; shipId?: string; becomes?: string }
-    // The option a `chooseOne` step picked (#2018, Two of Nine Transtator Drone): its place among the step's options,
+    // The option a `chooseOne` instruction picked (#2018, Two of Nine Transtator Drone): its place among the instruction's options,
     // which sets the stages after it, and its words, for the log.
     // `stopped` (#2567): the personnel the option's cost stopped, Tampering With Time's [Fut] or [Pa] personnel.
     | { step: 'option'; option: number; text: string; stopped?: string[]; revealed?: string[]; killed?: string[]; removed?: string[] }
@@ -470,7 +470,7 @@ export type EffectStepRecord = EffectStepTail &
     // ability's own card, whose away team or crew at `mission` the one it `took` joins, and `removed` that card when the
     // stage then removed it from the game (Borum Selfless Hero).
     | { step: 'exchangeDiscard'; card?: string; took?: string; mission?: string; into?: 'hand' | 'play'; removed?: string[] }
-    // A step on the dilemma about to be revealed (#2186, `UnrevealedDilemmaInstruction`): what it did, and, for an overcome, the
+    // An instruction on the dilemma about to be revealed (#2186, `UnrevealedDilemmaInstruction`): what it did, and, for an overcome, the
     // dilemma's name, face up beneath `mission` once overcome. No name otherwise: the player has not seen it. With no
     // `to`, the dilemma was no longer face down on top of the stack.
     | { step: 'unrevealedDilemma'; to?: 'overcome' | 'stackBottom' | 'shuffleStack'; card?: string; mission?: string }
@@ -628,7 +628,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment; declined?: Decl
     | { kind: 'segment'; to: TurnSegment }
     | { kind: 'score'; delta: number; score: number }
     // A mission attempt (#1163): the ship only at a space mission.
-    // The draw and the spend (#1759), the mission's changes and the cards its draw step drew; an entry from
+    // The draw and the spend (#1759), the mission's changes and the cards its draw instruction drew; an entry from
     // before #1759 has none of them, and reads as N.
     | {
         kind: 'attemptStarted';
@@ -792,14 +792,14 @@ export type RecordEntry = { turn: number; segment?: TurnSegment; declined?: Decl
     // The free draw of the resolving event's text (#1739): `count` cards drawn, and the personnel whose
     // printed cost set it, for These Are The Voyages. No counter is charged.
     | { kind: 'resolveDrew'; event: string; count: number; personnel?: string; personnelCost?: number }
-    // The last step of the resolving event's text (#1739): `count` cards of the hand went to the bottom of
+    // The last instruction of the resolving event's text (#1739): `count` cards of the hand went to the bottom of
     // the draw deck, and the event to the discard pile.
     // A recalled event (#1764) was removed from the game instead (`removed`), here and in the three below.
     | { kind: 'resolveBottom'; event: string; count: number; removed?: true }
-    // The one step of a "discard a card from hand to draw" event (#1745): `discarded` went from the hand to the
+    // The one instruction of a "discard a card from hand to draw" event (#1745): `discarded` went from the hand to the
     // discard pile, `count` cards were drawn free, and the event went to the discard pile.
     | { kind: 'resolveDiscardDraw'; event: string; discarded: string; count: number; removed?: true }
-    // The one step of Second Edition (#1746): a copy of `personnel` downloaded from the draw deck, the deck
+    // The one instruction of Second Edition (#1746): a copy of `personnel` downloaded from the draw deck, the deck
     // shuffled, `count` cards drawn free (1 for an [AU] personnel), and the event to the discard pile.
     | { kind: 'resolveDownloaded'; event: string; personnel: string; count: number; removed?: true }
     | { kind: 'resolveExchanged'; event: string; fromHand: string; fromTable: string; removed?: true; replaced?: true }
@@ -807,7 +807,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment; declined?: Decl
     // new game: `step` is what the stage did, and `ended` that it was the last, so the event went to the discard
     // pile (or, recalled, was removed from the game: `removed`).
     | { kind: 'effectStep'; event: string; step: EffectStepRecord; ended?: true; removed?: true }
-    // A spend of counters a mission's text allows (#1754, #2098): what the steps of its `spend` row did, one record
+    // A spend of counters a mission's text allows (#1754, #2098): what the instructions of its `spend` row did, one record
     // each stage, such as a draw of 2 or a download into its away team. `cost` is the charge, which the chip and the
     // list correct as any other. An entry of a save from before #2098 is mapped on load (`savedGame.ts`).
     | { kind: 'missionSpend'; mission: string; cost: number; steps: EffectStepRecord[] }
@@ -854,7 +854,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment; declined?: Decl
     // `eventUsers` (#2262): the instance ids of the personnel of the cover of a `missionCompleted` event, which a score
     // per species of them (`perUserSpecies`) reads. `eventSkills` (#2284): the skills the trigger's card used in that
     // cover, which a download "with that skill" (`usedSkill`) reads.
-    // `eventPlayed` (#2512): the instance id of the card of a `played` event, for a row whose steps read it
+    // `eventPlayed` (#2512): the instance id of the card of a `played` event, for a row whose instructions read it
     // (`readsPlayedCard`), Noble Intentions' "a personnel of a different species" and "If neither of those personnel".
     // `eventUnchosen` (#2177): the instance ids of the unchosen dilemmas of a `dilemmasChosen` event, which
     // `unchosenOnThis` and an examine of the unchosen dilemmas (#2307) read. Ids, not names, as the `botAttempt` entry records them.
@@ -891,7 +891,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment; declined?: Decl
         // `playPrevented` (#2057): the pending play a prevent stopped, by its card's name, which went to the discard pile.
         playPrevented?: { card: string };
         unstopScope?: string[];
-        // `eventMission` (#2671): the slot of the event's mission, for a `forbid` step of the verb attempt.
+        // `eventMission` (#2671): the slot of the event's mission, for a `forbid` instruction of the verb attempt.
         eventMission?: number;
         placedDilemma?: PlacedTurnEndRecord;
         // `byHand` (#2735): the row's part the player does by hand, `TriggerRow.byHand`.
@@ -958,7 +958,7 @@ export interface AttemptAbilityFields {
     | { attributes: string[]; with: string }
     | { reduceAttributes: number }
     | { subtract: string };
-  // The points a score step took off the score after the change (#2919, Sinaren), after the clamp at 0; 0 at a score of 0.
+  // The points a score instruction took off the score after the change (#2919, Sinaren), after the clamp at 0; 0 at a score of 0.
   // Absent with no points to lose.
   lostPoints?: number;
   // A change of who makes the selections of `dilemma` (#2528, Overrun), to the end of the attempt; or of the
@@ -992,7 +992,7 @@ export interface AttemptAbilityFields {
   // The play alone of an interrupt whose play a response answered (#2675): its change waits for the window of its
   // play, and an `attemptAbilityEffect` entry records it.
   awaiting?: true;
-  // The cards a place step put on top of the draw deck after the change (#2665, Discreet Inquiry), by name.
+  // The cards a place instruction put on top of the draw deck after the change (#2665, Discreet Inquiry), by name.
   placedOnTop?: string[];
   // The personnel the cost chose that the use unstopped (#3018, Rudolph Ransom Devious Captain), by name.
   unstopped?: string[];

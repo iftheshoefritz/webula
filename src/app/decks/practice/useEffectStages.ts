@@ -140,7 +140,7 @@ export interface EffectStagesArgs {
   dispatch: (action: GameAction) => void;
   nameCardOptionsOf: (of: NameCardOf, sourceId?: string) => { what: string; titles: string[] };
   setOpenHand: Dispatch<SetStateAction<'hand' | 'dilemmaHand' | null>>;
-  // "Choose cards in a carousel" (#2380): the draw step of an in-place resolution chooses in the carousel.
+  // "Choose cards in a carousel" (#2380): the draw instruction of an in-place resolution chooses in the carousel.
   pileCarouselOn?: boolean;
 }
 

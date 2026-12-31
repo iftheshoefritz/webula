@@ -19,21 +19,21 @@ import { isNames, type RecordEntry } from './record/entries';
 import { isStaffed } from './staffed';
 
 /**
- * The cards of a `modify` step's `gainsSkillsOf` source the player picks one of (#2605, Torture's "one of your
+ * The cards of a `modify` instruction's `gainsSkillsOf` source the player picks one of (#2605, Torture's "one of your
  * captives"): the personnel of the source.
  */
 export const gainsSkillsCandidates = (table: TableState, of: { source: CardSource }): CardInstance[] =>
   sourceCardsOf(table, of.source).filter((c) => String(c.card?.type ?? '').toLowerCase() === 'personnel');
 
 /**
- * The cards of a `modify` step's `byPickedAttributeOf` source the player picks one of (#2655, Vision of Violence's "a
+ * The cards of a `modify` instruction's `byPickedAttributeOf` source the player picks one of (#2655, Vision of Violence's "a
  * [Baj] personnel in your discard pile"): the cards of the source that pass its test.
  */
 export const modifyPickCandidates = (table: TableState, of: { source: CardSource; test: DownloadTest[] }): CardInstance[] =>
   sourceCardsOf(table, of.source).filter((c) => downloadTakes({ test: of.test }, c.card));
 
 /**
- * The cards of the discard pile a `playAsIfInHand` step lets the player play as if in hand (#2912): those of its source
+ * The cards of the discard pile a `playAsIfInHand` instruction lets the player play as if in hand (#2912): those of its source
  * that pass its test, in the pile's order.
  */
 export const playAsIfInHandCandidates = (table: TableState, step: PlayAsIfInHandInstruction): CardInstance[] =>
