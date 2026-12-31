@@ -128,6 +128,7 @@ const EXPECTED = [
   'src/lib/instructions/chooseOne.ts',
   'src/lib/instructions/searchDilemmaPile.ts',
   'src/lib/instructions/takeNamedDilemmas.ts',
+  'src/lib/instructions/exchange.ts',
 ];
 
 /** The game halves the rule must find. */
@@ -169,6 +170,10 @@ const EXPECTED_GAME = [
   'src/app/decks/practice/game/instructions/chooseOne.ts',
   'src/app/decks/practice/game/instructions/searchDilemmaPile.ts',
   'src/app/decks/practice/game/instructions/takeNamedDilemmas.ts',
+  // The game half of `exchange` is a folder (#3230): its `index.ts`, its run and its prompt.
+  'src/app/decks/practice/game/instructions/exchange/index.ts',
+  'src/app/decks/practice/game/instructions/exchange/run.ts',
+  'src/app/decks/practice/game/instructions/exchange/prompt.ts',
 ];
 
 function missingHalves(files: string[], expected: string[] = EXPECTED): string[] {

@@ -47,6 +47,7 @@ import { downloadRunner, type DownloadRecord } from './download';
 import { chooseOneRunner, type OptionRecord } from './chooseOne';
 import { searchDilemmaPileRunner, type SearchDilemmasRecord } from './searchDilemmaPile';
 import { takeNamedDilemmasRunner, type TakeDilemmasRecord } from './takeNamedDilemmas';
+import { exchangeRunner, type ExchangeRecord } from './exchange';
 
 /** The records of the stages each moved kind leads, by kind: a moved kind with no entry is a type error here. */
 type MovedRecordOf = {
@@ -85,6 +86,7 @@ type MovedRecordOf = {
   chooseOne: OptionRecord;
   searchDilemmaPile: SearchDilemmasRecord;
   takeNamedDilemmas: TakeDilemmasRecord;
+  exchange: ExchangeRecord;
 };
 
 /** The record of a stage that a moved kind leads, one member for each name. */
@@ -96,7 +98,19 @@ export type MovedRecordName = MovedRecord['step'];
 /** The spec of each moved record name. */
 type RecordSpecs = { [N in MovedRecordName]: RecordSpec<Extract<MovedRecord, { step: N }>> };
 
-type InstructionRunners = { [K in MovedInstruction['kind']]: InstructionRunner<Extract<MovedInstruction, { kind: K }>, MovedRecordOf[K]> };
+/** Checks that each record name a kind writes and does not own (#3230) is a moved name, owned by another kind. */
+type WrittenNames<T extends { [K in MovedInstruction['kind']]?: MovedRecordName }> = T;
+
+/** The record names a moved kind writes and does not own (#3230), by kind: an exchange writes `take`'s `fromDiscard`. */
+type MovedWritesOf = WrittenNames<{ exchange: 'fromDiscard' }>;
+
+type InstructionRunners = {
+  [K in MovedInstruction['kind']]: InstructionRunner<
+    Extract<MovedInstruction, { kind: K }>,
+    MovedRecordOf[K],
+    K extends keyof MovedWritesOf ? MovedWritesOf[K] : never
+  >;
+};
 
 // The runners, one entry for each moved kind: a moved kind with no entry is a type error here.
 const runners = (): InstructionRunners => ({
@@ -135,6 +149,7 @@ const runners = (): InstructionRunners => ({
   chooseOne: chooseOneRunner,
   searchDilemmaPile: searchDilemmaPileRunner,
   takeNamedDilemmas: takeNamedDilemmasRunner,
+  exchange: exchangeRunner,
 });
 
 // The record specs, each moved record name owned by exactly one runner: a missing name is a type error here.
@@ -174,6 +189,7 @@ const recordSpecs = (): RecordSpecs => ({
   ...chooseOneRunner.records,
   ...searchDilemmaPileRunner.records,
   ...takeNamedDilemmasRunner.records,
+  ...exchangeRunner.records,
 });
 
 /** The game half of a moved instruction's kind. */

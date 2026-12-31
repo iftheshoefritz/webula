@@ -2,9 +2,17 @@
 // `src/lib/effectSteps.ts`, which re-exports it, so that a module of `src/lib/instructions/` imports no value from
 // `effectSteps.ts`. The selector types that two kinds read are here too (#3222): `FromHand`, of a discard and a place, and
 // `EventsInPlayOf`, of a destroy and a return. The selector of an examine and a reveal is too (#3225), `ExamineOf` with
-// its `ShownCount`.
+// its `ShownCount`. The words of a keywords cell are too (#3230), which an exchange's keyword filter reads.
 
 import type { CardSelector, CardSource, CostBound, DownloadTest, PerMissionTest } from '../effectSteps';
+
+/** The words of a keywords cell (#2568), lowercased: an exchange's `keyword` filter and a card's keywords read them. */
+export const words = (value: unknown): string[] =>
+  String(value ?? '')
+    .toLowerCase()
+    .split('.')
+    .map((k) => k.trim())
+    .filter(Boolean);
 
 /** The users of a completion's cover (#2315). */
 export const coverUsers = (): CardSelector => ({ kind: 'coverUsers' });

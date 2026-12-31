@@ -4,7 +4,7 @@
 // `aboutToFaceCards.test.ts`, `exchangeTopOrder.test.ts`, `resolveExchange.test.tsx`) replay the saved inputs of each
 // stage (`ids`, `handId`, `handId` and `tableId`) through the game reducer.
 import { moveCards } from '../../../app/decks/practice/game/move';
-import { exchangeRecordName, runExchange } from '../../../app/decks/practice/game/exchange';
+import { exchangeRecordName, runExchange } from '../../../app/decks/practice/game/instructions/exchange/run';
 import { isPlayEffectRecord, type EffectStepRecord, type RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';

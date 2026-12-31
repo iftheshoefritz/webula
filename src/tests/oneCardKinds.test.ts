@@ -107,7 +107,7 @@ const VOCABULARIES = {
     read: 'kinds',
   },
   'exchange.place': {
-    file: 'src/lib/effectSteps.ts',
+    file: 'src/lib/instructions/exchange.ts',
     type: 'ExchangePlace',
     read: 'kinds',
   },
@@ -159,7 +159,7 @@ const VOCABULARIES = {
     read: 'kinds',
   },
   'exchange.filter': {
-    file: 'src/lib/effectSteps.ts',
+    file: 'src/lib/instructions/exchange.ts',
     type: 'ExchangeFilter',
     read: 'kinds',
   },

@@ -730,11 +730,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             ? `took ${cardsText(s.cards)} from the opponent's brig aboard ${s.ship}`
             : "took no one from the opponent's brig",
         ];
-      case 'exchange':
-        // The Crossing (#1826): "Replaced Archer with Reed, Archer went to the discard pile".
-        return s.replaced === true
-          ? [`replaced ${s.fromTable} with ${s.fromHand}`, `${s.fromTable} went to the discard pile`]
-          : [`exchanged ${s.fromHand} for ${s.fromTable}`];
       case 'topOnThis':
         return [
           s.cards.length ? `placed ${cardsText(s.cards)} from the top of the draw deck on this card` : 'placed no card from the draw deck',
@@ -797,21 +792,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
               ...(s.becomes ? [`${s.ship} becomes ${affiliationLabel(s.becomes)}`] : []),
             ]
           : ['placed no ship'];
-      case 'exchangeTop':
-        if (s.hand)
-          return [
-            s.hand.length
-              ? `shuffled the hand and put ${cardsText(s.hand)} on the bottom of the draw deck for as many cards from its bottom`
-              : 'exchanged no card',
-          ];
-        return [s.card ? `put ${s.card} on top of the draw deck and took the top card into hand` : 'exchanged no card'];
-      case 'exchangeDilemma':
-        // "exchanged Command Decisions with Pinned Down from the top of the dilemma pile; Pinned Down is overcome beneath Bilana System"
-        return [
-          s.card
-            ? `exchanged ${s.card} with ${s.took} from the top of the dilemma pile; ${s.took} is overcome beneath ${s.mission}`
-            : 'exchanged no dilemma',
-        ];
       case 'overcomeToPile':
         // "placed Command Decisions from beneath Bilana System on the bottom of the dilemma pile, face up"
         return [
@@ -822,48 +802,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           s.cards.length
             ? `placed ${cardsText(s.cards)} on this event instead of beneath the dilemma pile`
             : 'placed no dilemma on this event',
-        ];
-      case 'exchangeBeneath':
-        // Ishka Moogie (#3042): "exchanged Quark from the top of the draw deck with Rom from beneath Ferenginar; Rom goes on
-        // top of the draw deck"
-        if (s.from === 'drawDeckTop')
-          return [
-            s.card
-              ? `exchanged ${s.card} from the top of the draw deck with ${s.took} from beneath ${s.mission}; ${s.took} goes on top of the draw deck`
-              : 'exchanged no card',
-          ];
-        // "exchanged Rule B from beneath Ferenginar with Rule A from the core; Rule A goes beneath it"
-        return [
-          s.card
-            ? `exchanged ${s.card} from beneath ${s.mission} with ${s.took} from the core; ${s.took} goes beneath it`
-            : 'exchanged no card',
-        ];
-      case 'exchangeDiscard':
-        // Ke Hovath The Sirah (#3043): "exchanged Orb of Time from hand with Kira Nerys from the discard pile; Kira Nerys
-        // goes into hand".
-        if (s.into === 'hand')
-          return [
-            s.card ? `exchanged ${s.card} from hand with ${s.took} from the discard pile; ${s.took} goes into hand` : 'exchanged no card',
-          ];
-        // Borum Selfless Hero (#3043): "exchanged Borum with Kira Nerys from the discard pile; Kira Nerys takes his place
-        // at Moab IV".
-        if (s.into === 'play')
-          return [
-            s.card
-              ? `exchanged ${s.card} with ${s.took} from the discard pile; ${s.took} takes that place at ${s.mission}`
-              : 'exchanged no personnel',
-            ...(s.removed?.length ? [`removed ${cardsText(s.removed)} from the game`] : []),
-          ];
-        // "exchanged Worf with Kurn from the discard pile; Kurn joins the attempt at Moab IV" (#2955)
-        return [
-          s.card
-            ? `exchanged ${s.card} with ${s.took} from the discard pile; ${s.took} joins the attempt at ${s.mission}`
-            : 'exchanged no personnel',
-        ];
-      case 'exchangeFacedDilemma':
-        // "exchanged Pinned Down with Wavefront from beneath Bilana System; Pinned Down goes beneath it"
-        return [
-          s.card ? `exchanged ${s.card} with ${s.took} from beneath ${s.mission}; ${s.card} goes beneath it` : 'exchanged no dilemma',
         ];
       // A record name of a saved game that the code no longer knows: no clause of its own, the tail still written.
       default:

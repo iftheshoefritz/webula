@@ -80,12 +80,9 @@ export type EffectRecordStepName =
   // The names that the moved kinds own (#3217, `game/instructions/`).
   | MovedRecordName
   | 'bottom'
-  | 'exchange'
-  | 'exchangeTop'
   | 'place'
   | 'overcomeToPile'
   | 'unchosenOnThis'
-  | 'exchangeDilemma'
   | 'topOnThis'
   | 'handOnThis'
   | 'inPlayOnThis'
@@ -94,9 +91,6 @@ export type EffectRecordStepName =
   | 'dilemmasBeneath'
   | 'cardsBeneath'
   | 'beneath'
-  | 'exchangeFacedDilemma'
-  | 'exchangeBeneath'
-  | 'exchangeDiscard'
   | 'fromBotBrig'
   | 'atHeadquarters';
 
@@ -161,8 +155,6 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'bottom'; count: number; top?: true }
     // The personnel a `fromBotBrig` instruction took from the bot's brig and the ship they boarded (#2283); none: empty.
     | { step: 'fromBotBrig'; cards: string[]; ship?: string }
-    // An exchange (#1765): the hand's personnel and the table's; `replaced` when the table's went to the discard pile.
-    | { step: 'exchange'; fromHand: string; fromTable: string; replaced?: true }
     // The cards a place of the top of the draw deck (#2190, #2317) put on the trigger's card, top first.
     | { step: 'topOnThis'; cards: string[] }
     // The cards of the hand a place (#2516, Watch Dog's order) put on the ability's own card, by name, and that card's
@@ -195,34 +187,11 @@ export type EffectStepRecord = EffectStepTail &
     // `shipId` (#2674): the ship's id, of a ship of `yourShip`, which a place of its crew in a later stage reads.
     // `becomes` (#3056, Joaquin Superhuman Lieutenant): the affiliation the ship now keeps, from a ship of the discard pile.
     | { step: 'place'; ship?: string; mission?: string; eventOnShip?: string; shipId?: string; becomes?: string }
-    // An exchange with the top of the draw deck (#2023, Seven of Nine Efficient Analyst): the hand card put on top. The
-    // card taken into hand is not named, as a draw names none. With no `card`, the hand or the draw deck was empty.
-    // With `hand` (#3055, Yelgrun Blunt Negotiator): the cards of the hand put on the bottom of the draw deck, in their
-    // shuffled order, for as many from its bottom, not named either; empty, no card was exchanged. No `card` then.
-    | { step: 'exchangeTop'; card?: string; hand?: string[] }
     // The overcome dilemma a trigger's event named (#2166, Shran In Archer's Debt), by name, and the mission it left
     // for the bottom of the dilemma pile; neither when it was no longer beneath a mission.
     | { step: 'overcomeToPile'; card?: string; mission?: string }
-    // The faced dilemma a trigger's "about to be overcome" event named (#2170, The Trial Never Ended), by name, put on
-    // top of the dilemma pile; the card it `took` from there, now beneath `mission`, overcome. None of the three when
-    // the dilemma pile was empty or the dilemma had left the stack.
-    | { step: 'exchangeDilemma'; card?: string; took?: string; mission?: string }
     // The unchosen dilemmas a place (`unchosenOnThis`, #2317) put on the trigger's card (#2177), by name, none for a pick of 0.
     | { step: 'unchosenOnThis'; cards: string[] }
-    // The dilemma the exchange of the dilemma about to be faced (`exchangeWithDualUnder`, #2302) took off the top of
-    // the stack, now beneath `mission`, and the one it `took` from beneath it, now face down on top of the stack
-    // (#2187), by name. None of the three with no exchange.
-    | { step: 'exchangeFacedDilemma'; card?: string; took?: string; mission?: string }
-    // The exchange of the trigger's card beneath `mission` with a card of the core (#2568): the `card` now in the core,
-    // the one it `took` now beneath the mission. None of the three with no exchange. With `from` `drawDeckTop` (#3042):
-    // the top card of the draw deck, the `card` now beneath `mission`, with the one it `took` from beneath it, now on top.
-    | { step: 'exchangeBeneath'; card?: string; took?: string; mission?: string; from?: 'drawDeckTop' }
-    // The exchange of a personnel present with one of the discard pile (#2955): the `card` now in the discard pile, the
-    // one it `took` now in the attempt at `mission`. None of the three with no exchange. With `into` (#3043): `hand`, a
-    // card of the hand with one of the discard pile, which it `took` into the hand, with no `mission`; `play`, the
-    // ability's own card, whose away team or crew at `mission` the one it `took` joins, and `removed` that card when the
-    // stage then removed it from the game (Borum Selfless Hero).
-    | { step: 'exchangeDiscard'; card?: string; took?: string; mission?: string; into?: 'hand' | 'play'; removed?: string[] }
     | { step: EffectRecordStepName; skipped: true }
   );
 
@@ -1052,12 +1021,9 @@ export const missionSpendRecords = (entry: Extract<RecordEntry, { kind: 'mission
 // The names of the kinds not moved; a moved kind's name is checked by its game half (#3217).
 const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectRecordStepName, MovedRecordName>>([
   'bottom',
-  'exchange',
-  'exchangeTop',
   'place',
   'overcomeToPile',
   'unchosenOnThis',
-  'exchangeDilemma',
   'topOnThis',
   'handOnThis',
   'inPlayOnThis',
@@ -1066,9 +1032,6 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectReco
   'dilemmasBeneath',
   'cardsBeneath',
   'beneath',
-  'exchangeFacedDilemma',
-  'exchangeBeneath',
-  'exchangeDiscard',
   'fromBotBrig',
   'atHeadquarters',
 ]);
@@ -1129,21 +1092,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (isMovedRecordName(s.step)) return movedRecordIsValid(s.step, s);
   if (s.step === 'overcomeToPile')
     return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
-  if (s.step === 'exchangeDiscard' && s.into !== undefined) {
-    if (s.into !== 'hand' && s.into !== 'play') return false;
-    if (s.removed !== undefined && (s.into !== 'play' || !isNames(s.removed))) return false;
-    return s.card === undefined
-      ? s.took === undefined && s.mission === undefined
-      : typeof s.card === 'string' &&
-          typeof s.took === 'string' &&
-          (s.into === 'hand' ? s.mission === undefined : typeof s.mission === 'string');
-  }
-  if (s.step === 'exchangeBeneath' && s.from !== undefined && s.from !== 'drawDeckTop') return false;
-  if (s.step === 'exchangeDilemma' || s.step === 'exchangeFacedDilemma' || s.step === 'exchangeBeneath' || s.step === 'exchangeDiscard') {
-    return s.card === undefined
-      ? s.took === undefined && s.mission === undefined
-      : typeof s.card === 'string' && typeof s.took === 'string' && typeof s.mission === 'string';
-  }
   if (s.step === 'bottom') return isIndex(s.count) && (s.top === undefined || s.top === true);
   if (s.step === 'inPlayToDeck') return isNames(s.cards) && (s.bottom === undefined || s.bottom === true);
   if (s.step === 'inPlayToDiscard') return isNames(s.cards);
@@ -1157,7 +1105,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       (s.from === undefined || s.from === 'brig' || s.from === 'play' || s.from === 'discardPile')
     );
   if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
-  if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
   if (s.step === 'dilemmasBeneath' || s.step === 'cardsBeneath')
     return isNames(s.cards) && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
   if (s.step === 'beneath')
@@ -1170,8 +1117,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
           (s.eventOnShip === undefined || typeof s.eventOnShip === 'string') &&
           (s.shipId === undefined || typeof s.shipId === 'string') &&
           (s.becomes === undefined || (typeof s.becomes === 'string' && s.becomes !== ''));
-  if (s.step === 'exchangeTop' && s.hand !== undefined) return s.card === undefined && isNames(s.hand);
-  if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   return isNames(s.cards);
 };
 

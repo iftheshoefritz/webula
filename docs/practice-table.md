@@ -315,8 +315,13 @@ in its folder's registry, `index.ts`. Today `draw` (#3219, #3217), `discard`, `k
 `reveal` and `shuffle` (#3225), `combat`, `join` and `preventEngagement` (#3226), `flipMission`, `beginSegment`,
 `flipPile`, `restoreRange`, `endAttempt`, `unrevealedDilemma`, `changeDraw` and `changeSpend` (#3227),
 `playAsIfInHand`, `nameCard`, `removeDamage`, `chooseValue` and `take` (#3228), `chooseOne`,
-`searchDilemmaPile` and `takeNamedDilemmas` (#3239), and `modify` and `download` (#3229) are moved. `take`'s half owns the record `fromDiscard` whole, its check
-and every clause, though `place` and `exchange` write it too. `recordsSoFar`, the effect's records before the stage,
+`searchDilemmaPile` and `takeNamedDilemmas` (#3239), `modify` and `download` (#3229), and `exchange` (#3230) are moved.
+`take`'s half owns the record `fromDiscard` whole, its check and every clause, though `place` and `exchange` write it
+too. A half names a record that another moved kind owns through the second type parameter of `InstructionRunner`
+(`never` by default), which the registry checks against the moved names (`MovedWritesOf`): `exchange` names
+`fromDiscard` there and lists it in no `records`. The game half of `exchange` is a folder,
+`game/instructions/exchange/`, with its run and its prompt in files of their own; its roll gives Yelgrun Blunt
+Negotiator's order of the hand, which ends the stage's rolls. `recordsSoFar`, the effect's records before the stage,
 which `chooseValue` and `searchDilemmaPile` read, is in `game/pending.ts`. The prompt of `takeNamedDilemmas` reads
 the titles it offers from `nameableDilemmaTitles` of `PromptContext`, since they come from the page's card data.
 Every other kind is still a case of
@@ -374,7 +379,7 @@ records keep the shapes they had before the steps, so a save replays the same: a
 discard of the card itself reads `discarded` or `destroyed` by where it was and its type, #2148, #2195).
 
 `exchange` is the first verb on the move primitive (#2302, `moveCards` of `game/move.ts`): a row names two
-places and a filter, and the verb (`game/exchange.ts`) moves both cards and applies the transfer by the
+places and a filter, and the verb (`game/instructions/exchange/run.ts`) moves both cards and applies the transfer by the
 original's place.
 
 `stop` is the first verb on the set primitive (#2315, `setStatus` of `game/stop.ts`), which sets a status
