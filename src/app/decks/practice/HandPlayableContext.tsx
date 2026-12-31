@@ -61,9 +61,13 @@ const PLAYABLE_BAND_MASK = {
   mask: 'linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)',
 } as const;
 
-// A stable fraction in [0, 1) of the shimmer's cycle for a card id.
+// A stable fraction in [0, 1) of the shimmer's cycle for a card id. FNV-1a, then a final mix (MurmurHash3's), so ids
+// that differ only in their last digit, as `card-7` and `card-8` do, still land far apart.
 export function playableShimmerPhase(id: string): number {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) hash = (Math.imul(hash, 31) + id.charCodeAt(i)) | 0;
-  return ((hash >>> 0) % 997) / 997;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < id.length; i++) hash = Math.imul(hash ^ id.charCodeAt(i), 0x01000193);
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  hash ^= hash >>> 16;
+  return (hash >>> 0) / 2 ** 32;
 }

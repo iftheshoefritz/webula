@@ -42,6 +42,11 @@ describe('HandPlayableRing', () => {
 
   it('offsets two cards from each other, and keeps a card in its phase across renders', () => {
     expect(playableShimmerPhase('a')).not.toBe(playableShimmerPhase('b'));
+    // Ids one apart, as the cards of a dealt hand are, are not nearly in step.
+    for (let n = 0; n < 20; n++) {
+      const gap = Math.abs(playableShimmerPhase(`card-${n}`) - playableShimmerPhase(`card-${n + 1}`));
+      expect(Math.min(gap, 1 - gap)).toBeGreaterThan(0.02);
+    }
     const first = render(ring('a'));
     const firstDelays = delays(first.container);
     first.rerender(ring('a'));
