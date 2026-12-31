@@ -66,6 +66,23 @@ function readStored<T>(key: string, defaultValue: T, codec: StorageCodec<T>): T 
   return codec.isValid(value) ? value : defaultValue;
 }
 
+function store<T>(key: string, value: T, codec: StorageCodec<T>) {
+  const raw = codec.encode(value);
+  if (raw === null) {
+    localStorage.removeItem(key);
+    parsed.delete(key);
+  } else {
+    localStorage.setItem(key, raw);
+    parsed.set(key, { raw, value });
+  }
+}
+
+/** Stores `value` from outside a reader, and re-renders every reader of `key` in this tab. */
+export function writeLocalStorage<T>(key: string, value: T, codec: StorageCodec<T>): void {
+  store(key, value, codec);
+  notify(key, null);
+}
+
 const subscribeNothing = () => () => {};
 
 /** False in the server render and the hydrating render, true from then on. */
@@ -107,14 +124,7 @@ function useLocalStorage<T>(
     (action) => {
       const previous = readStored(key, initialDefault, initialCodec);
       const next = typeof action === 'function' ? (action as (prev: T) => T)(previous) : action;
-      const raw = initialCodec.encode(next);
-      if (raw === null) {
-        localStorage.removeItem(key);
-        parsed.delete(key);
-      } else {
-        localStorage.setItem(key, raw);
-        parsed.set(key, { raw, value: next });
-      }
+      store(key, next, initialCodec);
       rerender();
       notify(key, ownListener.current);
     },
