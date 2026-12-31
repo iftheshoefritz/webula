@@ -855,33 +855,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
               ...(s.becomes ? [`${s.ship} becomes ${affiliationLabel(s.becomes)}`] : []),
             ]
           : ['placed no ship'];
-      case 'takeDilemmas':
-        // My Patience Has Limits (#2620): the count of the copies revealed, then the removed ones and the points lost.
-        if (s.revealed !== undefined)
-          return [
-            `named ${s.named}`,
-            `revealed ${s.revealed === 1 ? '1 copy' : `${s.revealed} copies`} in the bot's dilemma pile`,
-            s.cards.length ? `removed ${cardsText(s.cards)} from the game` : 'removed no copy',
-            ...(s.points !== undefined ? [`lost ${-s.points} ${s.points === -1 ? 'point' : 'points'}`] : []),
-            "shuffled the bot's dilemma pile",
-          ];
-        return [
-          `named ${s.named}`,
-          s.cards.length
-            ? s.removed
-              ? `removed ${cardsText(s.cards)} from the game`
-              : `placed ${cardsText(s.cards)} beneath ${s.mission}`
-            : 'took no copy',
-          "shuffled the bot's dilemma pile",
-        ];
-      case 'option':
-        return [
-          `chose to ${s.text}`,
-          ...(s.stopped?.length ? [`stopped ${cardsText(s.stopped)}`] : []),
-          ...(s.revealed?.length ? [`revealed ${cardsText(s.revealed)} from the hand`] : []),
-          ...(s.killed?.length ? [`killed ${cardsText(s.killed)}`] : []),
-          ...(s.removed?.length ? [`removed ${cardsText(s.removed)} from the game`] : []),
-        ];
       case 'exchangeTop':
         if (s.hand)
           return [
@@ -950,14 +923,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [
           s.card ? `exchanged ${s.card} with ${s.took} from beneath ${s.mission}; ${s.card} goes beneath it` : 'exchanged no dilemma',
         ];
-      case 'searchDilemmas':
-        return s.card
-          ? [
-              `chose ${s.card}`,
-              'shuffled the dilemma pile',
-              s.toStack ? `placed ${s.card} on top of the dilemma stack` : `placed ${s.card} on top`,
-            ]
-          : ['found no dilemma', 'shuffled the dilemma pile'];
       // A record name of a saved game that the code no longer knows: no clause of its own, the tail still written.
       default:
         unhandledKind(s);

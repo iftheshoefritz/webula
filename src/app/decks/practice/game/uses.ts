@@ -229,9 +229,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
           Object.keys(step.changes).length > 0)
       );
     // Input: each of these waits for a pick or a choice of the player.
-    case 'searchDilemmaPile':
-    case 'chooseOne':
-    case 'takeNamedDilemmas':
     case 'download':
       return false;
     default:

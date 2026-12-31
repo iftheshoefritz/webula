@@ -1,6 +1,5 @@
 import { SKILLS } from '../../../lib/missionRequirements';
 import { shownCardsOf } from './game/show';
-import { searchDilemmaCandidates } from './game/searchDilemmaPile';
 import { isMovedInstruction, runnerOf } from './game/instructions';
 import { tableViewOf } from './tableView';
 import { costDiscardedIdsOf, discardedCountOf } from './game/record/entries';
@@ -71,16 +70,7 @@ import { personnelCandidateGroups, presentPersonnelGroups, downloadCopyOf, excha
 import { costFactsOf } from './costFacts';
 import { CardInstance, findInstanceAnywhere, handLimitOf, resolvingTop } from './tableReducer';
 import { resolvingTopRecord } from './game/effectInProgress';
-import {
-  completedMissionSlots,
-  namedDilemmaCopies,
-  discardPileCards,
-  placeBeneathMissionsOf,
-  placeShipMissionsOf,
-  yourShipCandidates,
-  chooseOnePayable,
-  costCandidates,
-} from './orders';
+import { discardPileCards, placeBeneathMissionsOf, placeShipMissionsOf, yourShipCandidates } from './orders';
 import { nameableDilemmaTitles } from './dilemmaTitles';
 import { resolveModelOn, type ResolveModel } from '../../../lib/resolveModels';
 import { cardDisplayName } from '../../../lib/cardCount';
@@ -158,6 +148,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       anyMissionCompleted,
       steps: stage.steps,
       nameCardOptionsOf,
+      nameableDilemmaTitles: () => nameableDilemmaTitles(table, data),
       optionPick,
       setOptionPick,
     };
@@ -210,66 +201,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             : {}),
         };
       }
-      case 'chooseOne': {
-        // An option with a cost (#2567): the options the player can pay as chips, the first chosen at first, and the
-        // pick of the chosen one's stop, or (#2865) of its reveal; the button pays it and chooses the option. A cost with
-        // no pick, Alice 471's kill of herself, is a confirm.
-        const costSource = sourceId ?? pendingTrigger?.target.source ?? '';
-        const costStep = (i: number | undefined) => (i === undefined ? undefined : step.options[i]?.cost?.[0]);
-        if (step.options.some((o) => o.cost?.length)) {
-          const payable = step.options.flatMap((o, i) => (chooseOnePayable(table, o, costSource) ? [i] : []));
-          const chosen = optionPick !== undefined && payable.includes(optionPick) ? optionPick : payable[0];
-          const cost = costStep(chosen);
-          const pick = cost && stepNeedsPick(cost) ? cost : undefined;
-          const words = pick ? costStepWords(pick) : undefined;
-          return {
-            step: 'orderCost',
-            task: words ? `Choose one, and ${words.task.charAt(0).toLowerCase()}${words.task.slice(1)}` : 'Choose one',
-            action: words ? words.action : 'Choose',
-            count: pick ? costPickCount(pick) : 0,
-            cards: pick ? costCandidates(table, pick, costSource) : [],
-            ...(pick ? {} : { noPick: true as const }),
-            options: payable.map((i) => ({ text: step.options[i].text, chosen: i === chosen, onChoose: () => setOptionPick(i) })),
-            onPay: (ids) => {
-              if (chosen === undefined) return;
-              setOptionPick(undefined);
-              send({ option: chosen, ...(pick ? { ids } : {}) });
-            },
-          };
-        }
-        // Two of Nine Transtator Drone (#2018): the options as buttons; the pick opens the option's first stage. An option
-        // whose combat no group may begin (#2652, All-Out War's engagement with no staffed [Kli] ship) is not offered.
-        const offered = step.options.flatMap((o, i) => (chooseOnePayable(table, o, costSource) ? [i] : []));
-        return {
-          step: 'chooseOne',
-          options: offered.map((i) => step.options[i].text),
-          onChoose: (option) => send({ option: offered[option] }),
-        };
-      }
-      case 'takeNamedDilemmas':
-        // Krim Thoughtful Tactician (#2026): a dilemma of the bot's, and the completed mission its copies go beneath; with
-        // `removeOne` (#2513), no mission: the first copy is removed from the game.
-        // `removeChosen` (#2620): no mission; once named, the count of the copies revealed and the choice of the removal.
-        return {
-          step: 'takeDilemmas',
-          titles: nameableDilemmaTitles(table, data),
-          ...(step.removeOne ? { removeOne: true as const } : {}),
-          ...(step.removeChosen
-            ? {
-                removeChosen: {
-                  losePoints: step.removeChosen.losePoints,
-                  canLosePoints: table.score > 0,
-                  copiesOf: (name: string) => namedDilemmaCopies(table, name).length,
-                  onRemove: (name: string, remove: 'none' | 'one' | 'each') => send({ name, remove }),
-                },
-              }
-            : {}),
-          missions:
-            step.removeOne || step.removeChosen
-              ? []
-              : completedMissionSlots(table).map((index) => ({ index, mission: table.missions[index].mission! })),
-          onTake: (name, missionIndex) => send({ name, ...(missionIndex === undefined ? {} : { missionIndex }) }),
-        };
       case 'place': {
         const to = step.to;
         if (step.of.kind === 'atOneMission') {
@@ -922,19 +853,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
                 },
               }
             : {}),
-        };
-      }
-      case 'searchDilemmaPile': {
-        // Not Easily Avoided (#2152): a dilemma of the pile to its top, the rest shuffled. Machinations (#2664): only a
-        // dilemma that costs no more than the drawn dilemmas the effect removed, to the front of the dilemma stack.
-        const records = pendingOrder?.steps ?? pendingTrigger?.steps ?? played?.steps ?? resolvingTopRecord(table)?.steps ?? [];
-        const choosable = searchDilemmaCandidates(table, step, records).map((c) => c.id);
-        return {
-          step: 'searchDilemmaPile',
-          cards: table.dilemmaPile,
-          ...(step.costAtMost !== undefined || step.costAtLeast !== undefined ? { choosable } : {}),
-          ...(step.to === 'dilemmaStackTop' ? { toStack: true as const } : {}),
-          onChoose: (id) => send({ ids: id ? [id] : [] }),
         };
       }
       default:
