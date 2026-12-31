@@ -18,7 +18,7 @@ import type { SelectionChange } from '../../../../../lib/dilemmaBot/pile/model';
 import type { CostSource, CostTurnPlay, CostUse, CostUseEffect, LimitGrant } from '../../../../../lib/costModels/model';
 import type { PlacedTurnEndRecord } from '../../placedTurnEnd';
 import type { SkillUse } from '../../../../../lib/triggers';
-import { isMovedRecordName, movedRecordIsValid, type MovedRecord, type MovedRecordName } from '../instructions';
+import { isKnownRecordName, recordIsValid, type InstructionRecord, type InstructionRecordName } from '../instructions';
 
 // A place a card can be, with the names the text needs captured at the time of the action, so a
 // later move of a ship or a mission card does not change an old entry.
@@ -77,8 +77,8 @@ export interface RecordMove {
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first instruction (`recordStepName`).
 export type EffectRecordStepName =
-  // The names that the moved kinds own (#3217, `game/instructions/`).
-  MovedRecordName;
+  // The names that the kinds own (#3217, `game/instructions/`).
+  InstructionRecordName;
 
 // What the instructions of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -133,8 +133,8 @@ export interface EffectStepTail {
 // The record of one stage of an effect (#1800, #1863), the same for a "when you play" effect and a resolving
 // event: the cards it drew, the names of the cards it discarded, or the stage skipped.
 export type EffectStepRecord = EffectStepTail &
-  // The records of the moved kinds (#3217), such as a draw's, each described in its game half (`game/instructions/`).
-  (MovedRecord | { step: EffectRecordStepName; skipped: true });
+  // The records of the kinds (#3217), such as a draw's, each described in its game half (`game/instructions/`).
+  (InstructionRecord | { step: EffectRecordStepName; skipped: true });
 
 /**
  * Who won a combat (#2649): the player, the opponent, or no one, a tie; or no one since the opponent prevented the
@@ -959,9 +959,6 @@ export function entryRuleWarnings(entry: RecordEntry | undefined): RuleWarning[]
 export const missionSpendRecords = (entry: Extract<RecordEntry, { kind: 'missionSpend' }>): EffectStepRecord[] =>
   Array.isArray(entry.steps) ? entry.steps.filter(isEffectStepRecord) : [];
 
-// The names of the kinds not moved, none since `place` (#3231); a moved kind's name is checked by its game half (#3217).
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectRecordStepName, MovedRecordName>>([]);
-
 export const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
 // The changes of a `modify` record: finite numbers by quantity.
@@ -983,7 +980,7 @@ export const isGainedSkills = (m: Record<string, unknown>): boolean =>
 
 export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   const s = step as Record<string, unknown> | null | undefined;
-  if (!s || typeof s.step !== 'string' || (!EFFECT_RECORD_STEP_NAMES.has(s.step) && !isMovedRecordName(s.step))) return false;
+  if (!s || typeof s.step !== 'string' || !isKnownRecordName(s.step)) return false;
   if (s.skipped === true) return true;
   if (s.drew !== undefined && !isIndex(s.drew)) return false;
   if (s.drewDilemmas !== undefined && !isIndex(s.drewDilemmas)) return false;
@@ -1014,9 +1011,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     const f = s.flippedMission as Record<string, unknown> | null;
     if (!f || typeof f.mission !== 'string' || f.mission === '' || typeof f.flipped !== 'boolean') return false;
   }
-  // A moved kind's record (#3217) is checked by its game half.
-  if (isMovedRecordName(s.step)) return movedRecordIsValid(s.step, s);
-  return isNames(s.cards);
+  // A kind's record (#3217) is checked by its game half.
+  return recordIsValid(s.step, s);
 };
 
 // A record of a "when you play" effect (#1800) is read only when it is well formed: a malformed one of a saved

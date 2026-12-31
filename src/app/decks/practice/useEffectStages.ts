@@ -1,4 +1,4 @@
-import { isMovedInstruction, runnerOf } from './game/instructions';
+import { isKnownInstruction, runnerOf } from './game/instructions';
 import {
   pendingPlayEffectOf,
   pendingOrderOf,
@@ -20,7 +20,6 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { TableState } from './tableReducer';
 import type { GameState } from './game/state';
 import type { PromptContext } from './game/instructions/stage';
-import { unhandledKind } from '../../../lib/unhandledKind';
 
 // The stages of the effect in progress (#2226): the resolving event's, the pending "when you play" effect's, the
 // order's and the trigger's, each read through the readers of the game model, and the panel or prompt of each
@@ -93,10 +92,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       optionPick,
       setOptionPick,
     };
-    // A moved kind (#3217) has its prompt in its game half (`game/instructions/`).
-    if (isMovedInstruction(step)) return runnerOf(step).prompt(step, ctx);
-    // Every kind is moved since `place` (#3231): a kind of a saved game that the code no longer knows has no prompt.
-    return unhandledKind(step);
+    // Each kind has its prompt in its game half (#3217, `game/instructions/`); a kind of a saved game that the code no
+    // longer knows has none.
+    return isKnownInstruction(step) ? runnerOf(step).prompt(step, ctx) : undefined;
   };
   const resolvingCard = resolvingTop(table);
   // The resolve's stage waits for the responses to the card's play (#2596).

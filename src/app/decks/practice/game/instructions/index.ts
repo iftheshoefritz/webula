@@ -1,13 +1,15 @@
-// The registry of the game halves of the instruction kinds (#3217, #3167). A moved kind has its data half in
-// `src/lib/instructions/` and its game half in this folder, and an entry here; every other kind is still handled by
-// the `switch` of each place (`runStage`, `stageNeedsNoInput`, `stageView`, `recordStepName`, `effectStageClauses`,
-// `isEffectStepRecord`, `withShuffleOrders`), which runs over the kinds not moved. So the type check still names each
-// place a new kind must reach, and a kind cannot be both in the registry and in a `switch`.
+// The registry of the game halves of the instruction kinds (#3217, #3167, #3246). Every kind has its data half in
+// `src/lib/instructions/` and its game half in this folder, with one entry in each registry. A new kind is a data half,
+// a game half and one entry in each registry: a kind with no entry here is a type error at `InstructionRecordOf`,
+// `runners` or `recordSpecs`. The places across kinds (`runStage`, `stageNeedsNoInput`, `stageView`, `recordStepName`,
+// `effectStageClauses`, `isEffectStepRecord`, `withShuffleOrders`) ask this registry, behind the own-key guards
+// `isKnownInstruction` and `isKnownRecordName`: a kind or a record name of a saved game that the code no longer knows
+// gets each place's fixed result (`unhandledKind.ts`).
 //
 // The registry is read only inside functions, never at the top level of a module: `record/entries.ts` reads it and
 // sits on an import path back to the halves, so a read at load time could run before a half is initialised.
 
-import { isMovedInstruction, type MovedInstruction } from '../../../../../lib/instructions';
+import { isKnownInstruction } from '../../../../../lib/instructions';
 import type { Instruction } from '../../../../../lib/effectSteps';
 import type { TableState } from '../../tableReducer';
 import { destroyRunner, type DestroyRecord } from './destroy';
@@ -50,8 +52,11 @@ import { takeNamedDilemmasRunner, type TakeDilemmasRecord } from './takeNamedDil
 import { exchangeRunner, type ExchangeRecord } from './exchange';
 import { placeRunner, type PlaceRecord } from './place';
 
-/** The records of the stages each moved kind leads, by kind: a moved kind with no entry is a type error here. */
-type MovedRecordOf = {
+/** Checks that a type has an entry for every kind of `Instruction`. */
+type ByKind<T extends { [K in Instruction['kind']]: unknown }> = T;
+
+/** The records of the stages each kind leads, by kind: a kind with no entry is a type error here. */
+type InstructionRecordOf = ByKind<{
   draw: DrawRecord;
   discard: DiscardRecord;
   kill: KillRecord;
@@ -89,35 +94,35 @@ type MovedRecordOf = {
   takeNamedDilemmas: TakeDilemmasRecord;
   exchange: ExchangeRecord;
   place: PlaceRecord;
-};
+}>;
 
-/** The record of a stage that a moved kind leads, one member for each name. */
-export type MovedRecord = MovedRecordOf[keyof MovedRecordOf];
+/** The record of a stage that a kind leads, one member for each name. */
+export type InstructionRecord = InstructionRecordOf[keyof InstructionRecordOf];
 
-/** The record names that the moved kinds own. */
-export type MovedRecordName = MovedRecord['step'];
+/** The record names that the kinds own. */
+export type InstructionRecordName = InstructionRecord['step'];
 
-/** The spec of each moved record name. */
-type RecordSpecs = { [N in MovedRecordName]: RecordSpec<Extract<MovedRecord, { step: N }>> };
+/** The spec of each record name. */
+type RecordSpecs = { [N in InstructionRecordName]: RecordSpec<Extract<InstructionRecord, { step: N }>> };
 
-/** Checks that each record name a kind writes and does not own (#3230) is a moved name, owned by another kind. */
-type WrittenNames<T extends { [K in MovedInstruction['kind']]?: MovedRecordName }> = T;
+/** Checks that each record name a kind writes and does not own (#3230) is a name owned by another kind. */
+type WrittenNames<T extends { [K in Instruction['kind']]?: InstructionRecordName }> = T;
 
 /**
- * The record names a moved kind writes and does not own (#3230), by kind: an exchange and a place (#3231) write `take`'s
+ * The record names a kind writes and does not own (#3230), by kind: an exchange and a place (#3231) write `take`'s
  * `fromDiscard`.
  */
-type MovedWritesOf = WrittenNames<{ exchange: 'fromDiscard'; place: 'fromDiscard' }>;
+type WritesOf = WrittenNames<{ exchange: 'fromDiscard'; place: 'fromDiscard' }>;
 
 type InstructionRunners = {
-  [K in MovedInstruction['kind']]: InstructionRunner<
-    Extract<MovedInstruction, { kind: K }>,
-    MovedRecordOf[K],
-    K extends keyof MovedWritesOf ? MovedWritesOf[K] : never
+  [K in Instruction['kind']]: InstructionRunner<
+    Extract<Instruction, { kind: K }>,
+    InstructionRecordOf[K],
+    K extends keyof WritesOf ? WritesOf[K] : never
   >;
 };
 
-// The runners, one entry for each moved kind: a moved kind with no entry is a type error here.
+// The runners, one entry for each kind: a kind with no entry is a type error here.
 const runners = (): InstructionRunners => ({
   draw: drawRunner,
   discard: discardRunner,
@@ -158,7 +163,7 @@ const runners = (): InstructionRunners => ({
   place: placeRunner,
 });
 
-// The record specs, each moved record name owned by exactly one runner: a missing name is a type error here.
+// The record specs, each record name owned by exactly one runner: a missing name is a type error here.
 const recordSpecs = (): RecordSpecs => ({
   ...drawRunner.records,
   ...discardRunner.records,
@@ -199,38 +204,38 @@ const recordSpecs = (): RecordSpecs => ({
   ...placeRunner.records,
 });
 
-/** The game half of a moved instruction's kind. */
-export const runnerOf = <I extends MovedInstruction>(i: I): InstructionRunner<I, MovedRecord> =>
-  runners()[i.kind as I['kind']] as unknown as InstructionRunner<I, MovedRecord>;
+/** The game half of an instruction's kind. */
+export const runnerOf = <I extends Instruction>(i: I): InstructionRunner<I, InstructionRecord> =>
+  runners()[i.kind as I['kind']] as unknown as InstructionRunner<I, InstructionRecord>;
 
-export { isMovedInstruction };
+export { isKnownInstruction };
 export type { EffectStepAction, InstructionRunner, RecordSpec, RollStage };
 
 /**
- * Whether `name` is a record name of a moved kind. It tests the registry's own keys, so a name of a saved game that the
- * code no longer knows, or a name such as `toString`, is not moved.
+ * Whether `name` is a record name the code knows. It tests the registry's own keys, so a name of a saved game that the
+ * code no longer knows, or a name such as `toString`, is not known.
  */
-export const isMovedRecordName = (name: string): name is MovedRecordName => Object.prototype.hasOwnProperty.call(recordSpecs(), name);
+export const isKnownRecordName = (name: string): name is InstructionRecordName => Object.prototype.hasOwnProperty.call(recordSpecs(), name);
 
-/** Whether the record `s`, not skipped, is of a moved kind. */
-export const isMovedRecord = <S extends { step: string }>(s: S): s is Extract<S, MovedRecord> => isMovedRecordName(s.step);
+/** Whether the record `s`, not skipped, has a name the code knows. */
+export const isKnownRecord = <S extends { step: string }>(s: S): s is Extract<S, InstructionRecord> => isKnownRecordName(s.step);
 
-/** Whether the stored record `s` of a moved name is well formed. */
-export const movedRecordIsValid = (name: MovedRecordName, s: Record<string, unknown>): boolean => recordSpecs()[name].isValid(s);
+/** Whether the stored record `s` of a known name is well formed. */
+export const recordIsValid = (name: InstructionRecordName, s: Record<string, unknown>): boolean => recordSpecs()[name].isValid(s);
 
-/** The log clauses of a moved record. */
-export const movedRecordClauses = (s: MovedRecord, event?: string): string[] =>
-  (recordSpecs()[s.step] as RecordSpec<MovedRecord>).clauses(s, event);
+/** The log clauses of a record. */
+export const recordClauses = (s: InstructionRecord, event?: string): string[] =>
+  (recordSpecs()[s.step] as RecordSpec<InstructionRecord>).clauses(s, event);
 
 /**
- * The rolls of the moved instructions of `steps` (`withShuffleOrders`), each on the action the ones before it gave: the
+ * The rolls of the instructions of `steps` (`withShuffleOrders`), each on the action the ones before it gave: the
  * action with them, or undefined when none rolls, and whether a roll ended them. A roll whose runner says it ends them
  * (`rollEnds`), such as a draw of dilemmas' or a shuffle of the dilemma pile's order, is the stage's: the rolls after it,
  * and the rest of `withShuffleOrders`, do not run. Any other roll goes on, such as a random discard's `roll` (#3222) or a
  * shuffle of the draw deck's order (#3225). `subject` is what the stage belongs to, which a shuffle's order reads, and
- * `checkRules` the setting a download's warnings read (#3229).
+ * `checkRules` the setting a download's warnings read (#3229). A kind the code no longer knows does not roll.
  */
-export function movedRolls(
+export function stageRolls(
   steps: readonly Instruction[],
   table: TableState,
   action: EffectStepAction,
@@ -239,7 +244,7 @@ export function movedRolls(
 ): { action: EffectStepAction | undefined; ends: boolean } {
   let out: EffectStepAction | undefined;
   for (const step of steps) {
-    if (!isMovedInstruction(step)) continue;
+    if (!isKnownInstruction(step)) continue;
     const runner = runnerOf(step);
     const rolled = runner.roll?.(step, table, out ?? action, { steps, subject, checkRules });
     if (!rolled) continue;
@@ -249,11 +254,11 @@ export function movedRolls(
   return { action: out, ends: false };
 }
 
-/** The action with the rolls of the moved instructions of `steps` (`movedRolls`), or undefined when none rolls. */
-export const movedRollOf = (
+/** The action with the rolls of the instructions of `steps` (`stageRolls`), or undefined when none rolls. */
+export const stageRollOf = (
   steps: readonly Instruction[],
   table: TableState,
   action: EffectStepAction,
   subject?: RollStage['subject'],
   checkRules = false,
-): EffectStepAction | undefined => movedRolls(steps, table, action, subject, checkRules).action;
+): EffectStepAction | undefined => stageRolls(steps, table, action, subject, checkRules).action;

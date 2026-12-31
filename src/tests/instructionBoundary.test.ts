@@ -1,4 +1,8 @@
-// The data half of an instruction kind, a module of `src/lib/instructions/` (#3219, #3167), imports nothing from
+// Every instruction kind is a data half, a game half and one entry in each registry (#3167, #3246): the data half a
+// module of `src/lib/instructions/`, entered in its `index.ts`, the game half a module of
+// `src/app/decks/practice/game/instructions/`, entered in its `index.ts`. The two halves keep to these boundaries.
+//
+// The data half of an instruction kind (#3219) imports nothing from
 // `src/app`, and no value from `src/lib/effectSteps.ts`: that file re-exports the data halves, so a value import back
 // would make a cycle at load. A type import (`import type`, or `import { type A }` with every name a type) is allowed.
 //
@@ -270,8 +274,8 @@ describe('the game halves of the instruction kinds (#3217)', () => {
 
     it.each([
       ["import { runnerOf } from './index';", './index'],
-      ["import type { MovedRecord } from '.';", '.'],
-      ["import type { MovedRecord } from './';", './'],
+      ["import type { InstructionRecord } from '.';", '.'],
+      ["import type { InstructionRecord } from './';", './'],
       ["import { runStage } from '../runStage';", '../runStage'],
       ["import type { recordStepName } from '../runStage';", '../runStage'],
       ["export { applyUse } from '../uses';", '../uses'],

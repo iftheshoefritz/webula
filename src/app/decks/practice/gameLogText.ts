@@ -46,9 +46,8 @@ import {
   moveSources,
 } from './game/record/entries';
 import { effectiveRecord } from './game/record/facts';
-import { unhandledKind } from '../../../lib/unhandledKind';
 import { cardsCountText, cardsText, modifiedText } from './logWords';
-import { isMovedRecord, movedRecordClauses } from './game/instructions';
+import { isKnownRecord, recordClauses } from './game/instructions';
 
 export { cardsText };
 
@@ -717,14 +716,9 @@ const SKIPPED_WORDS: Partial<Record<EffectStepRecord['step'], string>> = {
 function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
   if ('skipped' in s) return [`skipped the ${SKIPPED_WORDS[s.step] ?? s.step}`];
   const shuffled = s.shuffled === true;
-  const own: string[] = (() => {
-    // A moved kind's record (#3217) has its clauses in its game half (`game/instructions/`).
-    if (isMovedRecord(s)) return movedRecordClauses(s, event);
-    // Every kind is moved since `place` (#3231). A record name of a saved game that the code no longer knows: no clause
-    // of its own, the tail still written.
-    unhandledKind(s);
-    return [];
-  })();
+  // A record has its clauses in its kind's game half (#3217, `game/instructions/`). A record name of a saved game that
+  // the code no longer knows: no clause of its own, the tail still written.
+  const own: string[] = isKnownRecord(s) ? recordClauses(s, event) : [];
   // "draw −1", "spend +1", as `attemptChangeText` writes a mission's change.
   const signed = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
   return [
