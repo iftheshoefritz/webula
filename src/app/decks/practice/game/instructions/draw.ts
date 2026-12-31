@@ -395,9 +395,11 @@ export const drawRunner: InstructionRunner<DrawInstruction, DrawRecord> = {
   run: runDrawStage,
   prompt: drawPrompt,
   // A draw of dilemmas (#2657) that reaches a face-up dilemma shuffles the pile: the order covers the pile and the drawn
-  // dilemmas, as a return of some of them joins the pile first.
+  // dilemmas, as a return of some of them joins the pile first. An action that holds its order keeps it.
   roll: (step, table, action) =>
-    step.from === 'dilemmaPile' ? { ...action, order: shuffledIds([...table.dilemmaPile, ...table.dilemmaHand]) } : undefined,
+    step.from === 'dilemmaPile' && !action.order
+      ? { ...action, order: shuffledIds([...table.dilemmaPile, ...table.dilemmaHand]) }
+      : undefined,
   records: {
     draw: {
       isValid: (s) => isIndex(s.count) && (s.setAside === undefined || isIndex(s.setAside)),

@@ -22,14 +22,7 @@ import { printedCostOf, tableViewOf } from '../tableView';
 import { playConditionOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
 import { orderCardOf, orderRandomCandidatesOf, scoreStepPoints, triggerUnstopScopeOf } from '../orders';
-import {
-  EffectStage,
-  destroyNeedsNoPick,
-  exchangeNeedsNoPick,
-  placeNeedsNoPick,
-  stagesOf,
-  type UnstopInstruction,
-} from '../../../../lib/effectSteps';
+import { EffectStage, exchangeNeedsNoPick, placeNeedsNoPick, stagesOf, type UnstopInstruction } from '../../../../lib/effectSteps';
 import type { GameEventOf } from '../../../../lib/triggers/model';
 import { namesEventSubject, responseOfRow, eventMissionIndex, subjectCountOf, triggerRowsOf } from '../../../../lib/triggers';
 import {
@@ -273,9 +266,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
         // The trigger's own card removed from the game (#2457, Annexation Drone).
         step.of.kind === 'sourceCard'
       );
-    case 'destroy':
-      // The trigger's own card destroyed (#2190, Sickbay).
-      return destroyNeedsNoPick(step);
     case 'changeDraw':
       return !step.upTo;
     case 'changeSpend':
@@ -296,9 +286,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
     case 'unstop':
       // "Unstop each of …" (#2197, Savar Alien Pawn): every candidate.
       return step.each === true;
-    case 'kill':
-      // A random kill (#2185, Empok Nor), with the personnel the `useTrigger` action carries.
-      return step.of.kind === 'randomAboutToFace';
     // Input: each of these waits for a pick or a choice of the player.
     case 'searchDilemmaPile':
     case 'chooseOne':
@@ -310,7 +297,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
     case 'take':
     case 'examine':
     case 'download':
-    case 'discard':
       return false;
     default:
       unhandledKind(step);

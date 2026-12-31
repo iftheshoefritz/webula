@@ -165,18 +165,18 @@ const VOCABULARIES = {
   },
   // The selectors of the verbs destroy, discard and kill (#2329).
   'destroy.of': {
-    file: 'src/lib/effectSteps.ts',
+    file: 'src/lib/instructions/destroy.ts',
     type: 'DestroyOf',
     read: 'kinds',
   },
   'discard.of': {
-    file: 'src/lib/effectSteps.ts',
+    file: 'src/lib/instructions/discard.ts',
     type: 'DiscardOf',
     read: 'kinds',
     also: [{ file: 'src/lib/costSteps.ts', type: 'CostDiscardOf' }],
   },
   'kill.of': {
-    file: 'src/lib/effectSteps.ts',
+    file: 'src/lib/instructions/kill.ts',
     type: 'KillOf',
     read: 'kinds',
     also: [{ file: 'src/lib/costSteps.ts', type: 'CostKillOf' }],

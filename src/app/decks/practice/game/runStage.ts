@@ -28,7 +28,6 @@ import {
   withNamedSkill,
   downloadMost,
   downloadTakesCount,
-  EffectStage,
   Instruction,
   examinesDrawDeck,
   handCount,
@@ -41,12 +40,8 @@ import {
   coverUsers,
   placeNeedsNoPick,
   beneathPickedMission,
-  eventsCostBoundOf,
   type CostBound,
-  eventsInPlayTest,
   type CombatInstruction,
-  fromHandWithCount,
-  missionsCounted,
   readsDownloadedCost,
   modifyChangesOf,
   pickedAttributeChangesOf,
@@ -60,14 +55,13 @@ import {
   type EffectStepTail,
   costDiscardedIdsOf,
   discardedCountOf,
-  downloadedCostOf,
   isIndex,
 } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
-import { gainsSkillsCandidates, modifyPickCandidates, playAsIfInHandCandidates, selectedCardsOf, sourceCardsOf } from './select';
+import { gainsSkillsCandidates, modifyPickCandidates, playAsIfInHandCandidates, selectedCardsOf } from './select';
 import {
   runForbid,
   runLose,
@@ -80,7 +74,6 @@ import {
   stopRecordName,
 } from './stop';
 import { attemptedMissionRequirementSkillsOf, withAttemptedMissionSpan } from '../attempt';
-import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runDiscardRandom, runKill } from './toDiscardPile';
 import { runTake } from './take';
 import {
   downloadHeadquartersTakes,
@@ -127,7 +120,7 @@ import {
 import { returnPersonnelCandidates, runReturn, runReturnRandom, runReturnSelected } from './returnToHand';
 import type { EffectStepInput, GameState } from './state';
 import {
-  type EffectSubject,
+  type StageSubject,
   costRecordBound,
   orderLeftPresent,
   costRecordDiscardedCost,
@@ -137,10 +130,6 @@ import {
   eventDownloadOf,
 } from './pending';
 import { unhandledKind } from '../../../../lib/unhandledKind';
-
-// What `runStage` runs: an effect's stage, a stage of a mission's spend of counters (#2098) at the mission `slot`, or
-// the instructions of a state effect (#3099, `stateEffects.ts`) of the card `id`.
-type StageSubject = EffectSubject | { kind: 'spend'; slot: number; stage: EffectStage } | { kind: 'state'; id: string; stage: EffectStage };
 
 // The name a record of a `chooseValue` keeps (#2330): the names of the instructions it replaced, so a save from before loads.
 const chooseValueRecordName = (of: ChooseValueOf): EffectRecordStepName => (of.kind === 'skill' ? 'choose' : 'affiliation');
@@ -153,43 +142,37 @@ const combatRecordName = (step: CombatInstruction): EffectRecordStepName =>
 export const recordStepName = (step: Instruction): EffectRecordStepName =>
   isMovedInstruction(step)
     ? runnerOf(step).recordName(step)
-    : step.kind === 'discard'
-      ? 'discard'
-      : step.kind === 'chooseValue'
-        ? chooseValueRecordName(step.of)
-        : step.kind === 'nameCard'
-          ? 'name'
-          : step.kind === 'take'
-            ? 'fromDiscard'
-            : step.kind === 'destroy'
-              ? 'destroy'
-              : step.kind === 'kill'
-                ? killRecordName(step.of)
-                : step.kind === 'removeFromGame'
-                  ? 'remove'
-                  : step.kind === 'takeNamedDilemmas'
-                    ? 'takeDilemmas'
-                    : step.kind === 'chooseOne'
-                      ? 'option'
-                      : step.kind === 'changeDraw' || step.kind === 'changeSpend'
-                        ? 'attemptChange'
-                        : step.kind === 'place'
-                          ? placeRecordName(step)
-                          : step.kind === 'exchange'
-                            ? exchangeRecordName(step)
-                            : step.kind === 'examine'
-                              ? examineRecordName(step)
-                              : step.kind === 'reveal'
-                                ? revealRecordName(step)
-                                : step.kind === 'searchDilemmaPile'
-                                  ? 'searchDilemmas'
-                                  : step.kind === 'stop'
-                                    ? stopRecordName(step.of)
-                                    : step.kind === 'lose'
-                                      ? 'lose'
-                                      : step.kind === 'combat'
-                                        ? combatRecordName(step)
-                                        : step.kind;
+    : step.kind === 'chooseValue'
+      ? chooseValueRecordName(step.of)
+      : step.kind === 'nameCard'
+        ? 'name'
+        : step.kind === 'take'
+          ? 'fromDiscard'
+          : step.kind === 'removeFromGame'
+            ? 'remove'
+            : step.kind === 'takeNamedDilemmas'
+              ? 'takeDilemmas'
+              : step.kind === 'chooseOne'
+                ? 'option'
+                : step.kind === 'changeDraw' || step.kind === 'changeSpend'
+                  ? 'attemptChange'
+                  : step.kind === 'place'
+                    ? placeRecordName(step)
+                    : step.kind === 'exchange'
+                      ? exchangeRecordName(step)
+                      : step.kind === 'examine'
+                        ? examineRecordName(step)
+                        : step.kind === 'reveal'
+                          ? revealRecordName(step)
+                          : step.kind === 'searchDilemmaPile'
+                            ? 'searchDilemmas'
+                            : step.kind === 'stop'
+                              ? stopRecordName(step.of)
+                              : step.kind === 'lose'
+                                ? 'lose'
+                                : step.kind === 'combat'
+                                  ? combatRecordName(step)
+                                  : step.kind;
 
 // The records of the effect a stage belongs to, before the stage: a combat's result and end read its begin (#2649).
 function recordsSoFar(table: TableState, subject: StageSubject): EffectStepRecord[] {
@@ -230,6 +213,8 @@ export function runStage(
     setAside: [],
     tail: {},
     start,
+    state,
+    subject,
     lead: true,
     anyCompleted,
     triggerEntry,
@@ -565,64 +550,6 @@ export function runStage(
       if (ran.record) run.record = ran.record;
       else if (run.record?.step === 'revealDilemmas') run.record = { ...run.record, removed: ran.removed };
       run.removedCount = ran.removed.length;
-      continue;
-    }
-    if (step.kind === 'discard') {
-      if (step.of.kind === 'fromHand') {
-        // The verb discard on the hand's pick (#2353, `discardFromHand`): the cards the input names.
-        if (!lead || !Array.isArray(input.ids)) return null;
-        // Rescue Captives (#2548): any number of cards, up to as many as the source holds.
-        const most = step.of.upToSource
-          ? sourceCardsOf(run.table, step.of.upToSource).length
-          : step.of.anyNumber
-            ? // Amaros Freedom Fighter (#2877): any number of the cards that pass the test.
-              run.table.hand.length
-            : undefined;
-        // Allies on the Inside (#2603): as many as the printed cost of the card the order's download took; Drapanas
-        // Outbreak Historian (#2875): two for each completed mission.
-        const of = fromHandWithCount(step.of, {
-          downloadedCost: subject.kind === 'order' ? downloadedCostOf(subject.pending.steps ?? []) : 0,
-          completedMissions,
-          // Rhomboid Dronegar Sector (#2863): one for each headquarters mission.
-          missionsCounted: (test) => missionsCounted(tableViewOf(run.table), test),
-        });
-        const ran = runDiscardFromHand(run.table, of, input.ids, subject.stage.steps.length > 1, most);
-        if (!ran) return null;
-        run.table = ran.table;
-        run.record = ran.record;
-        run.discarded = 'cards' in ran.record ? (ran.record.cards?.length ?? 0) : 0;
-        continue;
-      }
-      if (step.of.kind === 'randomFromHand') {
-        // The verb discard on the page's roll (#2531, Disruptive Presence): one card of the hand at random.
-        const ran = runDiscardRandom(run.table, input.roll);
-        if (!ran) return null;
-        run.table = ran.table;
-        if (lead) run.record = { step: 'discard', cards: ran.cards };
-        else run.tail.discardedAtRandom = ran.cards;
-        continue;
-      }
-      // The verb discard (#2329): Quintessence's top of the draw deck (#1904), as the draw deck holds. A cost (#2872,
-      // Broca "Leader" of the Cardassian Union) is paid in full or refused.
-      // Kira Nerys Rescuer (#2911): the bottom of the draw deck, as it holds.
-      const cost = step.of.kind === 'drawDeckTop' && step.of.cost;
-      if (cost && typeof step.of.count === 'number' && run.table.drawDeck.length < step.of.count) return null;
-      const ran = runDiscard(run.table, step, run.downloaded, run.removedCount);
-      run.table = ran.table;
-      // A cost's cards by id (#2910), for Ocett Dogged Rival's "any other card" after it.
-      // The names of a discard of the top (#2958), for a row that reads the discarded card (Four of Twelve).
-      const fromTop = step.of.kind === 'drawDeckTop';
-      if (lead)
-        run.record = {
-          step: 'discard',
-          cards: ran.cards,
-          ...(cost ? { ids: ran.ids } : {}),
-          ...(fromTop ? { fromTop: true as const } : {}),
-        };
-      else {
-        run.tail.discardedTop = ran.discardedTop;
-        if (fromTop) run.tail.discardedTopCards = ran.cards;
-      }
       continue;
     }
     if (step.kind === 'modify') {
@@ -1173,16 +1100,6 @@ export function runStage(
       run.record = { step: 'name', named };
       continue;
     }
-    if (step.kind === 'kill') {
-      // The verb kill (#2329): Empok Nor Deadly Salvage's random selector (#2185), the personnel the page rolled; an
-      // order's pick (#2696, Flaw in the Plan), the personnel the player picked; the ability's own card (#3043).
-      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
-      const ran = runKill(run.table, step.of, Array.isArray(input.ids) ? input.ids : [], source);
-      if (!ran) return null;
-      run.table = ran.table;
-      if (lead) run.record = ran.record;
-      continue;
-    }
     if (step.kind === 'unrevealedDilemma') {
       // Step 3.b (#2186): the dilemma the use recorded (`dilemmaId`), while it is still the face-down top card of the
       // stack. Otherwise the stage does nothing, and its record says so.
@@ -1226,37 +1143,6 @@ export function runStage(
           : triggerUnstopCandidatesOf(state, subject.pending, step);
       const ran = runUnstop(run.table, step, candidates, step.each ? candidates.map((c) => c.id) : input.ids);
       if (!ran) return null;
-      run.table = ran.table;
-      run.record = ran.record;
-      continue;
-    }
-    if (step.kind === 'destroy') {
-      // The verb destroy (#2329): Sickbay's own card (#2190), out of the core with the cards on it; or (#2347) the events
-      // in play the player picks, "Destroy an event." (#2014) and Azetbur Visionary Chancellor's three (#2282).
-      // At What Cost?'s "Destroy this event." (#2543): the resolving event, as the last instruction of its model, whose end
-      // (`finishResolving`) moves it to the discard pile, so the instruction moves nothing itself.
-      if (step.of.kind === 'thisCard' && subject.kind === 'resolving') {
-        if (!subject.last) return null;
-        run.record = { step: 'destroy', thisEvent: true };
-        continue;
-      }
-      // An order's event in the core (#2653): Point Blank Strike's "Otherwise, destroy this event." after its engagement.
-      if (step.of.kind === 'thisCard' && subject.kind !== 'trigger' && subject.kind !== 'order') return null;
-      // Signs of Sentience (#2555), Moment of Triumph (#2558): an event of a cost below a number the order's cost
-      // recorded, the count of its reveal or the cost of the personnel it stopped; Vorta Discipline (#2646): one of a cost
-      // equal to or less than the cost of the personnel it killed.
-      const orderUsed = subject.kind === 'order' ? state.log[subject.pending.entry] : undefined;
-      const costBound = step.of.kind === 'eventsInPlay' ? eventsCostBoundOf(step.of) : undefined;
-      const bound = costBound && orderUsed?.kind === 'orderUsed' ? costRecordBound(orderUsed.cost, costBound) : 0;
-      const pick =
-        step.of.kind === 'eventsInPlay'
-          ? { ids: input.ids, candidates: destroyEventCandidates(run.table, eventsInPlayTest(step.of, bound)) }
-          : undefined;
-      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
-      const ran = runDestroy(run.table, step, source, pick);
-      if (!ran) return null;
-      // The event destroyed, for a draw of its cost after it (#2547, Worth the Price): one picked event.
-      if (pick && Array.isArray(pick.ids) && pick.ids.length === 1) run.picked = findInstanceAnywhere(run.table, pick.ids[0])?.instance;
       run.table = ran.table;
       run.record = ran.record;
       continue;

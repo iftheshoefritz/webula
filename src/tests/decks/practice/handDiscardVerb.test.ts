@@ -8,7 +8,7 @@ import type { PendingOrder } from '../../../app/decks/practice/game/pending';
 import { isPlayEffectRecord, type EffectStepRecord, type RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { recordStepName, runStage } from '../../../app/decks/practice/game/runStage';
 import { initialGameState } from '../../../app/decks/practice/game/state';
-import { runDiscardFromHand } from '../../../app/decks/practice/game/toDiscardPile';
+import { runDiscardFromHand } from '../../../app/decks/practice/game/instructions/discard';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';

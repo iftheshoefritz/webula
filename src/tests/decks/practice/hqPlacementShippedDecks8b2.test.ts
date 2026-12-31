@@ -6,7 +6,7 @@ import { headquartersDestinationsOf } from '../../../app/decks/practice/game/pla
 import { pendingOrderOf } from '../../../app/decks/practice/game/pending';
 import type { EffectStepRecord, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
-import { runDestroy } from '../../../app/decks/practice/game/toDiscardPile';
+import { runDestroy } from '../../../app/decks/practice/game/instructions/destroy';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';

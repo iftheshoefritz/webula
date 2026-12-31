@@ -79,21 +79,18 @@ export interface RecordMove {
 export type EffectRecordStepName =
   // The names that the moved kinds own (#3217, `game/instructions/`).
   | MovedRecordName
-  | 'discard'
   | 'bottom'
   | 'examine'
   | 'download'
   | 'shuffle'
   | 'score'
   | 'exchange'
-  | 'kill'
   | 'choose'
   | 'affiliation'
   | 'name'
   | 'removeDamage'
   | 'unstop'
   | 'fromDiscard'
-  | 'destroy'
   | 'return'
   | 'modify'
   | 'remove'
@@ -116,7 +113,6 @@ export type EffectRecordStepName =
   | 'restoreRange'
   | 'endAttempt'
   | 'playAsIfInHand'
-  | 'killRandom'
   | 'topOnThis'
   | 'handOnThis'
   | 'inPlayOnThis'
@@ -205,9 +201,6 @@ export type EffectStepRecord = EffectStepTail &
     // B'Etor Ambitious Renegade's (#2875) names the event of the core whose cost was the count, and the cards taken into hand.
     // Edward Jellico Brusque Martinet's (#3053) names the revealed cards it discarded, `discarded`.
     | { step: 'revealTop'; cards: string[]; byCostOf?: string; taken?: string[]; discarded?: string[] }
-    // `ids` (#2910): the cards a cost's discard of the top of the draw deck took, for a pick of "any other card" after it.
-    // `fromTop` (#2958): a discard of the top of the draw deck, not of the hand, so its event says so.
-    | { step: 'discard'; cards: string[]; ids?: string[]; fromTop?: true }
     // The cards of the hand that went to the bottom of the draw deck (#1739); with `top` (#2909, William Gardner), on its
     // top.
     | { step: 'bottom'; count: number; top?: true }
@@ -301,10 +294,6 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'name'; named: string }
     // An unstop (#2020): the names of the personnel it unstopped, none for a use that picked no one.
     | { step: 'unstop'; cards: string[] }
-    // A random kill of the personnel about to face a dilemma (#2185, Empok Nor): the name of the one it killed.
-    | { step: 'killRandom'; cards: string[] }
-    // The personnel an order's picked kill killed (#2696, Flaw in the Plan), by name, in the order picked.
-    | { step: 'kill'; cards: string[] }
     // The cards of the discard pile a place of `pickedFromSource` put into the draw deck (#2015, #2359), none for a pick of 0.
     // `to: 'deckTop'` (#2190, Duranja): on top of the draw deck, unshuffled; `to: 'deckBottom'` (#2402): on its bottom.
     // With `fromDeck` (#2282, Observation Drone), the cards of the draw deck it exchanged them with; `fromBotBrig`
@@ -361,13 +350,6 @@ export type EffectStepRecord = EffectStepTail &
     // The cards of the hand or of the top of the draw deck a place put beneath the player's mission of a card title
     // (#2909, Obol, Kol), by name; no `mission` when none of that title was there.
     | { step: 'cardsBeneath'; cards: string[]; mission?: string }
-    // The cards a destroy destroyed (#2014, #2329, #2347), by name; none when no event was in play or the card was gone.
-    // `placedOn` (#2959): the names of the cards that were placed on each of them, in the same order, which went to the
-    // discard pile with it; absent when none had any.
-    | { step: 'destroy'; cards: string[]; placedOn?: string[][] }
-    // The resolving event's own destroy (#2543, At What Cost?'s "Destroy this event."): the entry's end names the event
-    // going to the discard pile, so the record names no card.
-    | { step: 'destroy'; thisEvent: true }
     // The events a return put into the hand (#2553, Rule of Acquisition #76), by name; none when no candidate was in play.
     // `atRandom` (#2784): one personnel present the page rolled, not events the player picked.
     | { step: 'return'; cards: string[]; atRandom?: true }
@@ -1343,21 +1325,18 @@ export const missionSpendRecords = (entry: Extract<RecordEntry, { kind: 'mission
 
 // The names of the kinds not moved; a moved kind's name is checked by its game half (#3217).
 const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectRecordStepName, MovedRecordName>>([
-  'discard',
   'bottom',
   'examine',
   'download',
   'shuffle',
   'score',
   'exchange',
-  'kill',
   'choose',
   'affiliation',
   'name',
   'removeDamage',
   'unstop',
   'fromDiscard',
-  'destroy',
   'return',
   'modify',
   'remove',
@@ -1380,7 +1359,6 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectReco
   'restoreRange',
   'endAttempt',
   'playAsIfInHand',
-  'killRandom',
   'topOnThis',
   'handOnThis',
   'inPlayOnThis',
@@ -1538,7 +1516,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
           (s.beginCombat === undefined || s.beginCombat === true) &&
           (s.byAnything === undefined || s.byAnything === true);
   if (s.step === 'inPlayToDeck') return isNames(s.cards) && (s.bottom === undefined || s.bottom === true);
-  if (s.step === 'kill' || s.step === 'inPlayToDiscard') return isNames(s.cards);
+  if (s.step === 'inPlayToDiscard') return isNames(s.cards);
   if (s.step === 'handOnThis' || s.step === 'inPlayOnThis')
     return isNames(s.cards) && (s.on === undefined || (typeof s.on === 'string' && s.on !== ''));
   if (s.step === 'atHeadquarters')
@@ -1592,9 +1570,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     return isNames(s.cards) && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
   if (s.step === 'beneath')
     return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
-  if (s.step === 'destroy' && 'thisEvent' in s) return s.thisEvent === true;
-  if (s.step === 'destroy' && 'placedOn' in s && s.placedOn !== undefined)
-    return isNames(s.cards) && Array.isArray(s.placedOn) && s.placedOn.length === s.cards.length && s.placedOn.every(isNames);
   if (s.step === 'modify')
     return (
       isNames(s.cards) &&

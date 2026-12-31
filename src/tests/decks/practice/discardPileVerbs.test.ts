@@ -5,7 +5,9 @@
 // invented.
 import type { EffectStepRecord, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
-import { killRecordName, runDestroy, runDiscard, runKill } from '../../../app/decks/practice/game/toDiscardPile';
+import { runDestroy } from '../../../app/decks/practice/game/instructions/destroy';
+import { runDiscard } from '../../../app/decks/practice/game/instructions/discard';
+import { killRecordName, runKill } from '../../../app/decks/practice/game/instructions/kill';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';

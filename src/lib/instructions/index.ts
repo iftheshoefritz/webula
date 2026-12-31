@@ -5,7 +5,10 @@
 // `switch`.
 
 import type { Instruction } from '../effectSteps';
+import { destroySpec, type DestroyInstruction } from './destroy';
+import { discardSpec, type DiscardInstruction } from './discard';
 import { drawSpec, type DrawInstruction } from './draw';
+import { killSpec, type KillInstruction } from './kill';
 
 /** What the data half of an instruction kind answers for the questions across kinds. */
 export interface InstructionSpec<I extends Instruction> {
@@ -17,11 +20,14 @@ export interface InstructionSpec<I extends Instruction> {
 }
 
 /** The instruction kinds that live in their own modules. */
-export type MovedInstruction = DrawInstruction;
+export type MovedInstruction = DrawInstruction | DiscardInstruction | KillInstruction | DestroyInstruction;
 
 /** The spec of each moved kind, one entry each: a moved kind with no entry is a type error here. */
 export const INSTRUCTION_SPECS: { [K in MovedInstruction['kind']]: InstructionSpec<Extract<MovedInstruction, { kind: K }>> } = {
   draw: drawSpec,
+  discard: discardSpec,
+  kill: killSpec,
+  destroy: destroySpec,
 };
 
 /**
