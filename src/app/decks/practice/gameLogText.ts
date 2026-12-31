@@ -740,19 +740,6 @@ function missionSpendClauses(s: EffectStepRecord): string[] {
   return effectStageClauses(s);
 }
 
-// An examine that puts the cards back (#2017): "examined 2 cards, put 2 back on top", "examined 1 card, placed it on
-// the bottom", "examined no card".
-function examineReplaceClauses(examined: number, top: number, bottom: number, taken: string[] = []): string[] {
-  const back = (n: number) => (examined === 1 ? 'it' : `${n}`);
-  return [
-    `examined ${examined ? cardsCountText(examined) : 'no card'}`,
-    // A take before the rest goes back on top (#2439, Cardassian Protectorate).
-    ...(taken.length ? [`took ${cardsText(taken)} into hand`] : []),
-    ...(top ? [`put ${back(top)} back on top`] : []),
-    ...(bottom ? [`placed ${back(bottom)} on the bottom`] : []),
-  ];
-}
-
 // The words of a skipped stage whose record name is no word of the table's.
 const SKIPPED_WORDS: Partial<Record<EffectStepRecord['step'], string>> = {
   combatResult: 'result of the combat',
@@ -771,31 +758,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
     switch (s.step) {
       case 'bottom':
         return s.count > 0 ? [`put ${cardsCountText(s.count)} on the ${s.top ? 'top' : 'bottom'} of the draw deck`] : [];
-      case 'examine':
-        // Tampering With Time (#2567): the bot's dilemmas counted, never named (#1561).
-        if (s.dilemmaPile)
-          return [
-            `examined the ${s.dilemmaPile} ${cardsCountText((s.top ?? 0) + s.bottom)} of the dilemma pile`,
-            ...(s.top ? [`put ${s.top} on top`] : []),
-            ...(s.bottom ? [`placed ${s.bottom} on the bottom`] : []),
-          ];
-        // Areel Shaw (#3089): the rest shuffled into the deck, which the shuffle's own clause says.
-        if (s.shuffledIn && isIndex(s.top))
-          return [
-            `examined ${cardsCountText(s.taken.length + s.top)}`,
-            `took ${s.taken.length ? cardsText(s.taken) : 'no card'} into hand`,
-          ];
-        // Hikaru Sulu (#3089): "examined 4 cards of the top and the bottom of the draw deck".
-        if (s.andBottom && isIndex(s.top))
-          return [`examined ${cardsCountText(s.top)} of the top and the bottom of the draw deck`, `put ${s.top} on top`];
-        if (isIndex(s.top)) return examineReplaceClauses(s.taken.length + s.top + s.bottom, s.top, s.bottom, s.taken);
-        // You Could Be Invaluable (#2619): "revealed A, B, C and D", then the take. Cryptic Revelation (#2619): "removed C
-        // from the game".
-        return [
-          ...(isNames(s.revealed) ? [`revealed ${s.revealed.length ? cardsText(s.revealed) : 'no card'}`] : []),
-          `took ${s.taken.length ? cardsText(s.taken) : 'no card'}, placed ${s.bottom} on the bottom`,
-          ...(isNames(s.removed) && s.removed.length ? [`removed ${cardsText(s.removed)} from the game`] : []),
-        ];
       case 'download': {
         const what = typeof s.copyOf === 'string' && s.copyOf ? s.copyOf : s.cards.length ? cardsText(s.cards) : 'no card';
         // Kreetassa (#2175): "placed Ritual A in the core, discarded Ritual B".
@@ -817,33 +779,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           ...each,
         ];
       }
-      case 'revealHand':
-        return [
-          s.cards.length ? `revealed the hand: ${cardsText(s.cards)}` : 'revealed an empty hand',
-          // Benjamin Finney Bitter Records Officer (#3090): the revealed personnel with the named skill.
-          ...(s.toDeckTop
-            ? [s.toDeckTop.length ? `put ${cardsText(s.toDeckTop)} on the top of the draw deck` : 'put no card on the top of the draw deck']
-            : []),
-        ];
-      case 'revealTop':
-        // B'Etor Ambitious Renegade (#2875): as many as the cost of an event of the core, and the cards taken.
-        if (s.taken) {
-          if (!s.cards.length)
-            return [s.byCostOf ? `revealed no card for the cost of ${s.byCostOf}` : 'revealed no card: no event in the core'];
-          const cards = `revealed the top of the draw deck for the cost of ${s.byCostOf}: ${cardsText(s.cards)}`;
-          return [cards, s.taken.length ? `took ${cardsText(s.taken)} into hand` : 'took none'];
-        }
-        // Edward Jellico Brusque Martinet (#3053): the revealed cards of a test discarded.
-        if (s.discarded) {
-          if (!s.cards.length) return ['revealed no card: the draw deck is empty'];
-          return [
-            `revealed the top of the draw deck: ${cardsText(s.cards)}`,
-            s.discarded.length ? `discarded ${cardsText(s.discarded)}` : 'discarded none',
-          ];
-        }
-        return [s.cards.length ? `revealed the top of the draw deck: ${cardsText(s.cards)}` : 'revealed no card: the draw deck is empty'];
-      case 'shuffle':
-        return isIndex(s.hand) ? [`shuffled ${cardsCountText(s.hand)} of the hand into the draw deck`] : [];
       // Combat (#2649): "began combat at Moab IV, involving Lupaza", "won the combat, 12 to 9", "stopped Lupaza". A win
       // with a part done by hand (#2676): "won the combat, 12 to 9: by hand, randomly kill an opponent's personnel involved".
       // An engagement (#2650): "began an engagement at Moab IV with I.K.S. Lukara (Weapons +1), involving Worf", "won the
@@ -1080,22 +1015,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             : 'took no copy',
           "shuffled the bot's dilemma pile",
         ];
-      case 'revealDilemmas':
-        return [
-          s.cards.length ? `revealed ${cardsText(s.cards)}` : 'revealed no dilemma',
-          ...(s.removed.length ? [`removed ${cardsText(s.removed)} from the game`] : []),
-          // Field Studies (#2548): the dilemmas beneath its mission, and the rest left on top of the pile.
-          // And Raise You (#2645): the revealed dilemmas stay on top of the pile, in the same order.
-          ...(s.beneath !== undefined
-            ? [s.beneath.length ? `placed ${cardsText(s.beneath)} beneath ${s.mission}` : 'placed no dilemma beneath a mission']
-            : s.inPlace === true
-              ? [
-                  s.cards.length === 1
-                    ? "left it on top of the bot's dilemma pile"
-                    : "left them on top of the bot's dilemma pile in the same order",
-                ]
-              : ["shuffled the bot's dilemma pile"]),
-        ];
       case 'option':
         return [
           `chose to ${s.text}`,
@@ -1132,8 +1051,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             ? `placed ${cardsText(s.cards)} on this event instead of beneath the dilemma pile`
             : 'placed no dilemma on this event',
         ];
-      case 'examineUnchosen':
-        return [`examined ${s.count === 1 ? 'the unchosen dilemma' : `${s.count} unchosen dilemmas`}`];
       case 'exchangeBeneath':
         // Ishka Moogie (#3042): "exchanged Quark from the top of the draw deck with Rom from beneath Ferenginar; Rom goes on
         // top of the draw deck"
@@ -1176,8 +1093,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [
           s.card ? `exchanged ${s.card} with ${s.took} from beneath ${s.mission}; ${s.card} goes beneath it` : 'exchanged no dilemma',
         ];
-      case 'examineStack':
-        return [`examined the dilemma stack (${s.count === 1 ? '1 dilemma' : `${s.count} dilemmas`})`];
       case 'unrevealedDilemma':
         // Before the reveal (#2186): "prevented and overcame Pinned Down before it was revealed; it goes under Bilana System".
         return [

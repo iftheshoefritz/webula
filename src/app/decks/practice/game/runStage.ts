@@ -85,7 +85,6 @@ import { removeFromGame } from './removeFromGame';
 import { runSearchDilemmaPile } from './searchDilemmaPile';
 import { isMovedInstruction, runnerOf } from './instructions';
 import type { StageRun } from './instructions/stage';
-import { runShuffle } from './shuffle';
 import {
   downloadAboard,
   downloadIntoAwayTeam,
@@ -95,15 +94,7 @@ import {
   INTO_ITS_AWAY_TEAM,
   ON_TOP_OF_THE_DRAW_DECK,
 } from './download';
-import {
-  examineRecordName,
-  removedThisWay,
-  revealRecordName,
-  runDrawDeckExamine,
-  runExamineInPlace,
-  runReveal,
-  withExamineCount,
-} from './examine';
+import { removedThisWay } from './examine';
 import type { EffectStepInput, GameState } from './state';
 import {
   type StageSubject,
@@ -142,15 +133,11 @@ export const recordStepName = (step: Instruction): EffectRecordStepName =>
                   ? placeRecordName(step)
                   : step.kind === 'exchange'
                     ? exchangeRecordName(step)
-                    : step.kind === 'examine'
-                      ? examineRecordName(step)
-                      : step.kind === 'reveal'
-                        ? revealRecordName(step)
-                        : step.kind === 'searchDilemmaPile'
-                          ? 'searchDilemmas'
-                          : step.kind === 'combat'
-                            ? combatRecordName(step)
-                            : step.kind;
+                    : step.kind === 'searchDilemmaPile'
+                      ? 'searchDilemmas'
+                      : step.kind === 'combat'
+                        ? combatRecordName(step)
+                        : step.kind;
 
 // The records of the effect a stage belongs to, before the stage: a combat's result and end read its begin (#2649).
 function recordsSoFar(table: TableState, subject: StageSubject): EffectStepRecord[] {
@@ -215,38 +202,6 @@ export function runStage(
       const next = runnerOf(step).run(step, input, run);
       if (!next) return null;
       run = next;
-      continue;
-    }
-    if (step.kind === 'reveal') {
-      // The verb reveal (#2307, `game/examine.ts`): Briori Sector's hand (#2175), named in the log; Joachim's top of the
-      // dilemma pile (#2308).
-      run.revealedThisWay = shownCardsOf(run.table, step.of);
-      // Rata Profiteer (#2874): one card of the top of the draw deck is the stage's pick, for an `ifPicked` draw after it.
-      if (step.of.kind === 'drawDeckTop' && run.revealedThisWay.length === 1) run.picked = run.revealedThisWay[0];
-      const ran = runReveal(run.table, step, input);
-      if (!ran) return null;
-      run.table = ran.table;
-      // A reveal of the dilemma pile's top whose stage neither shuffles the pile nor places a card (#2645, And Raise You's
-      // "Then replace those dilemmas in the same order"): a reveal moves no card, so they stay on top as they were.
-      const inPlace = !subject.stage.steps.some((s) => (s.kind === 'shuffle' && s.pile === 'dilemmaPile') || s.kind === 'place');
-      if (lead) run.record = ran.record.step === 'revealDilemmas' && inPlace ? { ...ran.record, inPlace: true } : ran.record;
-      continue;
-    }
-    if (step.kind === 'shuffle') {
-      // The verb shuffle (#2356, `game/shuffle.ts`): "If you do not reveal an interrupt, you may shuffle your hand into
-      // your deck" (#2175, Briori Sector) is refused while the hand holds one, and the player ends the stage; "Shuffle
-      // your hand into your deck" (#2148) moves the hand into the draw deck before the shuffle.
-      const ran = runShuffle(run.table, step, input.order);
-      if (!ran) return null;
-      run.table = ran.table;
-      const hand = ran.hand;
-      // A reveal of the dilemma pile's top (#2308, Joachim) names the shuffle of its pile in its own record.
-      if (step.pile) {
-        if (run.record?.step !== 'revealDilemmas') run.tail.dilemmaPileShuffled = true;
-      }
-      // The record of a shuffle with the hand says it.
-      else if (!step.withHand) run.tail.shuffled = true;
-      if (lead) run.record = { step: 'shuffle', ...(hand !== undefined ? { hand } : {}) };
       continue;
     }
     if (step.kind === 'changeDraw' && step.upTo) {
@@ -476,23 +431,6 @@ export function runStage(
       if (!ran) return null;
       run.table = ran.table;
       if (lead) run.record = ran.record;
-      continue;
-    }
-    if (step.kind === 'examine' && !examinesDrawDeck(step)) {
-      // The verb examine on a dilemma selector (#2307, `game/examine.ts`): Math is Just Another Language's dilemma stack
-      // (#2187), Cold Calculations' unchosen dilemmas (#2177). Nothing moves, and the record counts the cards shown.
-      // Improved Scenery's top of the dilemma pile (#2604): as many as the printed cost of the card its cost discarded.
-      if (!lead) return null;
-      const orderUsed = subject.kind === 'order' ? state.log[subject.pending.entry] : undefined;
-      const ran = runExamineInPlace(
-        run.table,
-        subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined,
-        step,
-        orderUsed?.kind === 'orderUsed' ? costRecordDiscardedCost(orderUsed.cost) : 0,
-      );
-      if (!ran) return null;
-      run.table = ran.table;
-      run.record = ran.record;
       continue;
     }
     if (step.kind === 'modify') {
@@ -733,15 +671,6 @@ export function runStage(
         input.order,
         recordsSoFar(start, subject),
       );
-      if (!ran) return null;
-      run.table = ran.table;
-      run.record = ran.record;
-      continue;
-    }
-    if (step.kind === 'examine') {
-      // The verb examine on the top of the draw deck (#1809, `game/examine.ts`), with a count read now (#3051).
-      const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
-      const ran = examinesDrawDeck(step) ? runDrawDeckExamine(run.table, withExamineCount(run.table, step, source), input) : null;
       if (!ran) return null;
       run.table = ran.table;
       run.record = ran.record;

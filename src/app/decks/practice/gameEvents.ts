@@ -842,8 +842,9 @@ export function exchangedEventsOf(table: TableState, effect: PlayEffectRecord | 
 
 /**
  * The examines and reveals of an effect's records (#2307): one `cardsExamined` for each record of the verb `examine`, one
- * `cardsRevealed` for each of `reveal`, read back from the shape its selector writes (`game/examine.ts`). An examine's
- * event counts the cards shown and names none (#1561); a reveal's names them, each found in the hand where it still is.
+ * `cardsRevealed` for each of `reveal`, read back from the shape its selector writes (`game/instructions/examine.ts`,
+ * `game/instructions/reveal.ts`). An examine's event counts the cards shown and names none (#1561); a reveal's names
+ * them, each found in the hand where it still is.
  * A skipped record gives none.
  */
 export function shownEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
@@ -1414,7 +1415,7 @@ export function downloadedEventsOf(
 }
 
 /**
- * The shuffles of an effect's records (#2356, the verb shuffle, `game/shuffle.ts`), in the order of the records, read
+ * The shuffles of an effect's records (#2356, the verb shuffle, `game/instructions/shuffle.ts`), in the order of the records, read
  * from the shape the kind wrote: a `shuffle` with `hand` shuffled the hand into the draw deck; the tail `shuffled` the
  * draw deck alone, read on a `download` as the log reads it (shuffled unless `shuffled` is false, as every download
  * before #1863 was); the tail `dilemmaPileShuffled`, and a `revealDilemmas` record (#2308, Joachim), whose own record

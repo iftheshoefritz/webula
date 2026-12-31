@@ -250,19 +250,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
       return !step.upTo;
     case 'changeSpend':
       return !step.may;
-    case 'shuffle':
-      return (
-        // A shuffle of the dilemma pile (#2152, Temporal Delineation) in the order the `useTrigger` action carries,
-        // unless the player may skip it (#2645, And Raise You).
-        (step.pile === 'dilemmaPile' && !step.may) ||
-        // The hand into the draw deck (#2148, Obrist Temporal Tactician), unless the player may skip it (#2175, Briori
-        // Sector).
-        (step.withHand === true && !step.may)
-      );
-    case 'reveal':
-      // The reveal of the hand (#2175, Briori Sector). A reveal of the dilemma pile's top waits, so the panel shows the
-      // cards before the player goes on, to And Raise You's choice of the shuffle (#2645).
-      return step.of.kind === 'hand';
     // Input: each of these waits for a pick or a choice of the player.
     case 'searchDilemmaPile':
     case 'chooseOne':
@@ -272,7 +259,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
     case 'removeDamage':
     case 'nameCard':
     case 'take':
-    case 'examine':
     case 'download':
       return false;
     default:

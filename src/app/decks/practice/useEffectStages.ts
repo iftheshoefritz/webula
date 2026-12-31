@@ -3,7 +3,6 @@ import { shownCardsOf } from './game/show';
 import { searchDilemmaCandidates } from './game/searchDilemmaPile';
 import { isMovedInstruction, runnerOf } from './game/instructions';
 import { tableViewOf } from './tableView';
-import { coreEventsOf, examinedCardsOf, revealedThisWayOf, withExamineCount } from './game/examine';
 import { costDiscardedIdsOf, discardedCountOf } from './game/record/entries';
 import {
   coreExchangeCandidatesOf,
@@ -172,6 +171,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       send,
       sourceId,
       played,
+      pendingPlay,
       pendingOrder,
       pendingTrigger,
       anyMissionCompleted,
@@ -183,72 +183,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
     // A moved kind (#3217) has its prompt in its game half (`game/instructions/`).
     if (isMovedInstruction(step)) return runnerOf(step).prompt(step, ctx);
     switch (step.kind) {
-      case 'examine': {
-        // The verb examine on a dilemma selector (#2307): the cards shown and left where they are. Math is Just Another
-        // Language's dilemma stack (#2187), Cold Calculations' unchosen dilemmas (#2177).
-        if (!examinesDrawDeck(step)) {
-          if (step.of.kind === 'dilemmaStack')
-            return { step: 'examineDilemmas', cards: shownCardsOf(table, step.of), stack: true, onContinue: () => send({}) };
-          // Improved Scenery (#2604): the top of the bot's dilemma pile, as many as the cost of the card its cost discarded.
-          if (step.of.kind === 'dilemmaPileTop') {
-            const used = pendingOrder ? game.log[pendingOrder.entry] : undefined;
-            const discardedCost = used?.kind === 'orderUsed' ? costRecordDiscardedCost(used.cost) : 0;
-            return {
-              step: 'examineDilemmas',
-              cards: shownCardsOf(table, step.of, { discardedCost }),
-              pileTop: true,
-              onContinue: () => send({}),
-            };
-          }
-          if (step.of.kind !== 'unchosenDilemmas' || !pendingTrigger) return undefined;
-          return { step: 'examineDilemmas', cards: unchosenCandidatesOf(game, pendingTrigger), onContinue: () => send({}) };
-        }
-        // The examine of #1809: the top of the draw deck, which stays there until the button. A count read now (#3051)
-        // reads the order's or the trigger's card.
-        const examined = examinedCardsOf(
-          table,
-          withExamineCount(table, step, pendingOrder ? pendingOrder.id : pendingTrigger?.target.source),
-        );
-        const max = examineTakeMax(step, costFactsOf(table, []), examined.length);
-        // An examine that puts the cards back (#2017) has a panel of its own. One that takes and puts the rest on top
-        // (#2439, Cardassian Protectorate) shares the take's panel, the rest ordered for the top.
-        if (step.rest === 'topOrBottom' || (step.rest === 'topOrdered' && max === 0))
-          return {
-            step: 'examineReplace',
-            examined,
-            rest: step.rest,
-            ...(step.andBottom ? { andBottom: true as const } : {}),
-            ...(step.dilemmaPile ? { dilemmaPile: step.dilemmaPile } : {}),
-            onApply: (top: string[], bottom: string[]) => send({ take: [], top, bottom }),
-          };
-        return {
-          step: 'examineTake',
-          examined,
-          min: examineTakeMin(
-            step,
-            examined.map((c) => c.card),
-            max,
-          ),
-          max,
-          takes: (c: CardInstance) => examineTakes(step, c.card),
-          ...(step.testText ? { testText: step.testText } : {}),
-          ...(step.rest === 'topOrdered' ? { toTop: true as const } : {}),
-          ...(step.rest === 'shuffled' ? { shuffled: true as const } : {}),
-          ...(step.reveal ? { reveal: true as const } : {}),
-          ...(step.restEach ? { restEach: step.restEach } : {}),
-          onApply: (take: string[], rest: string[]) => {
-            // Cryptic Revelation (#2619): the rest in the panel's order fill the places of `restEach`, one each.
-            const each = step.restEach;
-            if (each)
-              return send({
-                take,
-                bottom: rest.filter((_, i) => each[i] === 'bottom'),
-                removed: rest.filter((_, i) => each[i] === 'removed'),
-              });
-            send(step.rest === 'topOrdered' || step.rest === 'shuffled' ? { take, top: rest } : { take, bottom: rest });
-          },
-        };
-      }
       case 'download': {
         if (step.of.kind === 'copyOfCommanded')
           return {
@@ -1296,99 +1230,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           ...(step.ifCommands && !commandsPersonnel(table, step.ifCommands) ? { blocked: 'You command no such personnel.' } : {}),
           onApply: () => send({}),
         };
-      case 'shuffle': {
-        // Briori Sector (#2175): a "may" shuffle of the hand, with the draw after it, refused while the hand holds an
-        // interrupt. The panel of a "may" change serves it.
-        if (!step.may) return undefined;
-        // And Raise You (#2645): a "may" shuffle of the dilemma pile.
-        if (step.pile === 'dilemmaPile') {
-          return { step: 'attemptChange', text: 'Shuffle the dilemma pile', action: 'Shuffle', onApply: () => send({}) };
-        }
-        const holds = step.unlessHandHolds;
-        // The prompt from the instructions (#2660): the shuffle, and the fixed draw that follows it in the stage.
-        const then = stage.steps[stage.steps.indexOf(step) + 1];
-        const draws = then?.kind === 'draw' && then.count.kind === 'fixed' ? then.count.count : 0;
-        return {
-          step: 'attemptChange',
-          text: `Shuffle your hand into your deck${draws ? `, then draw ${draws}` : ''}`,
-          action: 'Shuffle',
-          ...(holds && table.hand.some((c) => String(c.card?.type ?? '').toLowerCase() === holds)
-            ? { blocked: `You revealed an ${holds}.` }
-            : {}),
-          onApply: () => send({}),
-        };
-      }
-      case 'reveal': {
-        // Joachim Sensible Challenger (#2026, #2308): the top of the bot's dilemma pile, and those of the cards revealed
-        // this way that the stage's `removeFromGame` removes from the game. Briori Sector's hand has no panel.
-        // B'Etor Ambitious Renegade (#2875): the event of the core whose cost is the count; with none, a confirm.
-        if (step.byCoreEventCost) {
-          const events = coreEventsOf(table);
-          return {
-            step: 'orderCost',
-            task: events.length
-              ? `Choose an event in your core: reveal as many cards of your deck as its cost, and take each ${step.takeEach?.testText ?? 'card'}`
-              : 'You have no event in your core: no card is revealed',
-            action: events.length ? 'Reveal' : 'Done',
-            count: Math.min(1, events.length),
-            ...(events.length ? {} : { noPick: true as const }),
-            cards: events,
-            onPay: (ids) => send({ ids }),
-          };
-        }
-        // Spock Flirting with Danger (#3089): the hand of a played card's effect, a confirm.
-        if (step.of.kind === 'hand' && pendingPlay)
-          return {
-            step: 'orderCost',
-            task: 'Reveal your hand',
-            action: 'Reveal',
-            count: 0,
-            noPick: true,
-            cards: [],
-            onPay: () => send({}),
-          };
-        // Rata Profiteer (#2874): the top of the draw deck, a confirm. The card shows only after it, in the log. Edward
-        // Jellico Brusque Martinet (#3053): the discard of the revealed cards of a test runs with it.
-        if (step.of.kind === 'drawDeckTop')
-          return {
-            step: 'orderCost',
-            task: `${(step.of.count ?? 1) === 1 ? 'Reveal the top card of your deck' : `Reveal the top ${step.of.count} cards of your deck`}${
-              step.discardEach ? ` and discard each ${step.discardEach.testText} revealed` : ''
-            }`,
-            action: 'Reveal',
-            count: 0,
-            noPick: true,
-            cards: [],
-            onPay: () => send({}),
-          };
-        if (step.of.kind !== 'dilemmaPileTop') return undefined;
-        const { revealed, removed } = revealedThisWayOf(table, stage.steps);
-        // Field Studies (#2548): the place of the revealed dilemmas beneath a mission the player picks, the first by default.
-        const place = stage.steps.find((s): s is PlaceInstruction => s.kind === 'place' && s.of.kind === 'revealedThisWay');
-        if (place && beneathPickedMission(place.to)) {
-          const missions = placeBeneathMissionsOf(table, place.to).map((index) => ({
-            index,
-            mission: table.missions[index].mission!,
-            beneath: revealedBeneathCandidates(table, revealed, index, place.of as RevealedThisWayOf),
-          }));
-          return {
-            step: 'revealDilemmas',
-            revealed,
-            removed,
-            beneath: {
-              atText: place.to.atText,
-              ...(place.of.kind === 'revealedThisWay' && place.of.maxCost !== undefined
-                ? { which: `a dilemma that costs ${place.of.maxCost} or less` }
-                : {}),
-              missions,
-            },
-            onContinue: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
-          };
-        }
-        // A stage with no shuffle of the pile (#2645, And Raise You): the revealed cards stay on top in the same order.
-        const inPlace = !stage.steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile');
-        return { step: 'revealDilemmas', revealed, removed, ...(inPlace ? { inPlace: true as const } : {}), onContinue: () => send({}) };
-      }
       case 'changeDraw':
         // I Don't Like to Lose (#2152, #2333): k off the attempt's draw, and the stage's spend change adds as many.
         if (!step.upTo) return undefined;

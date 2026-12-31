@@ -4,13 +4,15 @@
 import { isEffectStepRecord, type EffectStepRecord } from '../../../app/decks/practice/game/record/entries';
 import { playEffectText } from '../../../app/decks/practice/gameLogText';
 import { recordStepName, runStage } from '../../../app/decks/practice/game/runStage';
-import { isMovedRecordName, movedRollOf } from '../../../app/decks/practice/game/instructions';
+import { isMovedRecordName, movedRollOf, movedRolls } from '../../../app/decks/practice/game/instructions';
 import {
   cannotAttemptEventMissionThisTurn,
   cannotBeginCombatThisTurn,
   destroyThis,
   discardFromHand,
   draw,
+  examineCards,
+  examineReplace,
   killRandom,
   killThis,
   losePoints,
@@ -19,8 +21,12 @@ import {
   removeFromDiscardUpTo,
   returnEvent,
   returnRandomPresent,
+  revealCards,
   score,
   scorePerPick,
+  shuffle,
+  shuffleDilemmaPile,
+  shuffleHandIntoDeck,
   stopEachUser,
   stopRandomPresent,
   stopThis,
@@ -30,7 +36,7 @@ import {
   type RemoveFromGameInstruction,
 } from '../../../lib/effectSteps';
 import { initialGameState } from '../../../app/decks/practice/game/state';
-import { initialTableState } from '../../../app/decks/practice/tableReducer';
+import { initialTableState, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 
 const text = (s: EffectStepRecord) => playEffectText({ steps: [s] });
 
@@ -266,6 +272,117 @@ describe('the records of a moved score, return and removeFromGame (#3223)', () =
     });
     expect(movedRollOf([step], initialTableState, { ...action, roll: 0.5 })).toBeUndefined();
     expect(movedRollOf([returnEvent('Rule', []), removeDilemmaFromGame(), score(5)], initialTableState, action)).toBeUndefined();
+  });
+});
+
+describe('the records of a moved reveal, examine and shuffle (#3225)', () => {
+  it.each<[EffectStepRecord, string]>([
+    [{ step: 'revealHand', cards: ['Data', 'Worf'] }, 'Revealed the hand: Data and Worf'],
+    [{ step: 'revealHand', cards: [] }, 'Revealed an empty hand'],
+    [{ step: 'revealHand', cards: ['Data'], toDeckTop: ['Data'] }, 'Put Data on the top of the draw deck'],
+    [{ step: 'revealTop', cards: ['Kurn'] }, 'Revealed the top of the draw deck: Kurn'],
+    [{ step: 'revealTop', cards: [] }, 'Revealed no card: the draw deck is empty'],
+    [
+      { step: 'revealTop', cards: ['Kurn', 'Data'], byCostOf: 'Invented Event', taken: ['Kurn'] },
+      'Revealed the top of the draw deck for the cost of Invented Event: Kurn and Data, took Kurn into hand',
+    ],
+    [{ step: 'revealTop', cards: ['Kurn'], discarded: [] }, 'Revealed the top of the draw deck: Kurn, discarded none'],
+    [
+      { step: 'revealDilemmas', cards: ['Invented Wall'], removed: ['Invented Wall'] },
+      "Revealed Invented Wall, removed Invented Wall from the game, shuffled the bot's dilemma pile",
+    ],
+    [{ step: 'revealDilemmas', cards: ['Invented Wall'], removed: [], inPlace: true }, "Left it on top of the bot's dilemma pile"],
+    [
+      { step: 'revealDilemmas', cards: ['Invented Wall', 'Invented Pit'], removed: [], beneath: ['Invented Wall'], mission: 'Moab IV' },
+      'Placed Invented Wall beneath Moab IV',
+    ],
+    [{ step: 'examine', taken: ['Data'], bottom: 2 }, 'Took Data, placed 2 on the bottom'],
+    [{ step: 'examine', taken: [], bottom: 0, top: 2 }, 'Examined 2 cards, put 2 back on top'],
+    [{ step: 'examine', taken: [], top: 1, bottom: 2, dilemmaPile: 'bottom' }, 'Examined the bottom 3 cards of the dilemma pile'],
+    [{ step: 'examine', taken: ['Kurn'], bottom: 0, top: 2, shuffledIn: true }, 'Examined 3 cards, took Kurn into hand'],
+    [{ step: 'examine', taken: [], bottom: 0, top: 4, andBottom: true }, 'Examined 4 cards of the top and the bottom of the draw deck'],
+    [{ step: 'examine', taken: ['Kurn'], bottom: 1, revealed: ['Kurn', 'Data'] }, 'Revealed Kurn and Data'],
+    [{ step: 'examineUnchosen', count: 2 }, 'Examined 2 unchosen dilemmas'],
+    [{ step: 'examineUnchosen', count: 1 }, 'Examined the unchosen dilemma'],
+    [{ step: 'examineStack', count: 3 }, 'Examined the dilemma stack (3 dilemmas)'],
+    [{ step: 'shuffle', hand: 3 }, 'Shuffled 3 cards of the hand into the draw deck'],
+  ])('loads %j and reads it as before', (record, words) => {
+    expect(isEffectStepRecord(JSON.parse(JSON.stringify(record)))).toBe(true);
+    expect(text(record).toLowerCase()).toContain(words.toLowerCase());
+  });
+
+  it.each([
+    { step: 'revealHand' },
+    { step: 'revealHand', cards: ['Data'], toDeckTop: 'Data' },
+    { step: 'revealTop', cards: ['Kurn'], byCostOf: 3 },
+    { step: 'revealDilemmas', cards: ['Invented Wall'] },
+    { step: 'revealDilemmas', cards: ['Invented Wall'], removed: ['Invented Pit'] },
+    { step: 'revealDilemmas', cards: ['Invented Wall'], removed: [], beneath: [], inPlace: true },
+    { step: 'examine', taken: [], bottom: -1 },
+    { step: 'examine', taken: [], bottom: 0, dilemmaPile: 'middle' },
+    { step: 'examineUnchosen', count: -1 },
+    { step: 'examineStack', count: 1.5 },
+    { step: 'shuffle', hand: 'two' },
+    { step: 'shuffle', hand: -1 },
+  ])('refuses %j', (record) => {
+    expect(isEffectStepRecord(record)).toBe(false);
+  });
+
+  it('names the stage of each kind as before', () => {
+    expect(recordStepName(examineReplace(3, 'topOrdered'))).toBe('examine');
+    expect(recordStepName(examineCards({ kind: 'dilemmaStack' }))).toBe('examineStack');
+    expect(recordStepName(examineCards({ kind: 'unchosenDilemmas' }))).toBe('examineUnchosen');
+    expect(recordStepName(revealCards({ kind: 'hand' }))).toBe('revealHand');
+    expect(recordStepName(revealCards({ kind: 'drawDeckTop', count: 1 }))).toBe('revealTop');
+    expect(recordStepName(revealCards({ kind: 'dilemmaPileTop', count: 2 }))).toBe('revealDilemmas');
+    expect(recordStepName(shuffle())).toBe('shuffle');
+    expect(recordStepName(shuffleHandIntoDeck())).toBe('shuffle');
+  });
+
+  // An examine of the draw deck leads its stage (#3238's review): a stage that holds one after another instruction is
+  // refused whole, as `runStage` refused it before the move.
+  it('refuses an examine of the draw deck that does not lead its stage', () => {
+    const run = (steps: Instruction[]) => {
+      const stage = { index: 0, lead: steps[0], steps, may: false };
+      const subject = { kind: 'trigger', pending: { entry: 0, name: 'src', target: { source: 'src', index: 0 }, stage }, stage };
+      return runStage(initialGameState(initialTableState), subject as unknown as Parameters<typeof runStage>[1], { take: [], top: [] });
+    };
+    const step = examineReplace(1, 'topOrdered');
+    expect(run([step])).not.toBeNull();
+    expect(run([draw(1)])).not.toBeNull();
+    expect(run([draw(1), step])).toBeNull();
+  });
+});
+
+describe('the roll of a moved shuffle (#3225)', () => {
+  const card = (id: string): CardInstance => ({ id, card: { name: id } as CardInstance['card'] }) as CardInstance;
+  const table: TableState = {
+    ...initialTableState,
+    drawDeck: ['d1', 'd2', 'd3'].map(card),
+    hand: ['h1'].map(card),
+    dilemmaPile: ['p1', 'p2'].map(card),
+  };
+  const action = { type: 'effectStep' as const };
+
+  it('rolls the draw deck with the cards that join it and without those that leave it, and goes on', () => {
+    const rolled = movedRolls([shuffleHandIntoDeck(), returnRandomPresent()], table, action);
+    expect(rolled.ends).toBe(false);
+    expect([...rolled.action!.order!].sort()).toEqual(['d1', 'd2', 'd3', 'h1']);
+    expect(typeof rolled.action!.roll).toBe('number');
+    const taken = movedRollOf([examineReplace(3, 'topOrdered'), shuffle()], table, { ...action, take: ['d2'] });
+    expect([...taken!.order!].sort()).toEqual(['d1', 'd3']);
+  });
+
+  it('rolls the dilemma pile, which ends the rolls', () => {
+    const rolled = movedRolls([shuffleDilemmaPile(), returnRandomPresent()], table, action);
+    expect(rolled.ends).toBe(true);
+    expect([...rolled.action!.order!].sort()).toEqual(['p1', 'p2']);
+    expect(rolled.action!.roll).toBeUndefined();
+  });
+
+  it('keeps the order an action holds', () => {
+    expect(movedRollOf([shuffle()], table, { ...action, order: ['d3', 'd1', 'd2'] })).toBeUndefined();
+    expect(movedRollOf([shuffleDilemmaPile()], table, { ...action, order: ['p2', 'p1'] })).toBeUndefined();
   });
 });
 

@@ -1,7 +1,8 @@
 // The values that more than one instruction kind's data half needs (#3219). Each is moved here from
 // `src/lib/effectSteps.ts`, which re-exports it, so that a module of `src/lib/instructions/` imports no value from
 // `effectSteps.ts`. The selector types that two kinds read are here too (#3222): `FromHand`, of a discard and a place, and
-// `EventsInPlayOf`, of a destroy and a return.
+// `EventsInPlayOf`, of a destroy and a return. The selector of an examine and a reveal is too (#3225), `ExamineOf` with
+// its `ShownCount`.
 
 import type { CardSelector, CardSource, CostBound, DownloadTest, PerMissionTest } from '../effectSteps';
 
@@ -75,3 +76,42 @@ export interface EventsInPlayOf {
    */
   keep?: number;
 }
+
+/**
+ * Which cards an examine or a reveal shows (#2307), the selector of both verbs, of the instruction and of the attempt
+ * ability step alike:
+ * - `drawDeckTop`: the top N of the draw deck, N the instruction's `count`; an `examine` instruction with no `of` reads it. A reveal
+ *   has no `count` of its own, so its selector names N (#2874, Rata Profiteer's "reveal the top card of your deck");
+ * - `dilemmaStack`: the dilemma stack of the attempt in progress, the face-up top card and the face-down ones after it
+ *   (#2187, Math is Just Another Language), or with `top` its top card alone (#2194, Julian Bashir Displaced Doctor), or
+ *   with `bottom` its bottom card alone (#2618, Triquadric Algorithms' "the bottom dilemma in your opponent's dilemma
+ *   stack");
+ * - `unchosenDilemmas`: the unchosen dilemmas of the trigger's `dilemmasChosen` event, read by id from the live dilemma
+ *   pile (#2177, Cold Calculations); a place of the unchosen dilemmas reads its candidates through it too;
+ * - `hand`: the cards of the hand (#2175, Briori Sector);
+ * - `dilemmaPileTop`: the top N of the dilemma pile (#2308, Joachim Sensible Challenger), N a number or one for each
+ *   completed mission of the player of a mission type (`ShownCount`), read when the stage runs.
+ */
+export type ExamineOf =
+  | { kind: 'drawDeckTop'; count?: number }
+  | { kind: 'dilemmaStack'; top?: true; bottom?: true }
+  | { kind: 'unchosenDilemmas' }
+  | { kind: 'hand' }
+  | { kind: 'dilemmaPileTop'; count: ShownCount };
+
+/**
+ * How many cards of the top of a pile a selector shows: a number (Nog Eager Cadet's "the top four cards"), or one for
+ * each completed mission of the player of `missionType` (#2308, Joachim's "equal to the number of your completed planet
+ * missions"), or the printed cost of the card the order's cost discarded (#2604, Improved Scenery's "equal to the cost
+ * of the discarded card"), or (#2841) one for each unstopped personnel the player commands that passes `test`, at most
+ * `max`: Worf Principled Warrior's "equal to the number of [NA] Honor personnel you command (limit three)", or (#3051) one for each unstopped personnel
+ * of the away team or crew of the ability's card that passes `test`, that card too: Kilana Dissembling Envoy's "equal to
+ * the number of your Changelings present". A stopped personnel is not counted: "You cannot use the … icons, or any other
+ * characteristic of any of your personnel … that are stopped" (Glossary › stopped, p. 20).
+ */
+export type ShownCount =
+  | number
+  | { kind: 'completedMissions'; missionType: 'planet' }
+  | { kind: 'discardedCost' }
+  | { kind: 'personnelYouCommand'; test: DownloadTest[]; max?: number }
+  | { kind: 'personnelPresent'; test: DownloadTest[] };

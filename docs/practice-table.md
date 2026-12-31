@@ -311,7 +311,8 @@ A kind of instruction is moved (#3167) when it has two files: its data half in `
 the builders, `follows`) and its game half in `src/app/decks/practice/game/instructions/` (the run, the prompt,
 `leadsWithoutInput`, its records with their check and their log text, and its random roll), each with an entry
 in its folder's registry, `index.ts`. Today `draw` (#3219, #3217), `discard`, `kill` and `destroy` (#3222),
-`return`, `removeFromGame` and `score` (#3223), and `stop`, `unstop`, `lose` and `forbid` (#3224) are moved.
+`return`, `removeFromGame` and `score` (#3223), `stop`, `unstop`, `lose` and `forbid` (#3224), and `examine`,
+`reveal` and `shuffle` (#3225) are moved.
 Every other kind is still a case of
 the old `switch` at each site (`isAutomaticInstruction`, `runStage`, `stageNeedsNoInput`, `stageView`,
 `recordStepName`, `effectStageClauses`, `isEffectStepRecord`, `withShuffleOrders`), which asks the registry first
@@ -319,8 +320,11 @@ and runs over the kinds not moved. What crosses kinds is in the contracts of `ga
 `StageRun` for `runStage`'s loop, with the game and the subject as the stage started, and `PromptContext` for
 `stageView`. The verbs discard, kill and destroy share the move primitive of `game/toDiscardPile.ts`; the move
 primitive of remove from the game, `game/removeFromGame.ts`, serves other modules too; stop, unstop, lose and forbid
-share the set primitive of `game/stop.ts`. `src/tests/instructionBoundary.test.ts` keeps
-each half to its imports.
+share the set primitive of `game/stop.ts`; the show helpers that examine, reveal, shuffle and other modules share, such as
+`revealedThisWayOf`, stay in `game/examine.ts`. A roll (`withShuffleOrders`, `movedRolls`) reads the stage's instructions
+and its subject (`RollStage`), and a roll whose runner says `rollEnds`, a draw of dilemmas' or a shuffle of the dilemma
+pile's, is the stage's order and ends the rolls; a shuffle of the draw deck's goes on. `src/tests/instructionBoundary.test.ts`
+keeps each half to its imports.
 
 #### Verbs, not one card's wording
 
@@ -510,7 +514,7 @@ and place, p. 18), so its entry gives `played` too. The kind and its record keep
 record: Play and Draw Cards › Important Game Terms (p. 9), "you may search your deck for that card and put
 that card into play (or, if stated, into your hand). Then shuffle your deck." No row listens yet.
 
-A shuffle is the verb `shuffle` (#2356, `game/shuffle.ts`): the draw deck, or the dilemma pile with
+A shuffle is the verb `shuffle` (#2356, `game/instructions/shuffle.ts`): the draw deck, or the dilemma pile with
 `pile`, in the order `withShuffleOrders` rolls and the action carries. With `withHand` the hand joins the
 draw deck first through the move primitive, and with `may` and `unlessHandHolds` it is a stage the player
 may skip, refused while the hand holds a card of that type (Briori Sector). The kind and its records keep

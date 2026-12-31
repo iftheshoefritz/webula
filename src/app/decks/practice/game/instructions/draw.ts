@@ -400,6 +400,8 @@ export const drawRunner: InstructionRunner<DrawInstruction, DrawRecord> = {
     step.from === 'dilemmaPile' && !action.order
       ? { ...action, order: shuffledIds([...table.dilemmaPile, ...table.dilemmaHand]) }
       : undefined,
+  // The order of a draw of dilemmas is the stage's, so it ends the stage's rolls.
+  rollEnds: (step) => step.from === 'dilemmaPile',
   records: {
     draw: {
       isValid: (s) => isIndex(s.count) && (s.setAside === undefined || isIndex(s.setAside)),

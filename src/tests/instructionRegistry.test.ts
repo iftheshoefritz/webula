@@ -11,10 +11,17 @@ import {
   drawPerPick,
   drawUpTo,
   draw,
+  examineCards,
+  examineReplace,
   isAutomaticInstruction,
   kill,
   killRandom,
   killThis,
+  mayShuffleHandIntoDeckUnless,
+  revealCards,
+  shuffle,
+  shuffleDilemmaPile,
+  shuffleHandIntoDeck,
   type Instruction,
 } from '../lib/effectSteps';
 import { isMovedInstruction } from '../lib/instructions';
@@ -37,6 +44,17 @@ describe('isAutomaticInstruction with the registry (#3219)', () => {
     expect(isAutomaticInstruction(kill(2, 'personnel', []))).toBe(false);
     expect(isAutomaticInstruction(destroyThis())).toBe(true);
     expect(isAutomaticInstruction(destroyEvent())).toBe(false);
+  });
+
+  it('answers an examine, a reveal and a shuffle from their modules, as the switch did (#3225)', () => {
+    expect(isAutomaticInstruction(examineReplace(3, 'topOrdered'))).toBe(false);
+    expect(isAutomaticInstruction(examineCards({ kind: 'dilemmaStack' }))).toBe(false);
+    expect(isAutomaticInstruction(revealCards({ kind: 'hand' }))).toBe(false);
+    expect(isAutomaticInstruction(shuffle())).toBe(true);
+    expect(isAutomaticInstruction(shuffleHandIntoDeck())).toBe(true);
+    expect(isAutomaticInstruction(shuffleDilemmaPile())).toBe(true);
+    expect(isAutomaticInstruction(shuffleDilemmaPile({ may: true }))).toBe(false);
+    expect(isAutomaticInstruction(mayShuffleHandIntoDeckUnless('interrupt'))).toBe(false);
   });
 
   it.each(['noSuchKind', 'toString', 'constructor', '__proto__'])('gives false for the unknown kind %s', (kind) => {
