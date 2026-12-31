@@ -63,6 +63,10 @@ describe('Insurrection on the mission (#3190)', () => {
     expect(attrsOf(tableWith(35, 'Physics and Cunning>31 and Strength>32', [insurrection]))).toEqual([[-1, 41, 32]]);
   });
 
+  it('raises a requirement the card data writes as "&gt;", as Angel I Track Survivors does', () => {
+    expect(attrsOf(tableWith(35, 'Physics and Integrity&gt;30', [insurrection]))).toEqual([[40, -1, -1]]);
+  });
+
   it('changes nothing at a mission worth less than 30', () => {
     expect(attrsOf(tableWith(25, 'Physics and Cunning>20', [insurrection]))).toEqual([[-1, 20, -1]]);
   });

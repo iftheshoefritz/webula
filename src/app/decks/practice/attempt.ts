@@ -1006,7 +1006,8 @@ function missionRowOnTable(
   // the Replace step (Glossary › modifications, p. 18: "2) Replace … 3) Modify … 5) Zero").
   // The raises of the dilemmas on it (#3190, Insurrection's `raisesRequirements`), read from the cards that lie there, so
   // the raise ends when the card leaves. "Under 32" reads the printed number, and the raise comes before the reduction
-  // and its floor (the owner's ruling on #3190).
+  // and its floor (the owner's ruling on #3190). Some rows of the card data write the `>` as `&gt;` (Angel I Track
+  // Survivors), which `parseRequirementBranches` decodes, so both read.
   const raises = mission.placedOn.flatMap((c) => {
     const raise = c.row?.originalName ? modelOf(pileTitleOf(String(c.row.originalName)))?.raisesRequirements : undefined;
     return raise ? [raise] : [];
@@ -1014,7 +1015,7 @@ function missionRowOnTable(
   const reduction = requirementAttributesReductionOf(view, mission);
   const skills =
     reduction || raises.length
-      ? replaced.replace(/>\s*(\d+)/g, (_, n: string) => {
+      ? replaced.replace(/(?:>|&gt;)\s*(\d+)/g, (_, n: string) => {
           const raised = Number(n) + requirementRaiseOf(raises, mission.points, Number(n));
           return `>${Math.max(0, raised - reduction)}`;
         })
