@@ -23,7 +23,7 @@ import { cardsText } from '../../logWords';
 import { isNames } from '../record/entries';
 import { cardName } from '../record/entryFor';
 import { revealedThisWayOf } from '../examine';
-import { revealedBeneathCandidates } from '../place';
+import { revealedBeneathCandidates } from '../placeTo';
 import { shownCardsOf, showCards } from '../show';
 import { toDiscardPile } from '../toDiscardPile';
 import type { EffectStepInput } from '../state';

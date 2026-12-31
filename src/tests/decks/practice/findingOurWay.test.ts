@@ -10,7 +10,7 @@ import {
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
-import { headquartersDestinationsOf } from '../../../app/decks/practice/game/place';
+import { headquartersDestinationsOf } from '../../../app/decks/practice/game/placeTo';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { completionBatch, hqDestinationsFor, hqSlotsFor, placeAtHqActions } from '../../../app/decks/practice/completionEffects';
 import { headquartersPlacementsOf } from '../../../lib/modifiers';

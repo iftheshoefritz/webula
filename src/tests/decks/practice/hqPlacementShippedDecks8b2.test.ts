@@ -2,7 +2,7 @@
 // headquarters mission" goes. U.S.S. Relativity, U.S.S. Wells, To Rule in Hell, Medical Teams and Enduring Love are real
 // rows of the card data; every other card is invented.
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
-import { headquartersDestinationsOf } from '../../../app/decks/practice/game/place';
+import { headquartersDestinationsOf } from '../../../app/decks/practice/game/placeTo';
 import { pendingOrderOf } from '../../../app/decks/practice/game/pending';
 import type { EffectStepRecord, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';

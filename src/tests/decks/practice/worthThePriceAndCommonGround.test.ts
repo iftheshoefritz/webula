@@ -2,7 +2,7 @@ import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../.
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { resolveStageOf } from '../../../app/decks/practice/game/pending';
-import { handPlaceCandidates } from '../../../app/decks/practice/game/place';
+import { handPlaceCandidates } from '../../../app/decks/practice/game/placeTo';
 import { destroyEventCandidates } from '../../../app/decks/practice/orders';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';

@@ -197,7 +197,7 @@ export function runRemoveFromGame(
       };
     case 'eventDilemma': {
       // "remove that dilemma from the game" in place of its return: the Resolve ends there, so its snapshot is resolved
-      // and the press moves it no more, as Playing by the Rules' place ends it (`game/place.ts`).
+      // and the press moves it no more, as Playing by the Rules' place ends it (`game/instructions/place/`).
       if (!cards.length) return { table: next, record: { step: 'remove', cards: [] }, removed };
       const attempt = next.attempt;
       const snapshot = attempt?.revealSnapshot;

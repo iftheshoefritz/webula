@@ -16,7 +16,7 @@ import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
-import { shipsThereFor } from '../../../app/decks/practice/game/place';
+import { shipsThereFor } from '../../../app/decks/practice/game/placeTo';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import {
   attemptingCards,

@@ -20,7 +20,7 @@ import { personnelAttributesOnTable, shipAttributesOnTable } from '../attributeM
 import type { CardInstance, TableState } from '../tableReducer';
 import type { EffectStepRecord } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
-import { placedShipIdOf } from './place';
+import { placedShipIdOf } from './placeTo';
 import { isStaffed } from './staffed';
 import { combatInProgressOf, combatsInProgressOf, type CombatBeginRecord } from './combatsInProgress';
 

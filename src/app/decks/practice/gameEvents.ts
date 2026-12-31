@@ -934,7 +934,7 @@ function atHeadquartersEvents(table: TableState, s: { cards?: unknown; mission?:
 }
 
 /**
- * The places of an effect's records (#2316): one `placed` for each record of the verb place (`game/place.ts`), read back
+ * The places of an effect's records (#2316): one `placed` for each record of the verb place (`game/instructions/place/`), read back
  * from the shape its selector and destination write, with each card found at the place it went to. A record of no
  * place (no card, no mission, or skipped) gives none.
  */

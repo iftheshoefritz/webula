@@ -3,7 +3,7 @@
 // somewhere in play … you have not "played" that card." The verb records the shape the kind `fromDiscardToDeck` wrote,
 // so a saved game reads and replays the same, and emits `placed`. The cards are invented.
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
-import { pickedFromSourceCandidates, runPlace } from '../../../app/decks/practice/game/place';
+import { pickedFromSourceCandidates, runPlace } from '../../../app/decks/practice/game/instructions/place';
 import type { EffectStepRecord, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';

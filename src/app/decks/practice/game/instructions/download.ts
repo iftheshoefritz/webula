@@ -37,7 +37,7 @@ import {
   INTO_ITS_AWAY_TEAM,
   ON_TOP_OF_THE_DRAW_DECK,
 } from '../download';
-import { downloadHeadquartersTakes, placeDownloaded } from '../place';
+import { downloadHeadquartersTakes, placeDownloaded } from '../placeTo';
 import { downloadPlaceShipsOf, eventDownloadOf, recordsSoFar } from '../pending';
 import { discardedCountOf, isNames } from '../record/entries';
 import { cardName } from '../record/entryFor';

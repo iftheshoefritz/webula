@@ -78,21 +78,7 @@ export interface RecordMove {
 // The names of the stages a record holds (#1863), by the kind of the stage's first instruction (`recordStepName`).
 export type EffectRecordStepName =
   // The names that the moved kinds own (#3217, `game/instructions/`).
-  | MovedRecordName
-  | 'bottom'
-  | 'place'
-  | 'overcomeToPile'
-  | 'unchosenOnThis'
-  | 'topOnThis'
-  | 'handOnThis'
-  | 'inPlayOnThis'
-  | 'inPlayToDiscard'
-  | 'inPlayToDeck'
-  | 'dilemmasBeneath'
-  | 'cardsBeneath'
-  | 'beneath'
-  | 'fromBotBrig'
-  | 'atHeadquarters';
+  MovedRecordName;
 
 // What the instructions of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -148,52 +134,7 @@ export interface EffectStepTail {
 // event: the cards it drew, the names of the cards it discarded, or the stage skipped.
 export type EffectStepRecord = EffectStepTail &
   // The records of the moved kinds (#3217), such as a draw's, each described in its game half (`game/instructions/`).
-  (
-    | MovedRecord
-    // The cards of the hand that went to the bottom of the draw deck (#1739); with `top` (#2909, William Gardner), on its
-    // top.
-    | { step: 'bottom'; count: number; top?: true }
-    // The personnel a `fromBotBrig` instruction took from the bot's brig and the ship they boarded (#2283); none: empty.
-    | { step: 'fromBotBrig'; cards: string[]; ship?: string }
-    // The cards a place of the top of the draw deck (#2190, #2317) put on the trigger's card, top first.
-    | { step: 'topOnThis'; cards: string[] }
-    // The cards of the hand a place (#2516, Watch Dog's order) put on the ability's own card, by name, and that card's
-    // name, `on`; none of either when nothing was placed.
-    | { step: 'handOnThis'; cards: string[]; on?: string }
-    // The cards in play a place of a selector put on the ability's own card (#2696, Holding Cell's copies of the named
-    // personnel), by name, and that card's name, `on`; none of either when nothing was placed.
-    | { step: 'inPlayOnThis'; cards: string[]; on?: string }
-    // The cards in play a place of a selector put in the discard pile (#2857, Genesis Planet's away team), by name.
-    | { step: 'inPlayToDiscard'; cards: string[] }
-    // Katherine Pulaski Chief Medical Officer (#2880): the personnel the prevent was for, into the draw deck. `bottom`
-    // (#2950, Eleven of Eighteen Augmentation Drone): on its bottom, the played interrupt.
-    | { step: 'inPlayToDeck'; cards: string[]; bottom?: true }
-    // The cards of the hand a place put on a headquarters mission (#2547, Common Ground), by name, and the mission's name,
-    // or the ship's they boarded, Forcing Their Way's {U.S.S. Equinox} too (#2605); neither when nothing was placed.
-    // `from`: the brig, for the place of a captive (Ambitious Intellect, Condition Captive).
-    // `from: 'play'` (#2623, Invasive Transporters): the cards at a mission placed aboard a ship there, which names both.
-    // `from: 'discardPile'` (#2910, Juel Ducane Above Reproach): a card of the discard pile aboard the player's ship.
-    | { step: 'atHeadquarters'; cards: string[]; mission?: string; ship?: string; from?: 'brig' | 'play' | 'discardPile' }
-    // The event a `beneathMission` instruction placed beneath a mission (#2190, Oo-mox); no `mission` when none was there.
-    | { step: 'beneath'; card: string; mission?: string }
-    // The top cards of the dilemma pile a place put beneath the event's mission (#2644, A British Tar), by name; no
-    // `mission` when none was placed.
-    | { step: 'dilemmasBeneath'; cards: string[]; mission?: string }
-    // The cards of the hand or of the top of the draw deck a place put beneath the player's mission of a card title
-    // (#2909, Obol, Kol), by name; no `mission` when none of that title was there.
-    | { step: 'cardsBeneath'; cards: string[]; mission?: string }
-    // A ship placed at a mission (#2021): the ship's name and the mission's; neither when the instruction had no effect.
-    // Exceed Engine Output (#2559): the event then placed on that ship, `eventOnShip`.
-    // `shipId` (#2674): the ship's id, of a ship of `yourShip`, which a place of its crew in a later stage reads.
-    // `becomes` (#3056, Joaquin Superhuman Lieutenant): the affiliation the ship now keeps, from a ship of the discard pile.
-    | { step: 'place'; ship?: string; mission?: string; eventOnShip?: string; shipId?: string; becomes?: string }
-    // The overcome dilemma a trigger's event named (#2166, Shran In Archer's Debt), by name, and the mission it left
-    // for the bottom of the dilemma pile; neither when it was no longer beneath a mission.
-    | { step: 'overcomeToPile'; card?: string; mission?: string }
-    // The unchosen dilemmas a place (`unchosenOnThis`, #2317) put on the trigger's card (#2177), by name, none for a pick of 0.
-    | { step: 'unchosenOnThis'; cards: string[] }
-    | { step: EffectRecordStepName; skipped: true }
-  );
+  (MovedRecord | { step: EffectRecordStepName; skipped: true });
 
 /**
  * Who won a combat (#2649): the player, the opponent, or no one, a tie; or no one since the opponent prevented the
@@ -1018,23 +959,8 @@ export function entryRuleWarnings(entry: RecordEntry | undefined): RuleWarning[]
 export const missionSpendRecords = (entry: Extract<RecordEntry, { kind: 'missionSpend' }>): EffectStepRecord[] =>
   Array.isArray(entry.steps) ? entry.steps.filter(isEffectStepRecord) : [];
 
-// The names of the kinds not moved; a moved kind's name is checked by its game half (#3217).
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectRecordStepName, MovedRecordName>>([
-  'bottom',
-  'place',
-  'overcomeToPile',
-  'unchosenOnThis',
-  'topOnThis',
-  'handOnThis',
-  'inPlayOnThis',
-  'inPlayToDiscard',
-  'inPlayToDeck',
-  'dilemmasBeneath',
-  'cardsBeneath',
-  'beneath',
-  'fromBotBrig',
-  'atHeadquarters',
-]);
+// The names of the kinds not moved, none since `place` (#3231); a moved kind's name is checked by its game half (#3217).
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectRecordStepName, MovedRecordName>>([]);
 
 export const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -1090,33 +1016,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   }
   // A moved kind's record (#3217) is checked by its game half.
   if (isMovedRecordName(s.step)) return movedRecordIsValid(s.step, s);
-  if (s.step === 'overcomeToPile')
-    return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
-  if (s.step === 'bottom') return isIndex(s.count) && (s.top === undefined || s.top === true);
-  if (s.step === 'inPlayToDeck') return isNames(s.cards) && (s.bottom === undefined || s.bottom === true);
-  if (s.step === 'inPlayToDiscard') return isNames(s.cards);
-  if (s.step === 'handOnThis' || s.step === 'inPlayOnThis')
-    return isNames(s.cards) && (s.on === undefined || (typeof s.on === 'string' && s.on !== ''));
-  if (s.step === 'atHeadquarters')
-    return (
-      isNames(s.cards) &&
-      (s.mission === undefined || typeof s.mission === 'string') &&
-      (s.ship === undefined || typeof s.ship === 'string') &&
-      (s.from === undefined || s.from === 'brig' || s.from === 'play' || s.from === 'discardPile')
-    );
-  if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
-  if (s.step === 'dilemmasBeneath' || s.step === 'cardsBeneath')
-    return isNames(s.cards) && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
-  if (s.step === 'beneath')
-    return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
-  if (s.step === 'place')
-    return s.ship === undefined
-      ? s.mission === undefined && s.eventOnShip === undefined && s.shipId === undefined
-      : typeof s.ship === 'string' &&
-          typeof s.mission === 'string' &&
-          (s.eventOnShip === undefined || typeof s.eventOnShip === 'string') &&
-          (s.shipId === undefined || typeof s.shipId === 'string') &&
-          (s.becomes === undefined || (typeof s.becomes === 'string' && s.becomes !== ''));
   return isNames(s.cards);
 };
 

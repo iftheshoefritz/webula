@@ -10,7 +10,6 @@
 import { TurnSegment, ResolveNote, ResolveOp } from './tableReducer';
 import { drawSpend, drawSpendText } from './drawSpend';
 import { ruleNamedFirst, ruleWarningsIn, ruleWarningText } from './playRules';
-import { affiliationLabel } from './keptAffiliation';
 import { triggerRowsFor } from '../../../lib/triggers';
 import { changesText } from '../../../lib/attemptAbilities';
 import type { CostSource } from '../../../lib/costModels/model';
@@ -721,93 +720,10 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
   const own: string[] = (() => {
     // A moved kind's record (#3217) has its clauses in its game half (`game/instructions/`).
     if (isMovedRecord(s)) return movedRecordClauses(s, event);
-    switch (s.step) {
-      case 'bottom':
-        return s.count > 0 ? [`put ${cardsCountText(s.count)} on the ${s.top ? 'top' : 'bottom'} of the draw deck`] : [];
-      case 'fromBotBrig':
-        return [
-          s.cards.length && s.ship
-            ? `took ${cardsText(s.cards)} from the opponent's brig aboard ${s.ship}`
-            : "took no one from the opponent's brig",
-        ];
-      case 'topOnThis':
-        return [
-          s.cards.length ? `placed ${cardsText(s.cards)} from the top of the draw deck on this card` : 'placed no card from the draw deck',
-        ];
-      case 'handOnThis':
-        // Watch Dog's order (#2516): "placed Invented Interrupt from hand on Watch Dog".
-        return [s.cards.length ? `placed ${cardsText(s.cards)} from hand on ${s.on ?? 'this card'}` : 'placed no card from hand'];
-      case 'inPlayOnThis':
-        // Holding Cell (#2696): "placed Invented Officer from play on Holding Cell".
-        return [s.cards.length ? `placed ${cardsText(s.cards)} from play on ${s.on ?? 'this card'}` : 'placed no card from play'];
-      case 'inPlayToDiscard':
-        // Genesis Planet (#2857): "placed Invented Officer in the discard pile".
-        return [s.cards.length ? `placed ${cardsText(s.cards)} in the discard pile` : 'placed no card in the discard pile'];
-      case 'inPlayToDeck':
-        // Katherine Pulaski Chief Medical Officer (#2880): "placed Invented Officer in the draw deck".
-        // Eleven of Eighteen Augmentation Drone (#2950): "placed Invented Insight on the bottom of the draw deck".
-        if (s.bottom)
-          return [
-            s.cards.length
-              ? `placed ${cardsText(s.cards)} on the bottom of the draw deck`
-              : 'placed no card on the bottom of the draw deck',
-          ];
-        return [s.cards.length ? `placed ${cardsText(s.cards)} in the draw deck` : 'placed no card in the draw deck'];
-      case 'atHeadquarters': {
-        // Common Ground (#2547): "placed Invented Officer from hand at Earth". Invasive Transporters (#2623): "placed
-        // Invented Officer from play aboard Invented Ship at Invented Planet".
-        const from = s.from === 'brig' ? 'the brig' : s.from === 'discardPile' ? 'the discard pile' : (s.from ?? 'hand');
-        return [
-          s.cards.length
-            ? `placed ${cardsText(s.cards)} from ${from} ${s.ship ? `aboard ${s.ship}` : `at ${s.mission}`}${s.ship && s.mission ? ` at ${s.mission}` : ''}`
-            : `placed no card from ${from}`,
-        ];
-      }
-      case 'dilemmasBeneath':
-        // A British Tar (#2644): "placed Invented Dilemma and Other Dilemma beneath Moab IV".
-        return [
-          s.mission && s.cards.length ? `placed ${cardsText(s.cards)} beneath ${s.mission}` : 'placed no dilemma beneath that mission',
-        ];
-      case 'cardsBeneath':
-        // Obol, Kol (#2909): "placed Invented Card beneath Ferenginar".
-        return [
-          s.mission
-            ? s.cards.length
-              ? `placed ${cardsText(s.cards)} beneath ${s.mission}`
-              : `placed no card beneath ${s.mission}`
-            : 'placed no card, with no mission of that title to place it beneath',
-        ];
-      case 'beneath':
-        return [
-          s.mission
-            ? `placed ${s.card} beneath ${s.mission}`
-            : `kept ${s.card} where it was, with no mission of that title to place it beneath`,
-        ];
-      case 'place':
-        return s.ship
-          ? [
-              `placed ${s.ship} at ${s.mission}`,
-              ...(s.eventOnShip ? [`placed ${s.eventOnShip} on ${s.ship}`] : []),
-              // Joaquin Superhuman Lieutenant (#3056): "(it becomes [NA])".
-              ...(s.becomes ? [`${s.ship} becomes ${affiliationLabel(s.becomes)}`] : []),
-            ]
-          : ['placed no ship'];
-      case 'overcomeToPile':
-        // "placed Command Decisions from beneath Bilana System on the bottom of the dilemma pile, face up"
-        return [
-          s.card ? `placed ${s.card} from beneath ${s.mission} on the bottom of the dilemma pile, face up` : 'found no overcome dilemma',
-        ];
-      case 'unchosenOnThis':
-        return [
-          s.cards.length
-            ? `placed ${cardsText(s.cards)} on this event instead of beneath the dilemma pile`
-            : 'placed no dilemma on this event',
-        ];
-      // A record name of a saved game that the code no longer knows: no clause of its own, the tail still written.
-      default:
-        unhandledKind(s);
-        return [];
-    }
+    // Every kind is moved since `place` (#3231). A record name of a saved game that the code no longer knows: no clause
+    // of its own, the tail still written.
+    unhandledKind(s);
+    return [];
   })();
   // "draw −1", "spend +1", as `attemptChangeText` writes a mission's change.
   const signed = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);

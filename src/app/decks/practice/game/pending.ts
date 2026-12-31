@@ -7,7 +7,7 @@ import { CardInstance, findInstanceAnywhere, resolvingTop, TableState } from '..
 import { resolvingPlayEntryOf, resolvingTopRecord, withPlaysInProgress } from './effectInProgress';
 import type { GameState } from './state';
 import { shownCardsOf } from './show';
-import { handPlaceCandidates } from './place';
+import { handPlaceCandidates } from './placeTo';
 import { mayBegin } from './combat';
 import { type ResolveModel, resolveModelOn, resolveStagesOf } from '../../../../lib/resolveModels';
 import { PlayConditionState, PlayModel, type PlayedAt, playConditionOf, playModelOf, playStagesOf } from '../../../../lib/playModels';

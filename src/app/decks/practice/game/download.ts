@@ -4,7 +4,7 @@
 // cards in your deck." The cards go from the draw deck into the hand in pick order. One onto the top of the draw deck (#1811) waits in the hand while its stage shuffles, then goes on top
 // (`downloadOntoDrawDeck`), so the shuffle leaves it there. The copy of a commanded personnel (#1746) goes into the hand
 // too; a mission's spend puts its card into the away team of that mission (#2098, `downloadIntoAwayTeam`); a place
-// destination goes through `placeDownloaded` (`place.ts`); one aboard a ship (`downloadAboard`) boards its crew, and a
+// destination goes through `placeDownloaded` (`placeTo.ts`); one aboard a ship (`downloadAboard`) boards its crew, and a
 // download with `play` (#1811) dispatches the table's charged `move` instead, because it is a play, and the entry's
 // move gives `played`; a download to any other place is not one: Glossary › play and place (p. 18), "When you "place" a
 // card somewhere in play … you have not "played" that card." The record keeps the shape the kind wrote (`runStage`):

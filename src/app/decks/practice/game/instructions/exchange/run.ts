@@ -31,7 +31,7 @@ import type { EffectStepRecord, RecordEntry } from '../../record/entries';
 import { cardName, missionName } from '../../record/entryFor';
 import type { EffectStepInput, GameState } from '../../state';
 import { moveCards, type MovePlace } from '../../move';
-import { headquartersDestinationsOf } from '../../place';
+import { headquartersDestinationsOf } from '../../placeTo';
 import type { PendingTrigger } from '../../pending';
 
 /**
