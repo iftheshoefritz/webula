@@ -165,6 +165,7 @@ import type { CostCoreCard } from './costModels/model';
 import type { CostStep } from './costSteps';
 import type { AmountQuantity } from './modifiers/model';
 import { missions, requiresSkill, type Condition, type ConditionAt, type TableReader } from './tableView';
+import { unhandledKind } from './unhandledKind';
 
 /** How many cards an examine may take: a fixed number, or one for each different card of the core with a keyword. */
 export type ExamineTakeCount = { kind: 'fixed'; count: number } | { kind: 'differentCoreKeyword'; keyword: string };
@@ -3518,43 +3519,84 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
 export const destroyNeedsNoPick = (step: DestroyStep): boolean => step.of.kind === 'thisCard';
 
 /** Whether a step runs on its own, with no input of the player, so it joins the stage of the step before it. */
-export const isAutomaticStep = (step: EffectStep): boolean =>
-  (step.kind === 'shuffle' && !step.may) ||
-  (step.kind === 'discard' && (step.of.kind === 'drawDeckTop' || step.of.kind === 'drawDeckBottom' || step.of.kind === 'randomFromHand')) ||
-  (step.kind === 'changeDraw' && !step.upTo) ||
-  (step.kind === 'changeSpend' && !step.may) ||
-  (step.kind === 'place' && placeNeedsNoPick(step)) ||
-  (step.kind === 'exchange' && exchangeNeedsNoPick(step)) ||
-  step.kind === 'flipMission' ||
-  step.kind === 'beginSegment' ||
-  step.kind === 'flipPile' ||
-  step.kind === 'restoreRange' ||
-  step.kind === 'endAttempt' ||
-  step.kind === 'stop' ||
-  (step.kind === 'kill' && step.of.kind === 'thisCard') ||
-  (step.kind === 'lose' && step.of !== 'requirementSkill') ||
-  (step.kind === 'removeFromGame' &&
-    step.of.kind !== 'pickedDilemma' &&
-    step.of.kind !== 'pickedFromSource' &&
-    step.of.kind !== 'randomFromSource') ||
-  // A modify of the picked card's cost (#2689) runs with the step that picked it; one of a ship the player picks does not.
-  (step.kind === 'modify' && step.byPickedCost !== undefined && step.of.kind !== 'yourShip') ||
-  (step.kind === 'destroy' && destroyNeedsNoPick(step)) ||
-  (step.kind === 'score' && step.perPick === true) ||
-  (step.kind === 'modify' && step.of.kind === 'downloaded') ||
-  // A gain of the skills of the card the reveal before it revealed (#2949) runs with the reveal.
-  (step.kind === 'modify' && step.gainsSkillsOfPicked !== undefined) ||
-  (step.kind === 'draw' &&
-    (step.count.kind === 'fixed' ||
-      step.count.kind === 'ifPicked' ||
-      step.count.kind === 'perMission' ||
-      step.count.kind === 'perUser' ||
-      step.count.kind === 'perAffiliation' ||
-      step.count.kind === 'pickedCost' ||
-      step.count.kind === 'perPick' ||
-      step.count.kind === 'selectedCost' ||
-      step.count.kind === 'perSourceCard' ||
-      step.count.kind === 'recordedCost'));
+export const isAutomaticStep = (step: EffectStep): boolean => {
+  switch (step.kind) {
+    case 'shuffle':
+      return !step.may;
+    case 'discard':
+      return step.of.kind === 'drawDeckTop' || step.of.kind === 'drawDeckBottom' || step.of.kind === 'randomFromHand';
+    case 'changeDraw':
+      return !step.upTo;
+    case 'changeSpend':
+      return !step.may;
+    case 'place':
+      return placeNeedsNoPick(step);
+    case 'exchange':
+      return exchangeNeedsNoPick(step);
+    case 'flipMission':
+    case 'beginSegment':
+    case 'flipPile':
+    case 'restoreRange':
+    case 'endAttempt':
+    case 'stop':
+      return true;
+    case 'kill':
+      return step.of.kind === 'thisCard';
+    case 'lose':
+      return step.of !== 'requirementSkill';
+    case 'removeFromGame':
+      return step.of.kind !== 'pickedDilemma' && step.of.kind !== 'pickedFromSource' && step.of.kind !== 'randomFromSource';
+    case 'modify':
+      return (
+        // A modify of the picked card's cost (#2689) runs with the step that picked it; one of a ship the player picks
+        // does not.
+        (step.byPickedCost !== undefined && step.of.kind !== 'yourShip') ||
+        step.of.kind === 'downloaded' ||
+        // A gain of the skills of the card the reveal before it revealed (#2949) runs with the reveal.
+        step.gainsSkillsOfPicked !== undefined
+      );
+    case 'destroy':
+      return destroyNeedsNoPick(step);
+    case 'score':
+      return step.perPick === true;
+    case 'draw':
+      return (
+        step.count.kind === 'fixed' ||
+        step.count.kind === 'ifPicked' ||
+        step.count.kind === 'perMission' ||
+        step.count.kind === 'perUser' ||
+        step.count.kind === 'perAffiliation' ||
+        step.count.kind === 'pickedCost' ||
+        step.count.kind === 'perPick' ||
+        step.count.kind === 'selectedCost' ||
+        step.count.kind === 'perSourceCard' ||
+        step.count.kind === 'recordedCost'
+      );
+    // Not automatic: each of these leads a stage of its own.
+    case 'playAsIfInHand':
+    case 'searchDilemmaPile':
+    case 'chooseOne':
+    case 'combat':
+    case 'join':
+    case 'preventEngagement':
+    case 'takeNamedDilemmas':
+    case 'chooseValue':
+    case 'removeDamage':
+    case 'nameCard':
+    case 'take':
+    case 'return':
+    case 'forbid':
+    case 'reveal':
+    case 'examine':
+    case 'download':
+    case 'unrevealedDilemma':
+    case 'unstop':
+      return false;
+    default:
+      unhandledKind(step);
+      return false;
+  }
+};
 
 /** The points of a score step after a step that picked `picks` cards: `points`, or `points` for each pick. */
 export const scorePoints = (step: Pick<ScoreStep, 'points' | 'perPick'>, picks: number): number =>
