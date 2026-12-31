@@ -315,19 +315,23 @@ in its folder's registry, `index.ts`. Today `draw` (#3219, #3217), `discard`, `k
 `reveal` and `shuffle` (#3225), `combat`, `join` and `preventEngagement` (#3226), `flipMission`, `beginSegment`,
 `flipPile`, `restoreRange`, `endAttempt`, `unrevealedDilemma`, `changeDraw` and `changeSpend` (#3227),
 `playAsIfInHand`, `nameCard`, `removeDamage`, `chooseValue` and `take` (#3228), `chooseOne`,
-`searchDilemmaPile` and `takeNamedDilemmas` (#3239), `modify` and `download` (#3229), and `exchange` (#3230) are moved.
+`searchDilemmaPile` and `takeNamedDilemmas` (#3239), `modify` and `download` (#3229), `exchange` (#3230), and `place`
+(#3231) are moved.
 `take`'s half owns the record `fromDiscard` whole, its check and every clause, though `place` and `exchange` write it
 too. A half names a record that another moved kind owns through the second type parameter of `InstructionRunner`
-(`never` by default), which the registry checks against the moved names (`MovedWritesOf`): `exchange` names
-`fromDiscard` there and lists it in no `records`. The game half of `exchange` is a folder,
+(`never` by default), which the registry checks against the moved names (`MovedWritesOf`): `exchange` and `place`
+name `fromDiscard` there and list it in no `records`. The game half of `exchange` is a folder,
 `game/instructions/exchange/`, with its run and its prompt in files of their own; its roll gives Yelgrun Blunt
-Negotiator's order of the hand, which ends the stage's rolls. `recordsSoFar`, the effect's records before the stage,
+Negotiator's order of the hand, which ends the stage's rolls. The game half of `place` is a folder too, `game/instructions/place/`: `run.ts` holds
+the stage's run and the record's name, and one module for each family of selectors holds its places, its prompts and
+its records. The destinations that other modules share, such as a download's and `headquartersDestinationsOf`, are in
+`game/placeTo.ts`, which is no kind's half. `recordsSoFar`, the effect's records before the stage,
 which `chooseValue` and `searchDilemmaPile` read, is in `game/pending.ts`. The prompt of `takeNamedDilemmas` reads
 the titles it offers from `nameableDilemmaTitles` of `PromptContext`, since they come from the page's card data.
-Every other kind is still a case of
-the old `switch` at each site (`isAutomaticInstruction`, `runStage`, `stageNeedsNoInput`, `stageView`,
-`recordStepName`, `effectStageClauses`, `isEffectStepRecord`, `withShuffleOrders`), which asks the registry first
-and runs over the kinds not moved. What crosses kinds is in the contracts of `game/instructions/stage.ts`:
+No kind is left in the
+old code of each site (`isAutomaticInstruction`, `runStage`, `stageNeedsNoInput`, `stageView`, `recordStepName`,
+`effectStageClauses`, `isEffectStepRecord`, `withShuffleOrders`), which asks the registry first; what remains there is
+for a kind of a saved game that the code no longer knows, and #3246 removes the rest. What crosses kinds is in the contracts of `game/instructions/stage.ts`:
 `StageRun` for `runStage`'s loop, with the game and the subject as the stage started, and `PromptContext` for
 `stageView`. The verbs discard, kill and destroy share the move primitive of `game/toDiscardPile.ts`; the move
 primitive of remove from the game, `game/removeFromGame.ts`, serves other modules too; stop, unstop, lose and forbid
@@ -415,7 +419,7 @@ requirements name (`requirementSubtractOptionsOf`), and a `TimedChange` keyed to
 it, so the cover step and the default cover read what is left. Its offer stands at step 5.b,
 `checkingRequirementsEventOf`, while the stack of an attempt in `'face'` is empty.
 
-`place` is the second verb on the move primitive (#2316, `game/place.ts`). Glossary › play and place
+`place` is the second verb on the move primitive (#2316, `game/instructions/place/`). Glossary › play and place
 (p. 18): "When you "place" a card somewhere in play … you have not "played" that card." A place row names
 its cards (`PlaceOf`) and a destination (`PlaceTo`): Oo-mox places `thisCard`, the trigger's own card while
 it is in the core, `beneathMission` of a card title, the row's; Shran In Archer's Debt places the

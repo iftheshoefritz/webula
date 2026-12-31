@@ -23,7 +23,7 @@ import { attemptingCards, findInstanceAnywhere, type CardInstance, type TableAct
 import { tableViewOf } from './tableView';
 import { affiliationOf } from './keptAffiliation';
 import { killMoves } from './game/toDiscardPile';
-import { headquartersDestinationsOf, placeAtHeadquartersActions, type HeadquartersDestination } from './game/place';
+import { headquartersDestinationsOf, placeAtHeadquartersActions, type HeadquartersDestination } from './game/placeTo';
 
 export type CompletionEffectKind = MissionCompletion['kind'];
 

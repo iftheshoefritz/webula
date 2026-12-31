@@ -41,6 +41,7 @@ import { chooseOneSpec, type ChooseOneInstruction } from './chooseOne';
 import { searchDilemmaPileSpec, type SearchDilemmaPileInstruction } from './searchDilemmaPile';
 import { takeNamedDilemmasSpec, type TakeNamedDilemmasInstruction } from './takeNamedDilemmas';
 import { exchangeSpec, type ExchangeInstruction } from './exchange';
+import { placeSpec, type PlaceInstruction } from './place';
 
 /** What the data half of an instruction kind answers for the questions across kinds. */
 export interface InstructionSpec<I extends Instruction> {
@@ -88,7 +89,8 @@ export type MovedInstruction =
   | ChooseOneInstruction
   | SearchDilemmaPileInstruction
   | TakeNamedDilemmasInstruction
-  | ExchangeInstruction;
+  | ExchangeInstruction
+  | PlaceInstruction;
 
 /** The spec of each moved kind, one entry each: a moved kind with no entry is a type error here. */
 export const INSTRUCTION_SPECS: { [K in MovedInstruction['kind']]: InstructionSpec<Extract<MovedInstruction, { kind: K }>> } = {
@@ -128,6 +130,7 @@ export const INSTRUCTION_SPECS: { [K in MovedInstruction['kind']]: InstructionSp
   searchDilemmaPile: searchDilemmaPileSpec,
   takeNamedDilemmas: takeNamedDilemmasSpec,
   exchange: exchangeSpec,
+  place: placeSpec,
 };
 
 /**

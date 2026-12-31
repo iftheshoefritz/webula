@@ -28,6 +28,14 @@ import {
   beginCombat,
   beginEngagement,
   isAutomaticInstruction,
+  bottomFromHand,
+  placeShip,
+  unchosenOnThis,
+  facedDilemmaBeneathMission,
+  setAsideOnTop,
+  topOnThis,
+  beneathMission,
+  discardAwayTeamHere,
   joinEngagement,
   preventEngagement,
   kill,
@@ -97,6 +105,18 @@ describe('isAutomaticInstruction with the registry (#3219)', () => {
     expect(isAutomaticInstruction(changeSpend(1))).toBe(true);
     expect(isAutomaticInstruction(perDrawLost)).toBe(true);
     expect(isAutomaticInstruction(maySpendIfCommands(1, []))).toBe(false);
+  });
+
+  // `place`, the last kind moved (#3231): a place with no pick follows the instruction before it.
+  it('answers for a place as before', () => {
+    expect(isAutomaticInstruction(bottomFromHand(1))).toBe(false);
+    expect(isAutomaticInstruction(placeShip('a mission'))).toBe(false);
+    expect(isAutomaticInstruction(unchosenOnThis(1, 'dilemma'))).toBe(false);
+    expect(isAutomaticInstruction(facedDilemmaBeneathMission())).toBe(false);
+    expect(isAutomaticInstruction(setAsideOnTop())).toBe(true);
+    expect(isAutomaticInstruction(topOnThis(1))).toBe(true);
+    expect(isAutomaticInstruction(beneathMission('Invented Mission'))).toBe(true);
+    expect(isAutomaticInstruction(discardAwayTeamHere())).toBe(true);
   });
 
   it.each(['noSuchKind', 'toString', 'constructor', '__proto__'])('gives false for the unknown kind %s', (kind) => {

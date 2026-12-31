@@ -24,7 +24,7 @@ import {
   toDeckBottomActions,
   totalCost,
 } from './completionEffects';
-import type { HeadquartersDestination } from './game/place';
+import type { HeadquartersDestination } from './game/placeTo';
 import { ScrollIndicator } from './ScrollIndicator';
 import { findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from './tableReducer';
 import IconText from '../../../components/IconText';

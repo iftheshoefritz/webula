@@ -10,7 +10,7 @@ export default defineCard('Analyze', [
   // return it to the dilemma pile (`aboutToReturn`) and an unstopped [Bor] personnel (of the Borg affiliation, as Adapt
   // reads the icon) faces it. The event holds only in a bot game, where the dilemma is the bot's, so it is "an
   // opponent's dilemma" (#2242). No cost. "overcome that dilemma instead": the place beneath the attempted mission, with
-  // no pick, replaces the return (`game/place.ts`). "A dilemma being placed beneath a mission for any reason is being
+  // no pick, replaces the return (`game/instructions/place/`). "A dilemma being placed beneath a mission for any reason is being
   // overcome" (Glossary › dilemmas, p. 17).
   triggered(
     { when: 'dilemma.aboutToReturn' },

@@ -129,6 +129,7 @@ const EXPECTED = [
   'src/lib/instructions/searchDilemmaPile.ts',
   'src/lib/instructions/takeNamedDilemmas.ts',
   'src/lib/instructions/exchange.ts',
+  'src/lib/instructions/place.ts',
 ];
 
 /** The game halves the rule must find. */
@@ -174,6 +175,18 @@ const EXPECTED_GAME = [
   'src/app/decks/practice/game/instructions/exchange/index.ts',
   'src/app/decks/practice/game/instructions/exchange/run.ts',
   'src/app/decks/practice/game/instructions/exchange/prompt.ts',
+  // The game half of `place` is a folder split by the place's selector (#3231): its `index.ts`, its run, the prompt of a
+  // mission pick, and one module for each family of selectors.
+  'src/app/decks/practice/game/instructions/place/index.ts',
+  'src/app/decks/practice/game/instructions/place/run.ts',
+  'src/app/decks/practice/game/instructions/place/missionPick.ts',
+  'src/app/decks/practice/game/instructions/place/hand.ts',
+  'src/app/decks/practice/game/instructions/place/source.ts',
+  'src/app/decks/practice/game/instructions/place/inPlay.ts',
+  'src/app/decks/practice/game/instructions/place/dilemmas.ts',
+  'src/app/decks/practice/game/instructions/place/ships.ts',
+  'src/app/decks/practice/game/instructions/place/deckTop.ts',
+  'src/app/decks/practice/game/instructions/place/atOneMission.ts',
 ];
 
 function missingHalves(files: string[], expected: string[] = EXPECTED): string[] {

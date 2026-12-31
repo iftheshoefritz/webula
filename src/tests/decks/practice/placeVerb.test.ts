@@ -2,7 +2,7 @@
 // the dilemma pile (Shran In Archer's Debt). Glossary › play and place (p. 18): "When you "place" a card somewhere in
 // play … you have not "played" that card." So a place is its own event, `placed`, derived from the verb's record, and
 // never `played`. The records keep their names and shapes, so a saved game reads the same. The cards are invented.
-import { placeRecordName, runPlace } from '../../../app/decks/practice/game/place';
+import { placeRecordName, runPlace } from '../../../app/decks/practice/game/instructions/place';
 import type { EffectStepRecord, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';

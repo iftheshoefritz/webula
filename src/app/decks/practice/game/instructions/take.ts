@@ -1,7 +1,7 @@
 // The game half of the instruction kind `take` (#3228, #3167): its run, its prompt, and its record with the record's
 // check and log text. Its data half is `src/lib/instructions/take.ts`.
 //
-// The record `fromDiscard` is this half's, whole: `place` (`placeRecordName`, `game/place.ts`) and `exchange`
+// The record `fromDiscard` is this half's, whole: `place` (`placeRecordName`, `game/instructions/place/run.ts`) and `exchange`
 // (`exchangeRecordName`, `game/instructions/exchange/`) write it too, with fields a take never writes (`fromDeck`, `fromShip`,
 // `to: 'attempt'`, …), so its check and its clauses here read every variant of it.
 //

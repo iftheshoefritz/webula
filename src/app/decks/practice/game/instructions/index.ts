@@ -48,6 +48,7 @@ import { chooseOneRunner, type OptionRecord } from './chooseOne';
 import { searchDilemmaPileRunner, type SearchDilemmasRecord } from './searchDilemmaPile';
 import { takeNamedDilemmasRunner, type TakeDilemmasRecord } from './takeNamedDilemmas';
 import { exchangeRunner, type ExchangeRecord } from './exchange';
+import { placeRunner, type PlaceRecord } from './place';
 
 /** The records of the stages each moved kind leads, by kind: a moved kind with no entry is a type error here. */
 type MovedRecordOf = {
@@ -87,6 +88,7 @@ type MovedRecordOf = {
   searchDilemmaPile: SearchDilemmasRecord;
   takeNamedDilemmas: TakeDilemmasRecord;
   exchange: ExchangeRecord;
+  place: PlaceRecord;
 };
 
 /** The record of a stage that a moved kind leads, one member for each name. */
@@ -101,8 +103,11 @@ type RecordSpecs = { [N in MovedRecordName]: RecordSpec<Extract<MovedRecord, { s
 /** Checks that each record name a kind writes and does not own (#3230) is a moved name, owned by another kind. */
 type WrittenNames<T extends { [K in MovedInstruction['kind']]?: MovedRecordName }> = T;
 
-/** The record names a moved kind writes and does not own (#3230), by kind: an exchange writes `take`'s `fromDiscard`. */
-type MovedWritesOf = WrittenNames<{ exchange: 'fromDiscard' }>;
+/**
+ * The record names a moved kind writes and does not own (#3230), by kind: an exchange and a place (#3231) write `take`'s
+ * `fromDiscard`.
+ */
+type MovedWritesOf = WrittenNames<{ exchange: 'fromDiscard'; place: 'fromDiscard' }>;
 
 type InstructionRunners = {
   [K in MovedInstruction['kind']]: InstructionRunner<
@@ -150,6 +155,7 @@ const runners = (): InstructionRunners => ({
   searchDilemmaPile: searchDilemmaPileRunner,
   takeNamedDilemmas: takeNamedDilemmasRunner,
   exchange: exchangeRunner,
+  place: placeRunner,
 });
 
 // The record specs, each moved record name owned by exactly one runner: a missing name is a type error here.
@@ -190,6 +196,7 @@ const recordSpecs = (): RecordSpecs => ({
   ...searchDilemmaPileRunner.records,
   ...takeNamedDilemmasRunner.records,
   ...exchangeRunner.records,
+  ...placeRunner.records,
 });
 
 /** The game half of a moved instruction's kind. */

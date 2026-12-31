@@ -22,7 +22,7 @@ import { printedCostOf, tableViewOf } from '../tableView';
 import { playConditionOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
 import { orderCardOf, orderRandomCandidatesOf, scoreStepPoints, triggerUnstopScopeOf } from '../orders';
-import { EffectStage, placeNeedsNoPick, stagesOf, type UnstopInstruction } from '../../../../lib/effectSteps';
+import { EffectStage, stagesOf, type UnstopInstruction } from '../../../../lib/effectSteps';
 import type { GameEventOf } from '../../../../lib/triggers/model';
 import { namesEventSubject, responseOfRow, eventMissionIndex, subjectCountOf, triggerRowsOf } from '../../../../lib/triggers';
 import {
@@ -105,7 +105,7 @@ import { applyPlacedTurnEnd, type PlacedTurnEndRecord } from '../placedTurnEnd';
 import { withOrderInProgress, withTriggerInProgress } from './effectInProgress';
 import { setStatus, setUntil } from './stop';
 import { moveCards } from './move';
-import { placeWaitsForShip, withJoinedFacing } from './place';
+import { placeWaitsForShip, withJoinedFacing } from './placeTo';
 import { removeFromGame } from './removeFromGame';
 import { shipRangeOnTable } from '../shipRange';
 import { shipAttributesOnTable } from '../attributeModels';
@@ -195,15 +195,9 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
   const step = stage.lead;
   // A moved kind (#3217) answers from its game half (`game/instructions/`).
   if (isMovedInstruction(step)) return runnerOf(step).leadsWithoutInput(step);
-  switch (step.kind) {
-    case 'place':
-      return placeNeedsNoPick(step);
-      // Input: each of these waits for a pick or a choice of the player.
-      return false;
-    default:
-      unhandledKind(step);
-      return false;
-  }
+  // Every kind is moved since `place` (#3231): a kind of a saved game that the code no longer knows waits, as before.
+  unhandledKind(step);
+  return false;
 };
 
 /** The instance ids of the ships and the personnel a combat or an engagement involved (#3070), from its result. */

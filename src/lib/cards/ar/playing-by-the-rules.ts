@@ -12,7 +12,7 @@ export default defineCard('Playing by the Rules', [
   // dilemma's Resolve is about to return it: in a solo game the player moves the dilemma by hand, so there is no
   // return to wait for and no offer. The bot's dilemma is faced at the player's attempted mission, so "that mission's
   // owner" is the player. The discard is the use's cost. "Instead": the place replaces the return, so the dilemma's
-  // Resolve ends there (`game/place.ts`). "A dilemma being placed beneath a mission for any reason is being overcome"
+  // Resolve ends there (`game/instructions/place/`). "A dilemma being placed beneath a mission for any reason is being overcome"
   // (Glossary › dilemmas, p. 17): the place gives a `placed` event, as every place does, and no `dilemmaOvercome`.
   // The row quotes the whole clause, but its "(or from beneath an incomplete mission)" half is not modelled: no
   // modelled card of the player's returns a dilemma from beneath a mission (Shran In Archer's Debt places one, and a

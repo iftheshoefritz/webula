@@ -4,7 +4,8 @@
 // "played" that card." The record keeps the shape of the one-card kind `bottomFromHand` it replaced, so a saved game
 // reads the same, and the place emits its own event, `placed`. The cards are invented, beside the event's title.
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
-import { handPlaceCandidates, placeRecordName, runPlace } from '../../../app/decks/practice/game/place';
+import { handPlaceCandidates } from '../../../app/decks/practice/game/placeTo';
+import { placeRecordName, runPlace } from '../../../app/decks/practice/game/instructions/place';
 import type { EffectStepRecord, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { initialGameState, type GameState } from '../../../app/decks/practice/game/state';

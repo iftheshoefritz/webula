@@ -5,7 +5,7 @@
 // somewhere in play … you have not "played" that card." The cards beside Watch Dog are invented.
 import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/game/pending';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
-import { placeRecordName } from '../../../app/decks/practice/game/place';
+import { placeRecordName } from '../../../app/decks/practice/game/instructions/place';
 import { isPlayEffectRecord, isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { initialGameState, type GameState } from '../../../app/decks/practice/game/state';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';

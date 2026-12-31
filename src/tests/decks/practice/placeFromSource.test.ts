@@ -1,7 +1,7 @@
 // Issue #2318 (part 4d of #2294): the bot's brig as one source, read by Kira Nerys Impassioned Major's take into hand
 // and by Akritirian Detention Facility's place, the verb place aboard the player's ship at the trigger's mission. The
 // record keeps the `fromBotBrig` name and shape, so a saved game reads the same. The cards are invented.
-import { placeRecordName, runPlace } from '../../../app/decks/practice/game/place';
+import { placeRecordName, runPlace } from '../../../app/decks/practice/game/instructions/place';
 import type { EffectStepRecord, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { sourceCardsOf } from '../../../app/decks/practice/game/select';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';

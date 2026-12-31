@@ -71,6 +71,17 @@ import {
   exchangeWithDualUnder,
   exchangeWithPileTop,
   exchangeWithTop,
+  bottomFromHand,
+  fromHandOnThis,
+  overcomeDilemmaToPile,
+  facedDilemmaBeneathMission,
+  unchosenOnThis,
+  fromBotBrigPerUser,
+  eventInPlayToDeck,
+  discardAwayTeamHere,
+  topOnThis,
+  beneathMission,
+  placeShip,
   type CombatInstruction,
   type ExchangeInstruction,
   type Instruction,
@@ -1136,6 +1147,107 @@ describe('the records of a moved exchange (#3230)', () => {
 
   it('owns its six record names, and not the fromDiscard it writes', () => {
     for (const name of ['exchange', 'exchangeTop', 'exchangeDilemma', 'exchangeFacedDilemma', 'exchangeBeneath', 'exchangeDiscard'])
+      expect(isMovedRecordName(name)).toBe(true);
+  });
+});
+
+describe('the records of a moved place (#3231)', () => {
+  it.each<[EffectStepRecord, string]>([
+    [{ step: 'bottom', count: 2 }, 'put 2 cards on the bottom of the draw deck'],
+    [{ step: 'bottom', count: 1, top: true }, 'put 1 card on the top of the draw deck'],
+    [{ step: 'handOnThis', cards: ['Invented A'], on: 'Invented W' }, 'placed Invented A from hand on Invented W'],
+    [{ step: 'handOnThis', cards: [] }, 'placed no card from hand'],
+    [{ step: 'atHeadquarters', cards: ['Invented A'], mission: 'Invented M' }, 'placed Invented A from hand at Invented M'],
+    [
+      { step: 'atHeadquarters', cards: ['Invented A'], ship: 'Invented S', mission: 'Invented M', from: 'play' },
+      'placed Invented A from play aboard Invented S at Invented M',
+    ],
+    [{ step: 'atHeadquarters', cards: [], from: 'brig' }, 'placed no card from the brig'],
+    [{ step: 'cardsBeneath', cards: ['Invented A'], mission: 'Invented M' }, 'placed Invented A beneath Invented M'],
+    [{ step: 'cardsBeneath', cards: [] }, 'placed no card, with no mission of that title to place it beneath'],
+    [{ step: 'fromBotBrig', cards: ['Invented A'], ship: 'Invented S' }, "took Invented A from the opponent's brig aboard Invented S"],
+    [{ step: 'fromBotBrig', cards: [] }, "took no one from the opponent's brig"],
+    [{ step: 'inPlayOnThis', cards: ['Invented A'], on: 'Invented W' }, 'placed Invented A from play on Invented W'],
+    [{ step: 'inPlayToDiscard', cards: ['Invented A'] }, 'placed Invented A in the discard pile'],
+    [{ step: 'inPlayToDeck', cards: ['Invented A'] }, 'placed Invented A in the draw deck'],
+    [{ step: 'inPlayToDeck', cards: ['Invented A'], bottom: true }, 'placed Invented A on the bottom of the draw deck'],
+    [{ step: 'dilemmasBeneath', cards: ['Invented D'], mission: 'Invented M' }, 'placed Invented D beneath Invented M'],
+    [{ step: 'dilemmasBeneath', cards: [] }, 'placed no dilemma beneath that mission'],
+    [
+      { step: 'overcomeToPile', card: 'Invented D', mission: 'Invented M' },
+      'placed Invented D from beneath Invented M on the bottom of the dilemma pile, face up',
+    ],
+    [{ step: 'overcomeToPile' }, 'found no overcome dilemma'],
+    [{ step: 'unchosenOnThis', cards: ['Invented D'] }, 'placed Invented D on this event instead of beneath the dilemma pile'],
+    [{ step: 'unchosenOnThis', cards: [] }, 'placed no dilemma on this event'],
+    [
+      { step: 'place', ship: 'Invented S', mission: 'Invented M', eventOnShip: 'Invented E', shipId: 's1' },
+      'placed Invented S at Invented M, placed Invented E on Invented S',
+    ],
+    [{ step: 'place' }, 'placed no ship'],
+    [{ step: 'beneath', card: 'Invented E', mission: 'Invented M' }, 'placed Invented E beneath Invented M'],
+    [{ step: 'beneath', card: 'Invented E' }, 'kept Invented E where it was, with no mission of that title to place it beneath'],
+    [{ step: 'topOnThis', cards: ['Invented A'] }, 'placed Invented A from the top of the draw deck on this card'],
+    [{ step: 'topOnThis', cards: [] }, 'placed no card from the draw deck'],
+  ])('loads %j and reads it as before', (record, words) => {
+    expect(isEffectStepRecord(JSON.parse(JSON.stringify(record)))).toBe(true);
+    expect(text(record).toLowerCase()).toContain(words.toLowerCase());
+  });
+
+  it.each([
+    { step: 'bottom', count: -1 },
+    { step: 'bottom', count: 1, top: false },
+    { step: 'handOnThis', cards: ['Invented A'], on: '' },
+    { step: 'atHeadquarters', cards: ['Invented A'], from: 'library' },
+    { step: 'cardsBeneath', cards: ['Invented A'], mission: '' },
+    { step: 'fromBotBrig', cards: ['Invented A'], ship: 1 },
+    { step: 'inPlayOnThis', cards: [1] },
+    { step: 'inPlayToDiscard' },
+    { step: 'inPlayToDeck', cards: [], bottom: false },
+    { step: 'dilemmasBeneath', cards: ['Invented D'], mission: '' },
+    { step: 'overcomeToPile', card: 'Invented D' },
+    { step: 'unchosenOnThis' },
+    { step: 'place', mission: 'Invented M' },
+    { step: 'place', ship: 'Invented S', mission: 'Invented M', becomes: '' },
+    { step: 'beneath', card: '' },
+    { step: 'topOnThis', cards: 'Invented A' },
+  ])('refuses %j', (record) => {
+    expect(isEffectStepRecord(record)).toBe(false);
+  });
+
+  it.each<[Instruction, string]>([
+    [bottomFromHand(1), 'bottom'],
+    [fromHandOnThis(1, 'an interrupt', []), 'handOnThis'],
+    [overcomeDilemmaToPile(), 'overcomeToPile'],
+    [facedDilemmaBeneathMission(), 'beneath'],
+    [unchosenOnThis(1, 'dilemma'), 'unchosenOnThis'],
+    [fromBotBrigPerUser(), 'fromBotBrig'],
+    [eventInPlayToDeck(), 'fromDiscard'],
+    [discardAwayTeamHere(), 'inPlayToDiscard'],
+    [topOnThis(1), 'topOnThis'],
+    [beneathMission('Invented Mission'), 'beneath'],
+    [placeShip('a mission'), 'place'],
+  ])('names the stage of %j as before', (step, name) => {
+    expect(recordStepName(step)).toBe(name);
+  });
+
+  it('owns its fourteen record names', () => {
+    for (const name of [
+      'beneath',
+      'overcomeToPile',
+      'topOnThis',
+      'handOnThis',
+      'unchosenOnThis',
+      'fromBotBrig',
+      'place',
+      'bottom',
+      'atHeadquarters',
+      'inPlayOnThis',
+      'inPlayToDiscard',
+      'inPlayToDeck',
+      'dilemmasBeneath',
+      'cardsBeneath',
+    ])
       expect(isMovedRecordName(name)).toBe(true);
   });
 });

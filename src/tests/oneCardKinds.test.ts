@@ -123,13 +123,13 @@ const VOCABULARIES = {
   },
   // The selector and the destination of the verb place (#2316).
   'place.of': {
-    file: 'src/lib/effectSteps.ts',
+    file: 'src/lib/instructions/place.ts',
     type: 'PlaceOf',
     read: 'kinds',
     also: [{ file: 'src/lib/costSteps.ts', type: 'CostPlaceOf' }],
   },
   'place.to': {
-    file: 'src/lib/effectSteps.ts',
+    file: 'src/lib/instructions/place.ts',
     type: 'PlaceTo',
     read: 'kinds',
     also: [{ file: 'src/lib/costSteps.ts', type: 'CostPlaceTo' }],

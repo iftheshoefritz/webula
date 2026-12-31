@@ -4,7 +4,7 @@
 // mission" is the verb place, the cost's ship to a mission's ship row. Each keeps the record its one-card kind wrote, so
 // a saved game reads the same, and emits its own event. The cards are invented.
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
-import { runPlace, placeRecordName } from '../../../app/decks/practice/game/place';
+import { runPlace, placeRecordName } from '../../../app/decks/practice/game/instructions/place';
 import type { EffectStepRecord, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { initialGameState, type GameState } from '../../../app/decks/practice/game/state';
