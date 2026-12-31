@@ -107,10 +107,11 @@ export function runForbid(
 }
 
 /**
- * The stage's run of a forbid (#2685): Leap of Faith's personnel the use named. Janice Rand Captain's Yeoman, Jeffrey
+ * The stage's run of a forbid (#2685), which leads its stage: Leap of Faith's personnel the use named. Janice Rand Captain's Yeoman, Jeffrey
  * Pierce On The Edge (#3090): a play's, of the personnel the player picks.
  */
 function runForbidStage(step: ForbidInstruction, input: EffectStepInput, stage: StageRun): StageRun | null {
+  if (!stage.lead) return null;
   const { subject } = stage;
   if (subject.kind !== 'trigger' && subject.kind !== 'play') return null;
   const id = subject.kind === 'play' ? subject.pending.id : subject.pending.target.source;

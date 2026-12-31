@@ -73,8 +73,9 @@ export function runStop(
   };
 }
 
-/** The stage's run of a stop (#2315): Hostile Takeover's users of the cover (#2263), Larson's own card (#2784). */
+/** The stage's run of a stop (#2315), which leads its stage: Hostile Takeover's users of the cover (#2263), Larson's own card (#2784). */
 function runStopStage(step: StopInstruction, input: EffectStepInput, stage: StageRun): StageRun | null {
+  if (!stage.lead) return null;
   // Tolian Soran (#2960): one personnel present at random, on the roll the take carried.
   const ran = runStop(stage.table, stage.triggerEntry, step, abilityCardOf(stage.subject), input.roll);
   if (!ran) return null;

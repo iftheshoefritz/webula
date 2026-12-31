@@ -3,10 +3,11 @@
 
 import { isEffectStepRecord, type EffectStepRecord } from '../../../app/decks/practice/game/record/entries';
 import { playEffectText } from '../../../app/decks/practice/gameLogText';
-import { recordStepName } from '../../../app/decks/practice/game/runStage';
+import { recordStepName, runStage } from '../../../app/decks/practice/game/runStage';
 import { isMovedRecordName, movedRollOf } from '../../../app/decks/practice/game/instructions';
 import {
   cannotAttemptEventMissionThisTurn,
+  cannotBeginCombatThisTurn,
   destroyThis,
   discardFromHand,
   draw,
@@ -15,10 +16,12 @@ import {
   namedCannotUseUntilTurnEnd,
   stopEachUser,
   stopRandomPresent,
+  stopThis,
   subtractRequirementSkill,
   unstop,
   type Instruction,
 } from '../../../lib/effectSteps';
+import { initialGameState } from '../../../app/decks/practice/game/state';
 import { initialTableState } from '../../../app/decks/practice/tableReducer';
 
 const text = (s: EffectStepRecord) => playEffectText({ steps: [s] });
@@ -153,6 +156,24 @@ describe('the records of a moved stop, unstop, lose and forbid (#3224)', () => {
     expect(recordStepName(namedCannotUseUntilTurnEnd())).toBe('lose');
     expect(recordStepName(subtractRequirementSkill())).toBe('lose');
     expect(recordStepName(cannotAttemptEventMissionThisTurn())).toBe('forbid');
+  });
+
+  // Each of the four leads its stage: a stage that holds one after another instruction is refused whole, as `runStage`
+  // refused it before the move.
+  it.each<[string, Instruction]>([
+    ['stop', stopThis()],
+    ['unstop', unstop(0, 'stopped personnel', [], { each: true })],
+    ['lose', namedCannotUseUntilTurnEnd()],
+    ['forbid', cannotBeginCombatThisTurn()],
+  ])('refuses a %s that does not lead its stage', (_, step) => {
+    const run = (steps: Instruction[]) => {
+      const stage = { index: 0, lead: steps[0], steps, may: false };
+      const subject = { kind: 'trigger', pending: { entry: 0, name: 'src', target: { source: 'src', index: 0 }, stage }, stage };
+      return runStage(initialGameState(initialTableState), subject as unknown as Parameters<typeof runStage>[1], {});
+    };
+    expect(run([step])).not.toBeNull();
+    expect(run([draw(1)])).not.toBeNull();
+    expect(run([draw(1), step])).toBeNull();
   });
 });
 

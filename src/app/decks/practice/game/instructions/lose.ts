@@ -68,8 +68,9 @@ export function runSubtractRequirement(
   return { table: setUntil(table, change), record: { step: 'lose', subtract: skill, mission: cardName(table, mission.id) } };
 }
 
-/** The stage's run of a lose. */
+/** The stage's run of a lose, which leads its stage. */
 function runLoseStage(step: LoseInstruction, input: EffectStepInput, stage: StageRun): StageRun | null {
+  if (!stage.lead) return null;
   const { subject } = stage;
   if (step.of === 'requirementSkill') {
     // The verb lose on the attempted mission's requirements (#2672): Outlining the Stakes's pick.

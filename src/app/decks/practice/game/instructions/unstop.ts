@@ -53,11 +53,12 @@ export function runUnstop(
 }
 
 /**
- * The stage's run of an unstop (#2347) on the set primitive: Furel Resistance Scout (#2020), from 0 to `upTo` distinct
+ * The stage's run of an unstop (#2347), which leads its stage, on the set primitive: Furel Resistance Scout (#2020), from 0 to `upTo` distinct
  * candidates (`unstopCandidates`). A trigger's (#2197) reads the place its use recorded; `each` takes every candidate,
  * with no pick.
  */
 function runUnstopStage(step: UnstopInstruction, input: EffectStepInput, stage: StageRun): StageRun | null {
+  if (!stage.lead) return null;
   const { subject, state } = stage;
   if (subject.kind !== 'order' && subject.kind !== 'trigger') return null;
   const candidates =
