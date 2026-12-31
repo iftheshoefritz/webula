@@ -50,6 +50,7 @@ import {
 } from './game/record/entries';
 import { effectiveRecord } from './game/record/facts';
 import { BACK_INTO_THE_DRAW_DECK } from './game/download';
+import { unhandledKind } from '../../../lib/unhandledKind';
 
 // "12 personnel − 3 = draw/spend 9", then the mission's changes and its free draw (#1759). An entry
 // from before #1759 has no draw and spend, and reads as N.
@@ -1291,6 +1292,10 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
               s.toStack ? `placed ${s.card} on top of the dilemma stack` : `placed ${s.card} on top`,
             ]
           : ['found no dilemma', 'shuffled the dilemma pile'];
+      // A record name of a saved game that the code no longer knows: no clause of its own, the tail still written.
+      default:
+        unhandledKind(s);
+        return [];
     }
   })();
   // "draw −1", "spend +1", as `attemptChangeText` writes a mission's change.
