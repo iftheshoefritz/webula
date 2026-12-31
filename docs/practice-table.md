@@ -314,9 +314,11 @@ in its folder's registry, `index.ts`. Today `draw` (#3219, #3217), `discard`, `k
 `return`, `removeFromGame` and `score` (#3223), `stop`, `unstop`, `lose` and `forbid` (#3224), `examine`,
 `reveal` and `shuffle` (#3225), `combat`, `join` and `preventEngagement` (#3226), `flipMission`, `beginSegment`,
 `flipPile`, `restoreRange`, `endAttempt`, `unrevealedDilemma`, `changeDraw` and `changeSpend` (#3227), and
-`playAsIfInHand`, `nameCard`, `removeDamage`, `chooseValue` and `take` (#3228) are moved. `take`'s half owns the record `fromDiscard` whole, its check
+`playAsIfInHand`, `nameCard`, `removeDamage`, `chooseValue` and `take` (#3228), and `chooseOne`,
+`searchDilemmaPile` and `takeNamedDilemmas` (#3239) are moved. `take`'s half owns the record `fromDiscard` whole, its check
 and every clause, though `place` and `exchange` write it too. `recordsSoFar`, the effect's records before the stage,
-which `chooseValue` reads, is in `game/pending.ts`.
+which `chooseValue` and `searchDilemmaPile` read, is in `game/pending.ts`. The prompt of `takeNamedDilemmas` reads
+the titles it offers from `nameableDilemmaTitles` of `PromptContext`, since they come from the page's card data.
 Every other kind is still a case of
 the old `switch` at each site (`isAutomaticInstruction`, `runStage`, `stageNeedsNoInput`, `stageView`,
 `recordStepName`, `effectStageClauses`, `isEffectStepRecord`, `withShuffleOrders`), which asks the registry first
@@ -326,8 +328,8 @@ and runs over the kinds not moved. What crosses kinds is in the contracts of `ga
 primitive of remove from the game, `game/removeFromGame.ts`, serves other modules too; stop, unstop, lose and forbid
 share the set primitive of `game/stop.ts`; the show helpers that examine, reveal, shuffle and other modules share, such as
 `revealedThisWayOf`, stay in `game/examine.ts`. A roll (`withShuffleOrders`, `movedRolls`) reads the stage's instructions
-and its subject (`RollStage`), and a roll whose runner says `rollEnds`, a draw of dilemmas' or a shuffle of the dilemma
-pile's, is the stage's order and ends the rolls; a shuffle of the draw deck's goes on. Combat, join and preventEngagement share the
+and its subject (`RollStage`), and a roll whose runner says `rollEnds`, a draw of dilemmas', a shuffle of the dilemma
+pile's, a search of the dilemma pile's or a take of a named dilemma's, is the stage's order and ends the rolls; a shuffle of the draw deck's goes on. Combat, join and preventEngagement share the
 queries of `game/combat.ts`, which the readers outside a stage use too. `changeDraw` and `changeSpend` share the record
 `attemptChange` through `game/instructions/attemptChange.ts`, a module of the folder that is not a kind, so the registry
 takes its spec once and neither half imports the other. `src/tests/instructionBoundary.test.ts`

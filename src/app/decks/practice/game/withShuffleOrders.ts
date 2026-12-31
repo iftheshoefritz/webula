@@ -15,7 +15,7 @@ import { attemptWarningsOf } from '../attemptRules';
 import { drawWarningsOf, ruleWarningsOf } from '../playRules';
 import { branchPicksOf, faceExcludedOf, faceHooksOf, faceSelectionChangesOf, revealPicksOf } from '../attempt';
 import { CostPlace, drawCharge, moveCharge } from '../../../../lib/playCost';
-import { completedMissionSlots, namedDilemmaCopies, orderRandomCandidatesOf } from '../orders';
+import { orderRandomCandidatesOf } from '../orders';
 import { instructionOf } from '../../../../lib/effectSteps';
 import {
   dilemmaPreventionOf,
@@ -348,11 +348,6 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
     const steps = subject.stage.steps;
     const download = instructionOf(steps, 'download');
     let out = action;
-    // Not Easily Avoided's search (#2152) shuffles the dilemma pile less the chosen dilemma, which goes on top.
-    if (!action.order && steps[0]?.kind === 'searchDilemmaPile') {
-      const chosen = Array.isArray(action.ids) ? action.ids : [];
-      return { ...action, order: shuffledIds(table.dilemmaPile.filter((c) => !chosen.includes(c.id))) };
-    }
     // The rolls of the moved kinds (#3217), from their game halves (`game/instructions/`), with the stage's subject. A roll
     // whose runner says so (`rollEnds`) is the stage's order and ends here: a draw of dilemmas', or a shuffle of the
     // dilemma pile's (#3225), less the cards revealed this way that the stage removes from the game. A random discard's
@@ -360,23 +355,6 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
     const rolled = movedRolls(steps, table, action, subject);
     if (rolled.ends) return rolled.action ?? action;
     if (rolled.action) out = rolled.action;
-    // Krim's take of the named copies (#2026; with `removeOne`, the first copy, #2513) gets the order of the cards that
-    // stay in the dilemma pile. Undo, redo and a reload replay the order the action carries.
-    const takesNamed = instructionOf(steps, 'takeNamedDilemmas');
-    if (!action.order && takesNamed) {
-      const name = typeof action.name === 'string' ? action.name.trim() : '';
-      const leaving = new Set(
-        (takesNamed.removeChosen
-          ? namedDilemmaCopies(table, name).slice(0, action.remove === 'each' ? undefined : action.remove === 'one' ? 1 : 0)
-          : takesNamed.removeOne
-            ? namedDilemmaCopies(table, name).slice(0, 1)
-            : completedMissionSlots(table).length
-              ? namedDilemmaCopies(table, name)
-              : []
-        ).map((c) => c.id),
-      );
-      return { ...out, order: shuffledIds(table.dilemmaPile.filter((c) => !leaving.has(c.id))) };
-    }
     // Yelgrun Blunt Negotiator's exchange of the whole hand (#3055) carries the order the hand is shuffled in.
     const exchanged = instructionOf(steps, 'exchange');
     if (!action.order && exchanged?.original.place.kind === 'hand' && exchanged.original.all)
