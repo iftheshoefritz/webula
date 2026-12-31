@@ -2,6 +2,18 @@
 // such as one of an old saved game, gets the result of the `switch` as before.
 
 import {
+  beginDiscardKeepingAnyHand,
+  changeDraw,
+  changeSpend,
+  drawToSpend,
+  endAttemptReturningStack,
+  flipDilemmaPile,
+  flipThisMission,
+  maySpendIfCommands,
+  shuffleAndReplaceStack,
+  preventAndOvercomeUnrevealed,
+  unrevealedToStackBottom,
+  type RestoreRangeInstruction,
   destroyEvent,
   destroyThis,
   discardFromHand,
@@ -67,6 +79,24 @@ describe('isAutomaticInstruction with the registry (#3219)', () => {
     expect(isAutomaticInstruction(joinEngagement('another'))).toBe(false);
     expect(isAutomaticInstruction(joinEngagement('aboard'))).toBe(false);
     expect(isAutomaticInstruction(preventEngagement())).toBe(false);
+  });
+
+  it('answers the eight small kinds from their modules, as the switch did (#3227)', () => {
+    expect(isAutomaticInstruction(flipThisMission())).toBe(true);
+    expect(isAutomaticInstruction(beginDiscardKeepingAnyHand())).toBe(true);
+    expect(isAutomaticInstruction(flipDilemmaPile())).toBe(true);
+    const restore: RestoreRangeInstruction = { kind: 'restoreRange', of: { kind: 'eventInvolved' } };
+    expect(isAutomaticInstruction(restore)).toBe(true);
+    expect(isAutomaticInstruction(endAttemptReturningStack())).toBe(true);
+    expect(isAutomaticInstruction(preventAndOvercomeUnrevealed())).toBe(false);
+    expect(isAutomaticInstruction(unrevealedToStackBottom())).toBe(false);
+    expect(isAutomaticInstruction(shuffleAndReplaceStack())).toBe(false);
+    const [upTo, perDrawLost] = drawToSpend(3);
+    expect(isAutomaticInstruction(changeDraw(-1))).toBe(true);
+    expect(isAutomaticInstruction(upTo)).toBe(false);
+    expect(isAutomaticInstruction(changeSpend(1))).toBe(true);
+    expect(isAutomaticInstruction(perDrawLost)).toBe(true);
+    expect(isAutomaticInstruction(maySpendIfCommands(1, []))).toBe(false);
   });
 
   it.each(['noSuchKind', 'toString', 'constructor', '__proto__'])('gives false for the unknown kind %s', (kind) => {

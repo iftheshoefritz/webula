@@ -185,6 +185,14 @@ import type { ScoreInstruction } from './instructions/score';
 import type { CombatInstruction } from './instructions/combat';
 import type { JoinInstruction } from './instructions/join';
 import type { PreventEngagementInstruction } from './instructions/preventEngagement';
+import type { FlipMissionInstruction } from './instructions/flipMission';
+import type { BeginSegmentInstruction } from './instructions/beginSegment';
+import type { FlipPileInstruction } from './instructions/flipPile';
+import type { RestoreRangeInstruction } from './instructions/restoreRange';
+import type { EndAttemptInstruction } from './instructions/endAttempt';
+import type { UnrevealedDilemmaInstruction } from './instructions/unrevealedDilemma';
+import type { ChangeDrawInstruction } from './instructions/changeDraw';
+import type { ChangeSpendInstruction } from './instructions/changeSpend';
 
 // The data half of the moved instruction kinds (#3219), re-exported so that no file that imports from here changes.
 export {
@@ -282,6 +290,19 @@ export {
 export { type CombatInstruction, beginCombat, beginEngagement } from './instructions/combat';
 export { type JoinInstruction, joinEngagement } from './instructions/join';
 export { type PreventEngagementInstruction, preventEngagement } from './instructions/preventEngagement';
+export { type FlipMissionInstruction, flipThisMission } from './instructions/flipMission';
+export { type BeginSegmentInstruction, beginDiscardKeepingAnyHand } from './instructions/beginSegment';
+export { type FlipPileInstruction, flipDilemmaPile } from './instructions/flipPile';
+export { type RestoreRangeInstruction } from './instructions/restoreRange';
+export { type EndAttemptInstruction, endAttemptReturningStack } from './instructions/endAttempt';
+export {
+  type UnrevealedDilemmaInstruction,
+  preventAndOvercomeUnrevealed,
+  unrevealedToStackBottom,
+  shuffleAndReplaceStack,
+} from './instructions/unrevealedDilemma';
+export { type ChangeDrawInstruction, changeDraw } from './instructions/changeDraw';
+export { type ChangeSpendInstruction, changeSpend, maySpendIfCommands } from './instructions/changeSpend';
 
 /** A card of the draw deck as the test of a download reads it, as the card data has it, lowercased. */
 export interface DownloadedCard {
@@ -726,19 +747,6 @@ export const fromHandWithCount = (
         : of;
 
 /**
- * An instruction on the dilemma about to be revealed (#2186, step 3.b), the face-down top card of the dilemma stack, which the
- * use records by its instance id and no log names: `overcome`, James T. Kirk Original Thinker's "to prevent and overcome
- * that dilemma", beneath the attempted mission, face up, never revealed; `stackBottom`, Benjamin Sisko Corporeal
- * Intercessor's "to place that dilemma on the bottom of the dilemma stack", face down; `shuffleStack`, Jean-Luc Picard
- * Bearer of Ill Tidings' "to make that dilemma's owner shuffle and replace the dilemma stack", in the order the page
- * rolled (`withShuffleOrders`), so an undo, a redo and a reload agree. Each needs no input.
- */
-export interface UnrevealedDilemmaInstruction {
-  kind: 'unrevealedDilemma';
-  to: 'overcome' | 'stackBottom' | 'shuffleStack';
-}
-
-/**
  * A place of an exchange (#2302), one side of it. `eventDilemma`: the dilemma the trigger's event names, the one about to
  * be faced (the entry's `dilemmaId`, while on top of the stack) or about to be overcome (its `eventDilemma`, while in the
  * stack). `beneathMission`: a dilemma beneath the attempted mission. `dilemmaPileTop`, `drawDeckTop`: the top card, no
@@ -925,66 +933,6 @@ export interface SkillOfPersonnel {
 export interface ChooseValueInstruction {
   kind: 'chooseValue';
   of: ChooseValueOf;
-}
-
-/**
- * "Flip this mission." (#2189, Meridian, Neutral Sector): the mission card of the trigger's source slot turns over, as
- * the table's `flipMission` action turns it. It needs no input, so a take runs it at once.
- */
-export interface FlipMissionInstruction {
-  kind: 'flipMission';
-}
-
-/**
- * "Begin your Discard Excess Cards segment (you may keep any number of cards in hand)." (#2640, Quick Trip): the turn
- * moves to `segment`, as the next-segment button moves it. With `handLimit: 'any'` no card of the hand is over the limit
- * until the end of the turn (the table's `handLimit`, which `nextTurn` clears), so the segment asks for no discard:
- * "If you have more than seven cards in your hand, you must choose and discard cards until you have only seven."
- * (Discard Excess Cards, p. 13). It needs no input, so a take runs it at once.
- */
-export interface BeginSegmentInstruction {
-  kind: 'beginSegment';
-  segment: 'discard';
-  handLimit?: 'any';
-}
-
-/**
- * "Flip a dilemma pile." (#2640, Quick Trip): the table's dilemma pile turned over, its order reversed, the bottom card
- * on top. Temporal Incursion defines the flip: "(Cards that were face up on the bottom of your dilemma pile become face
- * down on the top.)", so the pile stays face down as the zone keeps it. In a bot game the pile is the bot's, in a game
- * of one player the player's own: "a dilemma pile" is either. It needs no input, so a take runs it at once.
- */
-export interface FlipPileInstruction {
-  kind: 'flipPile';
-  pile: 'dilemmaPile';
-}
-
-/**
- * "restore all Range your ships have used this turn" (#2823, Monac Shipyards Honor the Fallen): each ship of `of` has its
- * full Range again, its entry of the table's `rangeUsed` cleared, as `nextTurn` clears them all: "A portion of a ship's
- * Range is used each time you move it, and this Range is not restored until the end of your turn." (Execute Orders › Order –
- * Move a Ship, p. 10). Its selector is the ships the player commands that pass `test` when the instruction runs, or `eventInvolved`
- * (#3070, Maleth's "restore all Range those ships have used this turn"): the ships its trigger's `unstop` of the same
- * place reads, those the combat or the engagement of the event involved. It needs no input, so a take runs it at once.
- */
-export interface RestoreRangeInstruction {
-  kind: 'restoreRange';
-  of: { kind: 'commandedShips'; test: DownloadTest[] } | { kind: 'eventInvolved' };
-}
-
-/**
- * "end your mission attempt. That dilemma and all remaining dilemmas in the dilemma stack are returned to their owner's
- * dilemma pile." (#2982, Kes Getting Back): the face-up dilemma faced and each dilemma under it in the stack, in stack
- * order, to the bottom of the table's dilemma pile, the bot's in a bot game, so none is overcome or left beneath the
- * mission; then the attempt ends as Attempt done ends it, with no dilemma left to place. It does not fail: "If you
- * cannot meet the mission's requirements, your mission attempt has failed" (Execute Orders › Checking Mission
- * Requirements, p. 12), and an attempt that ends here never reaches that check (Glossary › attempting missions, 5.c,
- * p. 16), so no personnel is stopped for it and no "When … fail a mission attempt" row hears it. With no attempt the
- * instruction has no effect. It needs no input, so a take runs it at once.
- */
-export interface EndAttemptInstruction {
-  kind: 'endAttempt';
-  returnStack: true;
 }
 
 /**
@@ -1193,35 +1141,6 @@ export interface TakeNamedDilemmasInstruction {
    * points, … that action cannot be taken." (Glossary › lose points, p. 17)
    */
   removeChosen?: { losePoints: number };
-}
-
-/** A change of the dilemma draw of the attempt in progress (#2099), `n` signed. */
-export interface ChangeDrawInstruction {
-  kind: 'changeDraw';
-  n: number;
-  /**
-   * "subtract up to three dilemmas from the number of dilemmas you may draw" (#2152, #2333): the player picks k from 0
-   * to -`n`, capped at the attempt's draw (`drawToSpendCount`), and the draw loses k. A stage lead, not automatic.
-   */
-  upTo?: true;
-}
-
-/**
- * A change of the dilemma spend of the attempt in progress (#2099), `n` signed. A "may" one (#2152) is a stage of its
- * own, and with `ifCommands` it applies only while the player commands a personnel that passes the test, stopped or
- * not, never the brig: Temporal Delineation's "If you command a [Fut] or [Pa] personnel, you may also spend one extra
- * in total cost on dilemmas." The panel derives its prompt from `n` (#2660).
- */
-export interface ChangeSpendInstruction {
-  kind: 'changeSpend';
-  n: number;
-  may?: true;
-  ifCommands?: DownloadTest[];
-  /**
-   * "and add that same number to the total cost you may spend on dilemmas" (#2152, #2333): the spend changes by `n` for
-   * each dilemma the draw lost earlier in the stage, so it gains only what the draw lost.
-   */
-  perDrawLost?: true;
 }
 
 /**
@@ -2035,8 +1954,6 @@ export const download = (upTo: DownloadCount, testText: string, test: DownloadTe
   to: { kind: 'hand' },
   may: true,
 });
-export const changeDraw = (n: number): ChangeDrawInstruction => ({ kind: 'changeDraw', n });
-export const changeSpend = (n: number): ChangeSpendInstruction => ({ kind: 'changeSpend', n });
 /** A download of up to `upTo` cards, each to its own route (#2320, `each`), `text` the routes' words for the panel. */
 export const downloadEach = (
   upTo: number,
@@ -2109,12 +2026,6 @@ export function unchosenTypeTakes(step: Pick<UnchosenDilemmasOf, 'dilemmaTypes'>
   const type = String(card?.dilemmatype ?? '').toLowerCase();
   return type === 'd' || step.dilemmaTypes.some((t) => type === t[0]);
 }
-export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[]): ChangeSpendInstruction => ({
-  kind: 'changeSpend',
-  n,
-  may: true,
-  ifCommands,
-});
 /**
  * "subtract up to `upTo` dilemmas from the number of dilemmas you may draw and add that same number to the total cost you
  * may spend on dilemmas" (#2152, #2333): a pick off the draw, and the spend changed by what the draw lost, one stage.
@@ -2133,8 +2044,6 @@ export const discardAwayTeamHere = (): PlaceInstruction => ({
   of: { kind: 'selected', of: { kind: 'awayTeamHere' }, text: 'each personnel and equipment on this planet' },
   to: { kind: 'discardPile' },
 });
-export const flipThisMission = (): FlipMissionInstruction => ({ kind: 'flipMission' });
-export const beginDiscardKeepingAnyHand = (): BeginSegmentInstruction => ({ kind: 'beginSegment', segment: 'discard', handLimit: 'any' });
 /** Up to `upTo` plays of the cards of the discard pile that pass `test`, as if they were in hand (#2912), a "may". */
 export const playFromDiscardAsIfInHand = (upTo: number, testText: string, test: DownloadTest[]): PlayAsIfInHandInstruction => ({
   kind: 'playAsIfInHand',
@@ -2144,8 +2053,6 @@ export const playFromDiscardAsIfInHand = (upTo: number, testText: string, test: 
   testText,
   may: true,
 });
-export const flipDilemmaPile = (): FlipPileInstruction => ({ kind: 'flipPile', pile: 'dilemmaPile' });
-export const endAttemptReturningStack = (): EndAttemptInstruction => ({ kind: 'endAttempt', returnStack: true });
 /**
  * "for each personnel that used a skill to complete this mission, take one of your personnel from your opponent's brig
  * and place him or her aboard your ship here." (#2283, #2318, Akritirian Detention Facility): the verb place.
@@ -2454,9 +2361,6 @@ export const placeShip = (atText: string, at?: ShipRowTo['at']): PlaceInstructio
   of: { kind: 'costShip' },
   to: { kind: 'shipRow', atText, ...(at ? { at } : {}) },
 });
-export const preventAndOvercomeUnrevealed = (): UnrevealedDilemmaInstruction => ({ kind: 'unrevealedDilemma', to: 'overcome' });
-export const unrevealedToStackBottom = (): UnrevealedDilemmaInstruction => ({ kind: 'unrevealedDilemma', to: 'stackBottom' });
-export const shuffleAndReplaceStack = (): UnrevealedDilemmaInstruction => ({ kind: 'unrevealedDilemma', to: 'shuffleStack' });
 
 /** Whether the player's pick of an unstop fits the instruction: Fel Hands-on's two groups, and each a different species. */
 export function unstopPickFits(
@@ -2556,20 +2460,10 @@ export const isAutomaticInstruction = (step: Instruction): boolean => {
 /** `isAutomaticInstruction` of a kind that is not moved yet. */
 const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean => {
   switch (step.kind) {
-    case 'changeDraw':
-      return !step.upTo;
-    case 'changeSpend':
-      return !step.may;
     case 'place':
       return placeNeedsNoPick(step);
     case 'exchange':
       return exchangeNeedsNoPick(step);
-    case 'flipMission':
-    case 'beginSegment':
-    case 'flipPile':
-    case 'restoreRange':
-    case 'endAttempt':
-      return true;
     case 'modify':
       return (
         // A modify of the picked card's cost (#2689) runs with the instruction that picked it; one of a ship the player picks
@@ -2589,7 +2483,6 @@ const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean 
     case 'nameCard':
     case 'take':
     case 'download':
-    case 'unrevealedDilemma':
       return false;
     default:
       unhandledKind(step);

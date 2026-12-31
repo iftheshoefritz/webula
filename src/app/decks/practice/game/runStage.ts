@@ -28,11 +28,9 @@ import {
   Instruction,
   examinesDrawDeck,
   handCount,
-  drawToSpendCount,
   type ChooseValueOf,
   type DownloadRoute,
   downloadPickAllows,
-  type DownloadTest,
   pairedPickFits,
   coverUsers,
   placeNeedsNoPick,
@@ -53,7 +51,7 @@ import {
   discardedCountOf,
   isIndex,
 } from './record/entries';
-import { cardName, missionName } from './record/entryFor';
+import { cardName } from './record/entryFor';
 import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
@@ -122,20 +120,13 @@ export const recordStepName = (step: Instruction): EffectRecordStepName =>
             ? 'takeDilemmas'
             : step.kind === 'chooseOne'
               ? 'option'
-              : step.kind === 'changeDraw' || step.kind === 'changeSpend'
-                ? 'attemptChange'
-                : step.kind === 'place'
-                  ? placeRecordName(step)
-                  : step.kind === 'exchange'
-                    ? exchangeRecordName(step)
-                    : step.kind === 'searchDilemmaPile'
-                      ? 'searchDilemmas'
-                      : step.kind;
-
-// Whether the player commands a personnel that passes `test`, stopped or not, never the brig (#2152): "If you command a
-// [Fut] or [Pa] personnel".
-export const commandsPersonnel = (table: TableState, test: DownloadTest[]): boolean =>
-  personnelCandidateGroups(table).some((g) => g.cards.some((c) => downloadTakes({ test }, c.card.card)));
+              : step.kind === 'place'
+                ? placeRecordName(step)
+                : step.kind === 'exchange'
+                  ? exchangeRecordName(step)
+                  : step.kind === 'searchDilemmaPile'
+                    ? 'searchDilemmas'
+                    : step.kind;
 
 // Applies the instructions of a stage in order (#1863), checked against the table as each per-kind reducer before it
 // checked them: null when the input does not fit the stage, so a stale dispatch changes nothing. The first instruction
@@ -188,45 +179,6 @@ export function runStage(
       const next = runnerOf(step).run(step, input, run);
       if (!next) return null;
       run = next;
-      continue;
-    }
-    if (step.kind === 'changeDraw' && step.upTo) {
-      // I Don't Like to Lose (#2152, #2333): k from 0 to -`n`, capped at the draw, off the draw; the `perDrawLost`
-      // change of the spend after it adds the same k.
-      if (!lead || typeof input.count !== 'number' || !Number.isFinite(input.count)) return null;
-      const attempt = run.table.attempt;
-      const k = attempt ? drawToSpendCount(-step.n, input.count, attempt.draw) : 0;
-      if (attempt && k > 0) {
-        run.table = { ...run.table, attempt: { ...attempt, draw: attempt.draw - k } };
-        run.tail.drawChange = (run.tail.drawChange ?? 0) - k;
-      }
-      run.record = { step: 'attemptChange' };
-      continue;
-    }
-    if (step.kind === 'changeSpend' && step.perDrawLost) {
-      const lost = -(run.tail.drawChange ?? 0);
-      const attempt = run.table.attempt;
-      if (attempt && lost > 0) {
-        run.table = { ...run.table, attempt: { ...attempt, spend: Math.max(0, attempt.spend + step.n * lost) } };
-        run.tail.spendChange = (run.tail.spendChange ?? 0) + step.n * lost;
-      }
-      if (lead) run.record = { step: 'attemptChange' };
-      continue;
-    }
-    if (step.kind === 'changeDraw' || step.kind === 'changeSpend') {
-      // Temporal Delineation (#2152): "If you command a [Fut] or [Pa] personnel, you may also spend one extra": with no
-      // such personnel the stage is refused, and the player ends it.
-      if (step.kind === 'changeSpend' && step.ifCommands && !commandsPersonnel(run.table, step.ifCommands)) return null;
-      // "plus or minus any modifiers, minimum 0" (Glossary › attempting missions, 2.b, p. 16). With no attempt in
-      // progress the instruction has no effect.
-      const attempt = run.table.attempt;
-      if (attempt) {
-        const field = step.kind === 'changeDraw' ? 'draw' : 'spend';
-        run.table = { ...run.table, attempt: { ...attempt, [field]: Math.max(0, attempt[field] + step.n) } };
-        if (step.kind === 'changeDraw') run.tail.drawChange = (run.tail.drawChange ?? 0) + step.n;
-        else run.tail.spendChange = (run.tail.spendChange ?? 0) + step.n;
-      }
-      if (lead) run.record = { step: 'attemptChange' };
       continue;
     }
     if (step.kind === 'place') {
@@ -611,39 +563,6 @@ export function runStage(
       else run.tail.modified = modified;
       continue;
     }
-    if (step.kind === 'flipMission') {
-      // Meridian, Neutral Sector (#2189): the trigger's source is the mission card of its slot, turned over by the same
-      // table change as the table's flip of a mission, so the stage is one entry and one undo.
-      // An order of the mission card (#2857, Genesis Planet) flips it the same way, after the place that leads its stage.
-      const id = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
-      const slot = id === undefined ? -1 : run.table.missions.findIndex((m) => m.mission?.id === id);
-      if (id === undefined || slot < 0) return null;
-      run.table = tableReducer(run.table, { type: 'flipMission', id });
-      const flip = { mission: missionName(run.table, slot), flipped: !!run.table.missions[slot].mission?.flipped };
-      if (lead) run.record = { step: 'flipMission', ...flip };
-      else run.tail.flippedMission = flip;
-      continue;
-    }
-    if (step.kind === 'restoreRange') {
-      // Monac Shipyards Honor the Fallen (#2823): each ship of the selector with a Range used this turn has its full Range
-      // again, its entry of `rangeUsed` cleared as `nextTurn` clears them all. The record names the ships restored.
-      // Maleth (#3070): of the ships the use recorded as involved.
-      const involved =
-        step.of.kind === 'eventInvolved' ? new Set(triggerEntry?.kind === 'triggerUsed' ? triggerEntry.unstopScope : []) : null;
-      const ships = commandedShipsOf(run.table, step.of.kind === 'commandedShips' ? step.of.test : [{ types: ['ship'] }]).filter(
-        (sh) => (!involved || involved.has(sh.id)) && (run.table.rangeUsed?.[sh.id] ?? 0) > 0,
-      );
-      if (ships.length) {
-        const rangeUsed = { ...run.table.rangeUsed };
-        for (const sh of ships) delete rangeUsed[sh.id];
-        const { rangeUsed: _used, ...rest } = run.table;
-        run.table = Object.keys(rangeUsed).length ? { ...rest, rangeUsed } : rest;
-      }
-      const restored = ships.map((sh) => cardName(start, sh.id));
-      if (lead) run.record = { step: 'restoreRange', ships: restored };
-      else if (restored.length) run.tail.restoredRange = restored;
-      continue;
-    }
     // Every instruction below leads its stage.
     if (!lead) return null;
     if (step.kind === 'searchDilemmaPile') {
@@ -958,38 +877,6 @@ export function runStage(
       run.record = { step: 'name', named };
       continue;
     }
-    if (step.kind === 'unrevealedDilemma') {
-      // Step 3.b (#2186): the dilemma the use recorded (`dilemmaId`), while it is still the face-down top card of the
-      // stack. Otherwise the stage does nothing, and its record says so.
-      const used = subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;
-      const id = used?.kind === 'triggerUsed' ? used.dilemmaId : undefined;
-      const top = run.table.dilemmaStack[0];
-      const attempt = run.table.attempt;
-      if (!attempt || !top || top.id !== id || top.face !== 'down') {
-        if (lead) run.record = { step: 'unrevealedDilemma' };
-        continue;
-      }
-      if (step.to === 'overcome') {
-        // Beneath the attempted mission, face up, as an overcome dilemma: "A dilemma being placed beneath a mission for
-        // any reason is being overcome" (Glossary › dilemmas). It is never revealed, so no reveal snapshot is taken.
-        const name = cardName(start, top.id);
-        run.table = tableReducer(run.table, {
-          type: 'move',
-          id: top.id,
-          to: { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'underMission' },
-        });
-        if (lead) run.record = { step: 'unrevealedDilemma', to: 'overcome', card: name, mission: missionName(start, attempt.missionIndex) };
-      } else if (step.to === 'stackBottom') {
-        run.table = { ...run.table, dilemmaStack: [...run.table.dilemmaStack.slice(1), top] };
-        if (lead) run.record = { step: 'unrevealedDilemma', to: 'stackBottom' };
-      } else {
-        // The order the page rolled (`withShuffleOrders`), so the reducer rolls nothing.
-        if (!Array.isArray(input.order)) return null;
-        run.table = tableReducer(run.table, { type: 'shuffle', location: 'dilemmaStack', order: input.order });
-        if (lead) run.record = { step: 'unrevealedDilemma', to: 'shuffleStack' };
-      }
-      continue;
-    }
     if (step.kind === 'takeNamedDilemmas') {
       // Krim Thoughtful Tactician (#2026): a dilemma title, each copy of it in the bot's dilemma pile
       // beneath a completed mission (the player's pick when more than one), then the pile shuffled face down in the
@@ -1058,13 +945,6 @@ export function runStage(
       };
       continue;
     }
-    if (step.kind === 'beginSegment') {
-      // Quick Trip (#2640): the turn moves to the segment, as the next-segment button moves it, and "(you may keep any
-      // number of cards in hand)" lifts the hand limit until the end of the turn, so the segment asks for no discard.
-      run.table = { ...run.table, segment: step.segment, ...(step.handLimit ? { handLimit: step.handLimit } : {}) };
-      if (lead) run.record = { step: 'beginSegment', segment: step.segment, ...(step.handLimit ? { handLimit: step.handLimit } : {}) };
-      continue;
-    }
     if (step.kind === 'playAsIfInHand') {
       // Kortar Slayer of Gods, Benjamin Sisko Master Chef (#2912): no card moves. The record names the cards of the
       // discard pile that pass the test, and opens up to `upTo` plays of them as if from the hand (`pendingDiscountsOf`),
@@ -1078,33 +958,6 @@ export function runStage(
           upTo: step.upTo,
           testText: step.testText,
         };
-      continue;
-    }
-    if (step.kind === 'flipPile') {
-      // Quick Trip (#2640): the dilemma pile turned over, the bottom card on top, face down as the zone keeps it (the
-      // table's shuffle in the reversed order). The bot draws from the top of the table's pile, so in a bot game its
-      // next dilemma is the one that was on the bottom.
-      const order = [...run.table.dilemmaPile].reverse().map((c) => c.id);
-      run.table = tableReducer(run.table, { type: 'shuffle', location: step.pile, order });
-      if (lead) run.record = { step: 'flipPile', count: order.length };
-      continue;
-    }
-    if (step.kind === 'endAttempt') {
-      // Kes Getting Back (#2982): the faced dilemma and the rest of the stack, in stack order, to the bottom of the
-      // dilemma pile, then the attempt's end as Attempt done makes it, not failed. Its end clears the reveal snapshot
-      // and `Attempt.timed` with the attempt.
-      const attempt = run.table.attempt;
-      if (!attempt) {
-        if (lead) run.record = { step: 'endAttempt', returned: [] };
-        continue;
-      }
-      const ids = run.table.dilemmaStack.map((c) => c.id);
-      const returned = ids.map((id) => cardName(run.table, id));
-      const mission = missionName(run.table, attempt.missionIndex);
-      const moved = ids.length ? moveCards(run.table, ids, { to: 'dilemmaPile', position: 'bottom' }) : run.table;
-      if (!moved) return null;
-      run.table = tableReducer(moved, { type: 'endAttempt', notFailed: true });
-      if (lead) run.record = { step: 'endAttempt', mission, returned };
       continue;
     }
     // Every kind is narrowed away by now (#3166): a new kind with no block above fails the type check here. At run time

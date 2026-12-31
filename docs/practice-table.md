@@ -312,7 +312,8 @@ the builders, `follows`) and its game half in `src/app/decks/practice/game/instr
 `leadsWithoutInput`, its records with their check and their log text, and its random roll), each with an entry
 in its folder's registry, `index.ts`. Today `draw` (#3219, #3217), `discard`, `kill` and `destroy` (#3222),
 `return`, `removeFromGame` and `score` (#3223), `stop`, `unstop`, `lose` and `forbid` (#3224), `examine`,
-`reveal` and `shuffle` (#3225), and `combat`, `join` and `preventEngagement` (#3226) are moved.
+`reveal` and `shuffle` (#3225), `combat`, `join` and `preventEngagement` (#3226), and `flipMission`, `beginSegment`,
+`flipPile`, `restoreRange`, `endAttempt`, `unrevealedDilemma`, `changeDraw` and `changeSpend` (#3227) are moved.
 Every other kind is still a case of
 the old `switch` at each site (`isAutomaticInstruction`, `runStage`, `stageNeedsNoInput`, `stageView`,
 `recordStepName`, `effectStageClauses`, `isEffectStepRecord`, `withShuffleOrders`), which asks the registry first
@@ -324,7 +325,9 @@ share the set primitive of `game/stop.ts`; the show helpers that examine, reveal
 `revealedThisWayOf`, stay in `game/examine.ts`. A roll (`withShuffleOrders`, `movedRolls`) reads the stage's instructions
 and its subject (`RollStage`), and a roll whose runner says `rollEnds`, a draw of dilemmas' or a shuffle of the dilemma
 pile's, is the stage's order and ends the rolls; a shuffle of the draw deck's goes on. Combat, join and preventEngagement share the
-queries of `game/combat.ts`, which the readers outside a stage use too. `src/tests/instructionBoundary.test.ts`
+queries of `game/combat.ts`, which the readers outside a stage use too. `changeDraw` and `changeSpend` share the record
+`attemptChange` through `game/instructions/attemptChange.ts`, a module of the folder that is not a kind, so the registry
+takes its spec once and neither half imports the other. `src/tests/instructionBoundary.test.ts`
 keeps each half to its imports.
 
 #### Verbs, not one card's wording
