@@ -108,7 +108,7 @@ export function effectStepState(state: GameState, input: EffectStepInput): GameS
 
 /**
  * An offer of a mission's spend of counters (#1754, #2098): the slot of the mission, its name, its `spend` row, the
- * entries of this turn's plays that enabled it (for the charge chip; none for another condition), and, when a step
+ * entries of this turn's plays that enabled it (for the charge chip; none for another condition), and, when an instruction
  * needs the player's choice, the cards it may pick.
  */
 export interface SpendOffer {
@@ -140,7 +140,7 @@ function playsHereThisTurn(table: TableState, log: RecordEntry[], mission: strin
 /**
  * The spends of counters the missions allow now (#1754, #2098), one offer for each row of the mission registry with a
  * `spend` ability, at the first slot whose mission has its title. Only in play and draw, while its condition holds,
- * its `limit` allows another use (#1834), and its steps can do something: a draw needs a card in the draw deck, a
+ * its `limit` allows another use (#1834), and its instructions can do something: a draw needs a card in the draw deck, a
  * download a card that passes its test.
  */
 export function missionSpendOffersOf(table: TableState, log: RecordEntry[]): SpendOffer[] {

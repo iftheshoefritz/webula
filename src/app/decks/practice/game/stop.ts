@@ -1,10 +1,10 @@
 // The verb stop of the shared interpreter (#2315, Glossary › stopped, p. 19), on its set primitive: a status set on
-// cards by id. The primitive is internal to the interpreter: no card row names it, and no step kind is one. It goes
+// cards by id. The primitive is internal to the interpreter: no card row names it, and no instruction kind is one. It goes
 // through the table's `setStopped`.
 //
 // The verb gain of an attempt ability (#2331, Play and Draw Cards › Skills, p. 9) sets a characteristic until an end
 // on the same primitive, `setUntil`: a `TimedChange` on the attempt, which the attribute and skill readers add and
-// `endAttempt`, or the end of its dilemma, ends. A `modify` step's change goes the same way.
+// `endAttempt`, or the end of its dilemma, ends. A `modify` instruction's change goes the same way.
 //
 // The record keeps the shape the one-card kind wrote before the verb, so a saved game's log, its events and its replays
 // read the same: `stopUsers` for the users of the cover (#2263, Hostile Takeover), with the cards it stopped by name.
@@ -74,7 +74,7 @@ export const stopRecordName = (of: StopInstruction['of']): Extract<EffectRecordS
 };
 
 /**
- * Stops the personnel of the step's selector that are still on the table and unstopped; one already stopped, or gone,
+ * Stops the personnel of the instruction's selector that are still on the table and unstopped; one already stopped, or gone,
  * is not stopped again. None to stop stops no one, and the record says so. `randomPresent` (#2960) stops the one at
  * `roll`, a number from 0 to 1 the page rolled (`withShuffleOrders`), of the unstopped personnel present with
  * `sourceId`, that one among them, so undo, redo and a reload stop the same one; null with some and no roll.
@@ -259,7 +259,7 @@ export function runRequirementAttributesChange(
 }
 
 /**
- * Unstops the player's pick `picked` of the candidates of an unstop (#2020, #2197): distinct, no more than the step
+ * Unstops the player's pick `picked` of the candidates of an unstop (#2020, #2197): distinct, no more than the instruction
  * takes (`upTo`, twice that for Fel Hands-on's two groups, every candidate for `each` and `anyNumber`), in two equal
  * groups for `pairedWith`, and each of a different species for `differentSpecies`. Null for a pick that does not fit,
  * which changes nothing. A pick of none is a use that unstops no one.

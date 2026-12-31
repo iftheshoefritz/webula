@@ -1,5 +1,5 @@
 // The show primitive of the shared interpreter (#2307, #2266 › "The design"): which cards, to whom, and where they go
-// afterwards. It is internal to the interpreter: no card row names it, and no step kind is one. The verbs `examine` and
+// afterwards. It is internal to the interpreter: no card row names it, and no instruction kind is one. The verbs `examine` and
 // `reveal` (`game/examine.ts`) are built on it. Rulebook v4, Glossary › examine (p. 17): "When an effect says a player
 // should examine a card, that card is shown only to that player. … If you are not told where to place the card
 // afterward, return it to where it came from." Glossary › reveal (p. 19): "When an effect says to reveal a card, that

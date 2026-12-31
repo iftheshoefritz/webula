@@ -489,7 +489,7 @@ export interface PendingTrigger {
 
 /**
  * The stopped personnel an `unstop` stage of a trigger in progress may pick (#2197): those of the place its
- * `triggerUsed` entry recorded (`unstopScope`), still stopped, that pass the step's tests.
+ * `triggerUsed` entry recorded (`unstopScope`), still stopped, that pass the instruction's tests.
  */
 export function triggerUnstopCandidatesOf(
   state: { table: TableState; log: RecordEntry[] },
@@ -585,12 +585,12 @@ export function faceExchangeCandidatesOf(
 export const isTriggerUsed = (entry: RecordEntry): entry is Extract<RecordEntry, { kind: 'triggerUsed' }> =>
   entry.kind === 'triggerUsed' && isTriggerTarget(entry.target) && typeof entry.card === 'string' && isPlayEffectRecord(entry.effect);
 
-/** The steps of a trigger row the player runs: a `botDeck` row's bot-only step (#1906) is never one. */
+/** The instructions of a trigger row the player runs: a `botDeck` row's bot-only instruction (#1906) is never one. */
 export const triggerPlayerSteps = (row: TriggerRow): Instruction[] =>
   row.steps.filter((s): s is Instruction => s.kind !== 'botRedrawDilemmas' && s.kind !== 'selectAgain' && s.kind !== 'replacePick');
 
 /**
- * The stages of a trigger row's player steps, with the options its `chooseOne` stages picked in `steps` (#2567,
+ * The stages of a trigger row's player instructions, with the options its `chooseOne` stages picked in `steps` (#2567,
  * Tampering With Time), as an order's (`orderStagesOf`).
  */
 export const triggerStagesOf = (row: TriggerRow, steps: EffectStepRecord[] = []): EffectStage[] =>

@@ -659,7 +659,7 @@ export interface TriggerContext {
  * - `byDilemma`: a stop, a kill or a brig of a dilemma's (true) or of the player's (false);
  * - `mission`: the event's mission slot passes the query ("When you complete a space mission");
  * - `cover` (#2262), a `missionCompleted` row that reads the cover, `usedSkills`: `'user'`, the source is one of its
- *   personnel ("When this personnel uses a skill to complete a mission"); `'any'`, the row's steps read the users (Risa
+ *   personnel ("When this personnel uses a skill to complete a mission"); `'any'`, the row's instructions read the users (Risa
  *   Shore Leave's species), and it waits for a cover with at least one user. A row with it reads the cover, so the
  *   completion asks for one when the row is on the table (`coverReadersOnTable`), never because of a title;
  * - `where`: any other test, over the event and the source.
@@ -674,7 +674,7 @@ export interface TriggerEvent<K extends GameEventKind = GameEventKind> {
 }
 
 /**
- * A step only the bot takes (#1906), from a `botDeck` row: "return the drawn dilemmas to the bottom of the pile, face
+ * An instruction only the bot takes (#1906), from a `botDeck` row: "return the drawn dilemmas to the bottom of the pile, face
  * up, and draw as many". `botRedraws` in `useBotAttemptStart.ts` decides it by the row's `botPolicy` and the
  * `redrawn` of `botAttempt` applies it; no effect subject of the player ever runs it. It stays a kind of its own
  * (#2332), not a verb on the dilemma pile: it runs inside the draw of the attempt, at "When . . . drawn dilemmas"
@@ -685,7 +685,7 @@ export interface BotRedrawDilemmasInstruction {
 }
 
 /**
- * A step that changes the kept roll of the revealed dilemma (#1905): `selectAgain` rolls the reveal snapshot's picks
+ * An instruction that changes the kept roll of the revealed dilemma (#1905): `selectAgain` rolls the reveal snapshot's picks
  * again (Let's Try That Again, Shall We?), `replacePick` swaps one pick that passes `replaced` for an unstopped,
  * unpicked personnel present with it that is `replacement` (#2917): one that passes a test (Dessert Disaster's [Stf]
  * personnel), or the row's source card itself (Weyoun "Defective" Clone, Jack Crusher Beloved Father). Their rows are offered on the revealed card's own buttons, never as offer
@@ -718,7 +718,7 @@ export interface ReturnRevealedDilemmaInstruction {
   kind: 'returnRevealedDilemma';
 }
 
-/** A step of a trigger row: an effect step, a step of the bot's own, or a step on the revealed dilemma. */
+/** An instruction of a trigger row: an effect's, one of the bot's own, or one on the revealed dilemma. */
 export type TriggerInstruction = Instruction | BotRedrawDilemmasInstruction | RevealedCardInstruction | ReturnRevealedDilemmaInstruction;
 
 /** Whether a row returns the revealed dilemma to its owner's dilemma pile (#1789). */
@@ -758,7 +758,7 @@ export interface TriggerRow {
    * entry records (#1946). A save from before #1946 may hold a turn that ended with no discard segment after the
    * use: the row is then offered at the `turnStarted` event of the next turn instead.
    *
-   * On the end of an attempt (#2197) the use is one of that attempt. There a row whose steps act on `eventSubject`
+   * On the end of an attempt (#2197) the use is one of that attempt. There a row whose instructions act on `eventSubject`
    * (#2815) acts on the target of that use, "that Hologram", as the use recorded it (`AttemptAbilityFields.targetId`),
    * with no pick. With that card in no away team and no crew any more, the row is not offered.
    */
@@ -813,15 +813,15 @@ export interface TriggerRow {
    */
   removeFromGame?: true;
   /**
-   * When the bot uses a `botDeck` row of a `botRedrawDilemmas` step (#2113): it drew at least `minDrawn` dilemmas
+   * When the bot uses a `botDeck` row of a `botRedrawDilemmas` instruction (#2113): it drew at least `minDrawn` dilemmas
    * and the search of its stack ended in `mode` ('cannot-fail': no stack can end the attempt). Absent: never. A
    * reasoned entry of the row (#2332), not a general bot rule: the rulebook leaves the use of a "you may" to its player,
    * and each card's row says when the bot takes it.
    */
   botPolicy?: { minDrawn: number; mode: 'cannot-fail' };
   /**
-   * How the table shows the steps, as `ResolveModel`'s `prompt` (#2463): `'inPlace'` puts the draws on the prompt bar,
-   * and the download and the exchange's table side in the carousel. The hand-arc steps are on the prompt bar for every
+   * How the table shows the instructions, as `ResolveModel`'s `prompt` (#2463): `'inPlace'` puts the draws on the prompt bar,
+   * and the download and the exchange's table side in the carousel. The hand-arc instructions are on the prompt bar for every
    * row (#3160).
    */
   prompt?: 'inPlace';
@@ -858,7 +858,7 @@ export type TriggerExtra = Partial<
 export const preventCountOf = (row: TriggerRow): number => row.preventsUpTo ?? (row.preventsOne ? 1 : 0);
 
 /**
- * Whether a row's steps act on the personnel the use names (#2600, the selector `eventSubject`): a place of them too
+ * Whether a row's instructions act on the personnel the use names (#2600, the selector `eventSubject`): a place of them too
  * (#2881), Emergency Transport Unit's and Phlox Alien Physiologist's "place that personnel".
  */
 export const namesEventSubject = (row: TriggerRow): boolean =>
@@ -878,7 +878,7 @@ export const namesEventSubject = (row: TriggerRow): boolean =>
       (s.kind === 'download' && s.of.kind === 'test' && !!s.of.sameAffiliationAsSubject),
   );
 
-/** The `presentSubject` selector a row's steps read (#2869, George Primmin Starfleet Security), or undefined. */
+/** The `presentSubject` selector a row's instructions read (#2869, George Primmin Starfleet Security), or undefined. */
 export const presentSubjectOf = (row: TriggerRow): Extract<CardSelector, { kind: 'presentSubject' }> | undefined => {
   for (const s of row.steps) {
     if (s.kind === 'forbid' && 'of' in s && s.of.kind === 'presentSubject') return s.of;

@@ -192,7 +192,7 @@ export const drawnCountOf = (records: readonly EffectStepRecord[]): number =>
 
 /**
  * A place of `fromHand` with `perDrawn` (#2916, Jadzia Dax's "then place the same number of cards from hand on the
- * bottom of your deck") with its count read from the effect's records so far; any other step as it is.
+ * bottom of your deck") with its count read from the effect's records so far; any other instruction as it is.
  */
 export const withDrawnCount = <S extends Instruction>(step: S, records: () => readonly EffectStepRecord[]): S =>
   step.kind === 'place' && step.of.kind === 'fromHand' && step.of.perDrawn

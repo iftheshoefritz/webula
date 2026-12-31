@@ -25,7 +25,7 @@ const inPlayIds = (table: TableState): string[] => commandedCardsOf(table).map((
 /**
  * After an action that changed the table, the state effects whose condition starts to hold (#3099): of each card in
  * play the player commands, a row whose condition holds on the table after the action, and either did not hold before
- * it or the card was not in play before it ("played while the condition already holds"). Each runs its steps, which
+ * it or the card was not in play before it ("played while the condition already holds"). Each runs its instructions, which
  * need no input, in an entry of its own with its own undo snapshot, after the action's entry, as `heldDrawAnswered`
  * does. A card that an earlier effect moved out of play is not checked again.
  */

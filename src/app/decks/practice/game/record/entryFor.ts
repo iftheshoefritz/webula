@@ -27,8 +27,8 @@ import { firstTurnGrantsOf } from '../../../../../lib/costModels/registry';
 import { costFactsOf, slotQuadrantOf, turnPlayOf } from '../../costFacts';
 import type { CompletionRecord, RecordEntry, RecordMove, RecordPlace } from './entries';
 
-// The draw and the spend an attempt started with (#1759), and the cards a draw step drew into the hand.
-// `downloadId`: the card a download step took as the attempt began (#1828), which is no draw.
+// The draw and the spend an attempt started with (#1759), and the cards a draw instruction drew into the hand.
+// `downloadId`: the card a download instruction took as the attempt began (#1828), which is no draw.
 const attemptStartFields = (
   before: TableState,
   after: TableState,

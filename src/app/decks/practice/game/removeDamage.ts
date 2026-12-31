@@ -5,7 +5,7 @@
 // their owners' discard piles. Exception: Any dilemmas are returned face up to the bottom of their owners' dilemma pile
 // instead." So a removal is neither a discard nor a place: its own verb, with its own event, `damageRemoved`.
 //
-// The record keeps the shape the step wrote before the verb (`removeDamage`, with the card, the ship and where the card
+// The record keeps the shape the instruction wrote before the verb (`removeDamage`, with the card, the ship and where the card
 // went), so a saved game's log and its replays read the same. `damageRemovedEventsOf` (`gameEvents.ts`) reads it back.
 
 import type { RemoveDamageInstruction } from '../../../../lib/effectSteps';
@@ -23,8 +23,8 @@ export const damageRemovedTo = (card: CardInstance): MovePlace =>
   isDilemma(card) ? { to: 'dilemmaPile', position: 'bottom' } : { to: 'discard' };
 
 /**
- * Removes the Damage card the player picked, `ids`, from a ship the step reads for the subject's card `sourceId`. With no
- * candidate the step takes no pick and changes nothing: "you may take that action even if it will have no effect"
+ * Removes the Damage card the player picked, `ids`, from a ship the instruction reads for the subject's card `sourceId`. With no
+ * candidate the instruction takes no pick and changes nothing: "you may take that action even if it will have no effect"
  * (Glossary › actions › Effects, p. 15). Null for a pick that is not a candidate, or a move that does not happen. In a bot
  * game the dilemma pile is the bot's, the owner of every dilemma on the table.
  */

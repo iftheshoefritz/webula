@@ -1,5 +1,5 @@
 // The verb begin combat of the shared interpreter (#2649, Rulebook › Other Important Rules › Combat, pp. 13–14), the
-// stages of a `combat` step (`CombatInstruction` in `src/lib/effectSteps.ts`). Combat is resolved by hand (#2648): the table
+// stages of a `combat` instruction (`CombatInstruction` in `src/lib/effectSteps.ts`). Combat is resolved by hand (#2648): the table
 // does the player's half, and the opponent's total comes in through the one input `opponentTotal`, so a modelled
 // opponent (#2242) can supply it later. "Choose one of your personnel present with one or more of an opponent's
 // personnel … The combat involves all of your unstopped personnel there" (p. 13): the opponent's personnel are not on

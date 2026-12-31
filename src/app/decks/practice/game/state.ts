@@ -51,7 +51,7 @@ export type GameAction =
   // Skip and Done of the pending "when you play" effect: every stage left is recorded as skipped.
   | { type: 'effectSkip' }
   // An order of the card `id` on the table (#1866), its `order`-th: the cost, with `ids` the cards its pick took,
-  // and one `orderUsed` entry, whose steps then run as the pending order's stages.
+  // and one `orderUsed` entry, whose instructions then run as the pending order's stages.
   // `ids` is the pick of a cost's one part that takes a pick; `picks`, one pick per such part in part order (#2012).
   // `option` is the option the player chose of a part with options (#2016), by index.
   | { type: 'useOrder'; id: string; order: number; ids?: string[]; picks?: string[][]; option?: number }
@@ -107,7 +107,7 @@ export type GameAction =
       requirementSkill?: string;
       revealPicks?: string[][];
     }
-  // A spend of counters a mission allows (#1754, #2098), one entry that one undo takes back: the steps of the
+  // A spend of counters a mission allows (#1754, #2098), one entry that one undo takes back: the instructions of the
   // `spend` row of the mission at `slot`, `ids` the card a download of it picks, and `order` the shuffle of the
   // draw deck, which `withShuffleOrders` chooses.
   | { type: 'missionSpend'; slot: number; ids?: string[]; order?: string[] }
@@ -174,13 +174,13 @@ export interface EffectStepInput {
   skill?: string;
   /** The affiliation a `chooseValue` of an affiliation picks (#2025), lowercased; absent when none qualifies. */
   affiliation?: string;
-  /** The mission slot a place to a ship row puts the ship at (#2021, #2347); absent for a step with no effect. */
+  /** The mission slot a place to a ship row puts the ship at (#2021, #2347); absent for an instruction with no effect. */
   missionIndex?: number;
-  /** The card title a `nameCard` step records (#2024). */
+  /** The card title a `nameCard` instruction records (#2024). */
   name?: string;
   /** The copies of the named dilemma a `takeNamedDilemmas` of `removeChosen` removes (#2620): none, one, or each. */
   remove?: 'none' | 'one' | 'each';
-  /** The place of the option a `chooseOne` step picks (#2018). */
+  /** The place of the option a `chooseOne` instruction picks (#2018). */
   option?: number;
   /**
    * The opponent's total of a combat's result (#2649): the one place it comes in, typed by the player today, supplied

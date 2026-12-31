@@ -14,7 +14,7 @@
 // into the draw deck (#2359), so it reads back as `placed`.
 //
 // A take of the discard pile into the hand is "about to take" first (#2439, `cards.aboutToTake`): each picked card that
-// a prevent of that step answers (`aboutToTakePreventsOf`, Emanations) goes where the row's place sends it instead, and
+// a prevent of that instruction answers (`aboutToTakePreventsOf`, Emanations) goes where the row's place sends it instead, and
 // the record names those cards and the card that prevented them in `prevented`, read back as `placed`.
 
 import { downloadTakes, type PlaceTo, type TakeOf, type TakeInstruction } from '../../../../lib/effectSteps';

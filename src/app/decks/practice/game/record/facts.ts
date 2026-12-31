@@ -67,8 +67,8 @@ const playsAsIfInHand = (testText: string, left: number): Pick<PendingDiscount, 
   testText,
 });
 
-// The plays from the discard pile as if in hand (#2912) that the `playAsIfInHand` steps of the effect of the play at
-// `origin`, of the card `title`, opened: one per step that named a card, of those cards alone.
+// The plays from the discard pile as if in hand (#2912) that the `playAsIfInHand` instructions of the effect of the play at
+// `origin`, of the card `title`, opened: one per instruction that named a card, of those cards alone.
 const asIfInHandOf = (title: string, origin: ChargeTarget, effect: PlayEffectRecord | null): PendingDiscount[] =>
   (effect?.steps ?? []).flatMap((s) =>
     s.step === 'playAsIfInHand' && !('skipped' in s) && s.ids.length
@@ -181,7 +181,7 @@ export function turnPlaysOf(log: RecordEntry[], turn: number): CostTurnPlay[] {
 /**
  * The missions of the table's turn (#2189), from the effective log: the slots attempted (an `attemptStarted` or a
  * `botAttempt`), and those whose mission card turned over (a flip of the table, a completion that flipped it, a
- * `flipMission` step of an effect). The log names a mission, so each name finds the slot whose mission bears it now.
+ * `flipMission` instruction of an effect). The log names a mission, so each name finds the slot whose mission bears it now.
  */
 export function turnMissionFactsOf(log: RecordEntry[], table: TableState): TurnMissionFacts {
   const slotOf = (name: unknown): number[] => {

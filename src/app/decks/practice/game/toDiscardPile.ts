@@ -66,7 +66,7 @@ export function discardedCardsOf(table: TableState, of: DiscardOf, downloaded: r
 
 /**
  * Discards one card of the hand at random (#2531, the selector `randomFromHand`): the card at `roll`, a number from 0 to
- * 1 the page rolled (`withShuffleOrders`), of the hand as the stage's steps before it left it, so undo, redo and a
+ * 1 the page rolled (`withShuffleOrders`), of the hand as the stage's instructions before it left it, so undo, redo and a
  * reload discard the same card. An empty hand discards nothing; null for a hand with cards and no roll. The names of the
  * cards discarded, none or one.
  */
@@ -79,7 +79,7 @@ export function runDiscardRandom(table: TableState, roll: unknown): { table: Tab
 }
 
 /**
- * Discards the cards of the step's selector; the stage's record counts them (`discardedTop`), or, where the discard leads
+ * Discards the cards of the instruction's selector; the stage's record counts them (`discardedTop`), or, where the discard leads
  * its stage (#2554, Vendetta's option "place it in your discard pile"), names them (`cards`).
  */
 export function runDiscard(
@@ -107,9 +107,9 @@ export interface DestroyPick {
 }
 
 /**
- * Discards the cards of the hand the player picked, `ids` (#2353, the selector `fromHand`): exactly as many as the step
+ * Discards the cards of the hand the player picked, `ids` (#2353, the selector `fromHand`): exactly as many as the instruction
  * asks for, or the whole hand when it holds fewer, each one that passes the test (#1904, Six of Ten). Null for a pick
- * that does not fit or a move the table refuses, and for no card at all where the discard is a cost: of the steps after it in its stage (`costOf`,
+ * that does not fit or a move the table refuses, and for no card at all where the discard is a cost: of the instructions after it in its stage (`costOf`,
  * #1745, the discard of "discard a card from hand to draw") or, with a test, of the stages after it (#1904). The record
  * names the cards, `discard`, as the one-card kind `discardFromHand` wrote it.
  */
@@ -151,7 +151,7 @@ const placedOnNames = (table: TableState, ids: string[]): { placedOn?: string[][
 };
 
 /**
- * Destroys the cards of the step's selector, or null when the stage does not fit:
+ * Destroys the cards of the instruction's selector, or null when the stage does not fit:
  * - `thisCard`: the trigger's own card `source` while it is in the core, with the cards placed on it (#2190, Sickbay).
  *   A card gone already, or no trigger's card, is not destroyed, and the record names none;
  * - `eventsInPlay` (#2014, #2282, #2347): the player's pick among the candidates of `destroyEventCandidates`, with the

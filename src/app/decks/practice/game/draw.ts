@@ -2,12 +2,12 @@
 // Draw Cards (p. 8): "you may play cards from your hand and draw cards from your deck", and › Drawing Cards: "You may pay
 // one counter to draw a card." A card's draw pays no counter. A draw row names a count
 // (`DrawCount`): a fixed number, up to a number the player picks, the printed cost of a personnel the player picks, one
-// if the card the step before picked passes a test, one per mission, one per card of a selector, or one per different
+// if the card the instruction before picked passes a test, one per mission, one per card of a selector, or one per different
 // affiliation among the personnel of a selector. The verb draws as
 // many as the draw deck holds, the top card first, and no card row names the move.
 //
 // The records keep the shapes the kind wrote before the verb, so a saved game's log and its replays read the same: a
-// lead draw is `draw` with the count it drew (and the personnel of a cost count), and a draw after the first step of its
+// lead draw is `draw` with the count it drew (and the personnel of a cost count), and a draw after the first instruction of its
 // stage is the tail's `drew`. `drewEventsOf` (`gameEvents.ts`) reads them back as `drew`, as the manual Draw gives it.
 
 import {
@@ -32,7 +32,7 @@ import type { RecordEntry } from './record/entries';
 import { eventPlayedCardOf, selectedCardsOf, sourceCardsOf } from './select';
 import type { EffectStepInput } from './state';
 
-/** What a draw's count reads besides the player's input: the table as the stage started, and the step before's pick. */
+/** What a draw's count reads besides the player's input: the table as the stage started, and the instruction before's pick. */
 export interface DrawContext {
   start: TableState;
   anyCompleted: boolean;
@@ -120,9 +120,9 @@ export function perUserCount(
 }
 
 /**
- * The verb draw: the count of the step's `DrawCount` with the player's input, then the draw. Null when the input does
+ * The verb draw: the count of the instruction's `DrawCount` with the player's input, then the draw. Null when the input does
  * not fit the count (no number for an up-to count, a personnel the player does not command) or a move does not happen.
- * `wanted` is the count asked for, `picked` the personnel a cost count picked, for the steps after it.
+ * `wanted` is the count asked for, `picked` the personnel a cost count picked, for the instructions after it.
  */
 export function runDraw(
   table: TableState,
@@ -146,7 +146,7 @@ export function runDraw(
     if (typeof input.count !== 'number' || !Number.isFinite(input.count)) return null;
     wanted = drawUpToCount(count.count, input.count, table.drawDeck.length);
   } else if (count.kind === 'personnelCost') {
-    // A "may" (#2365): with no personnel chosen ("Choose none") the step draws nothing.
+    // A "may" (#2365): with no personnel chosen ("Choose none") the instruction draws nothing.
     if (step.may && input.personnelId === undefined) return { table, count: 0, wanted: 0, noneChosen: true };
     const chosen = (count.present ? presentPersonnelGroups(table, context.sourceId) : personnelCandidateGroups(table))
       .flatMap((g) => g.cards)

@@ -138,13 +138,13 @@ import {
 import { unhandledKind } from '../../../../lib/unhandledKind';
 
 // What `runStage` runs: an effect's stage, a stage of a mission's spend of counters (#2098) at the mission `slot`, or
-// the steps of a state effect (#3099, `stateEffects.ts`) of the card `id`.
+// the instructions of a state effect (#3099, `stateEffects.ts`) of the card `id`.
 type StageSubject = EffectSubject | { kind: 'spend'; slot: number; stage: EffectStage } | { kind: 'state'; id: string; stage: EffectStage };
 
-// The name a record of a `chooseValue` keeps (#2330): the names of the steps it replaced, so a save from before loads.
+// The name a record of a `chooseValue` keeps (#2330): the names of the instructions it replaced, so a save from before loads.
 const chooseValueRecordName = (of: ChooseValueOf): EffectRecordStepName => (of.kind === 'skill' ? 'choose' : 'affiliation');
 
-// The name of a combat stage's record (#2649), by the stage its step leads.
+// The name of a combat stage's record (#2649), by the stage its instruction leads.
 const combatRecordName = (step: CombatInstruction): EffectRecordStepName =>
   step.stage === 'result' ? 'combatResult' : step.stage === 'end' ? 'combatEnd' : 'combat';
 
@@ -200,9 +200,9 @@ function recordsSoFar(table: TableState, subject: StageSubject): EffectStepRecor
 export const commandsPersonnel = (table: TableState, test: DownloadTest[]): boolean =>
   personnelCandidateGroups(table).some((g) => g.cards.some((c) => downloadTakes({ test }, c.card.card)));
 
-// Applies the steps of a stage in order (#1863), checked against the table as each per-kind reducer before it
-// checked them: null when the input does not fit the stage, so a stale dispatch changes nothing. The first step
-// reads the input; the automatic steps after it read only what came before. A download played aboard the played
+// Applies the instructions of a stage in order (#1863), checked against the table as each per-kind reducer before it
+// checked them: null when the input does not fit the stage, so a stale dispatch changes nothing. The first instruction
+// reads the input; the automatic instructions after it read only what came before. A download played aboard the played
 // ship (#1811) gives its charged move as `played`, which joins the play's entry.
 export function runStage(
   state: GameState,
@@ -244,7 +244,7 @@ export function runStage(
         if (!lead || new Set(ids).size !== ids.length || !ids.every((id) => table.hand.some((c) => c.id === id))) return null;
         setAside = ids;
       }
-      // A draw of dilemmas (#2657) follows the step whose picks it counts.
+      // A draw of dilemmas (#2657) follows the instruction whose picks it counts.
       if (step.from === 'dilemmaPile' && lead) return null;
       // The verb draw (#2355, `game/draw.ts`), on the move primitive.
       const picks = step.count.kind === 'setAsideFromHand' ? setAside.length : removedCount;
@@ -341,7 +341,7 @@ export function runStage(
       // such personnel the stage is refused, and the player ends it.
       if (step.kind === 'changeSpend' && step.ifCommands && !commandsPersonnel(table, step.ifCommands)) return null;
       // "plus or minus any modifiers, minimum 0" (Glossary › attempting missions, 2.b, p. 16). With no attempt in
-      // progress the step has no effect.
+      // progress the instruction has no effect.
       const attempt = table.attempt;
       if (attempt) {
         const field = step.kind === 'changeDraw' ? 'draw' : 'spend';
@@ -526,7 +526,7 @@ export function runStage(
     }
     if (step.kind === 'exchange') {
       // The verb exchange (#2302, `game/exchange.ts`): a pick is always the stage's lead; The Trial Never Ended's
-      // exchange, with no pick, may follow another step.
+      // exchange, with no pick, may follow another instruction.
       if ((step.original.pick || step.replacement.pick) && !lead) return null;
       const used = subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;
       const source = subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
@@ -557,7 +557,7 @@ export function runStage(
       // The verb remove from the game (#2297, `game/removeFromGame.ts`): a pick (#2013, Borg Nanoprobes) and the top of
       // the dilemma pile (#2284, Rayva) lead their stage; the cards revealed this way (#2308, Joachim) follow the reveal,
       // whose record names them.
-      // Each card of a source (#2639, Cultist Attack) needs no pick, so it may follow another step too.
+      // Each card of a source (#2639, Cultist Attack) needs no pick, so it may follow another instruction too.
       // An order's own card after its exchange (#3043) is the third.
       const ownAfter = step.of.kind === 'thisCard' && subject.kind === 'order';
       if (step.of.kind !== 'revealedThisWay' && step.of.kind !== 'eachFromSource' && !ownAfter && !lead) return null;
@@ -775,7 +775,7 @@ export function runStage(
           .flatMap((g) => g.cards.map((c) => c.card))
           .filter((c) => downloadTakes({ test: of.test }, c.card));
       // Torture (#2605): the printed skills of the card of `gainsSkillsOf` the player picks, none with no candidate. The
-      // pick is the step's input, so the step leads its stage.
+      // pick is the instruction's input, so the instruction leads its stage.
       let skills: string[] = [];
       let from: string | undefined;
       if (step.gainsSkillsOf) {
@@ -865,7 +865,7 @@ export function runStage(
       else if (restored.length) tail.restoredRange = restored;
       continue;
     }
-    // Every step below leads its stage, but the score for each card the lead took (#2822, Cardassian Outskirts).
+    // Every instruction below leads its stage, but the score for each card the lead took (#2822, Cardassian Outskirts).
     if (!lead && !(step.kind === 'score' && step.perPick)) return null;
     if (step.kind === 'searchDilemmaPile') {
       // Not Easily Avoided (#2152): one dilemma of the pile aside, the rest shuffled in the order the action carries,
@@ -902,7 +902,7 @@ export function runStage(
         continue;
       }
       if (!Array.isArray(input.ids)) return null;
-      // A download of no card that the steps after it go on from (#2403, `downloadMayTakeNone`): the deck is searched
+      // A download of no card that the instructions after it go on from (#2403, `downloadMayTakeNone`): the deck is searched
       // and shuffled all the same ("Then shuffle your deck", Play and Draw Cards › Important Game Terms, p. 9).
       if (input.ids.length === 0 && lead && downloadMayTakeNone(subject.stage)) {
         record = { step: 'download', cards: [], ...unshuffled };
@@ -1079,7 +1079,7 @@ export function runStage(
       }
       if (step.of.kind === 'affiliation') {
         // Mitena Haro Planted Observer (#2025): an affiliation of `chooseAffiliationOptions`, kept on the order's card. With
-        // none to pick the step takes no pick, and executing the order again ends the earlier effect.
+        // none to pick the instruction takes no pick, and executing the order again ends the earlier effect.
         if (subject.kind !== 'order') return null;
         const options = chooseAffiliationOptions(table, step.of);
         if (
@@ -1106,7 +1106,7 @@ export function runStage(
     }
     if (step.kind === 'chooseOne') {
       // Two of Nine Transtator Drone (#2018), an event's resolve (#2530, Tacking Into the Wind): the choice changes no
-      // card; the option's steps are the stages after it.
+      // card; the option's instructions are the stages after it.
       // A trigger's (#2567): an option with a cost is paid when chosen, the pick in `input.ids`, all or nothing.
       // A play's (#2849, The Doctor Emergency Command Hologram): its options have no cost.
       if (subject.kind === 'spend' || subject.kind === 'state' || !isIndex(input.option)) return null;
@@ -1239,8 +1239,8 @@ export function runStage(
     if (step.kind === 'destroy') {
       // The verb destroy (#2329): Sickbay's own card (#2190), out of the core with the cards on it; or (#2347) the events
       // in play the player picks, "Destroy an event." (#2014) and Azetbur Visionary Chancellor's three (#2282).
-      // At What Cost?'s "Destroy this event." (#2543): the resolving event, as the last step of its model, whose end
-      // (`finishResolving`) moves it to the discard pile, so the step moves nothing itself.
+      // At What Cost?'s "Destroy this event." (#2543): the resolving event, as the last instruction of its model, whose end
+      // (`finishResolving`) moves it to the discard pile, so the instruction moves nothing itself.
       if (step.of.kind === 'thisCard' && subject.kind === 'resolving') {
         if (!subject.last) return null;
         record = { step: 'destroy', thisEvent: true };
@@ -1411,7 +1411,7 @@ export function runStage(
     if (step.kind === 'playAsIfInHand') {
       // Kortar Slayer of Gods, Benjamin Sisko Master Chef (#2912): no card moves. The record names the cards of the
       // discard pile that pass the test, and opens up to `upTo` plays of them as if from the hand (`pendingDiscountsOf`),
-      // which the player makes with the table's own play. With none there the step has no effect.
+      // which the player makes with the table's own play. With none there the instruction has no effect.
       const cards = playAsIfInHandCandidates(table, step);
       if (lead)
         record = {

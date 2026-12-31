@@ -66,7 +66,7 @@ export type CompletionCondition =
   // with the cards on that ship" (Rulebook v4, Other Important Rules › Present, p. 13).
   | { kind: 'awayTeamAny'; icon: string };
 
-/** A completion effect that has no effect step yet is kept as data; a download and a score are steps. */
+/** A completion effect that has no instruction yet is kept as data; a download and a score are instructions. */
 export type MissionCompletion =
   | { kind: 'download'; steps: [DownloadInstruction, ShuffleInstruction] }
   | { kind: 'discardToHq'; cap: number }
@@ -85,14 +85,14 @@ export type CompletionWatch = { missionType: string };
 export type AttemptCondition = { kind: 'attempting'; query: AttemptingQuery } | { kind: 'noDilemmasBeneath' };
 
 /**
- * The steps the start of an attempt carries out (#2099), in the one `startAttempt` action: a change of the draw or the
+ * The instructions the start of an attempt carries out (#2099), in the one `startAttempt` action: a change of the draw or the
  * spend, a fixed draw into hand, and a download of the top-most card of the draw deck that passes the test, into hand,
  * then the shuffle.
  */
 export type AttemptStartInstruction =
   ChangeDrawInstruction | ChangeSpendInstruction | DrawInstruction | DownloadInstruction | ShuffleInstruction;
 
-/** What an ability does as an attempt begins: its steps, run automatically, or, with `offer`, a toggle of the popup. */
+/** What an ability does as an attempt begins: its instructions, run automatically, or, with `offer`, a toggle of the popup. */
 export interface AttemptStartChange {
   steps: AttemptStartInstruction[];
   offer?: {
@@ -124,7 +124,7 @@ export type DilemmaReveal =
 export type DilemmaDrawChange = { kind: 'chooseFromPile'; fewerThan: number };
 
 /**
- * An action that spends counters: its cost, its condition, its limit and its effect steps. `playedHereThisTurn`
+ * An action that spends counters: its cost, its condition, its limit and the instructions of its effect. `playedHereThisTurn`
  * holds after this turn's play of a card that passes `play` into the mission's away team or onto its mission card,
  * never into a crew there; `notCommanding` while no mission slot of the player's holds a mission titled `title`.
  */

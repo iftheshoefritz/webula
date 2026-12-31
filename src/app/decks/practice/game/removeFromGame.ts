@@ -59,7 +59,7 @@ export function removeOrderCard(table: TableState, id: string): { table: TableSt
 }
 
 /**
- * The cards the step's selector takes, in order, with the player's pick `ids`: null for a pick that is not one dilemma of
+ * The cards the instruction's selector takes, in order, with the player's pick `ids`: null for a pick that is not one dilemma of
  * `removableDilemmasOf`. The top of the dilemma pile takes none in a bot game, where the table's pile is the bot's.
  * `used` is the trigger entry of a trigger's stage, which names the event's dilemma, `source` the id of the trigger's
  * own card, and `roll` the page's roll of a random selector.
@@ -103,7 +103,7 @@ export function removedCardsOf(
       return found && !found.instance.removedFromGame ? [found.instance] : [];
     }
     case 'thisCard':
-      // The resolving event: the end of its stage removes it (`finishResolving`), so the step itself moves none.
+      // The resolving event: the end of its stage removes it (`finishResolving`), so the instruction itself moves none.
       return [];
     case 'pickedFromSource': {
       // Bajoran Gratitude Festival (#2543): 0 to `upTo` distinct cards of the source, each one of its cards; Frantic Probe
@@ -128,7 +128,7 @@ export function removedCardsOf(
 }
 
 /**
- * Removes the cards of the step's selector from the game. The record is the stage's own for a pick or the top of the
+ * Removes the cards of the instruction's selector from the game. The record is the stage's own for a pick or the top of the
  * pile; for the cards revealed this way, `removed` names them, and the caller writes them into the reveal's record. A
  * removal at random (#2689) gives its card as `picked`, for a modify of its cost after it. Null
  * when the selector refuses the input or a move does not happen.
