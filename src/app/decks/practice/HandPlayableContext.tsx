@@ -25,8 +25,8 @@ export function useHandPlayable(id: string): HandPlayable | undefined {
 export function HandPlayableRing({ id, subtle = false, shown = true }: { id: string; subtle?: boolean; shown?: boolean }) {
   const playable = !!useHandPlayable(id)?.playable;
   if (!playable || !shown) return null;
-  // A phase from the card's id, not its place in the fan, so cards side by side are out of step and a card keeps
-  // its phase when the hand opens or a card leaves it.
+  // A phase from the card's id, not its place in the fan, so cards side by side are out of step and a card does not
+  // jump when another leaves the hand. The open hand mounts its own rings, so its cycle starts when the hand opens.
   const animationDelay = `calc(var(--playable-shimmer-duration) * -${playableShimmerPhase(id).toFixed(3)})`;
   return (
     <span

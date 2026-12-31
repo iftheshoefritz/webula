@@ -169,7 +169,9 @@ describe('Practice table: the zone a dropped card lands in plays a cue (#778)', 
     jest.useRealTimers();
   });
 
+  // Fake timers, so the cue cannot clear itself (`LANDED_CUE_MS`) before a test on a busy machine reads it.
   const setup = async () => {
+    jest.useFakeTimers();
     await act(async () => {
       render(<PracticeDrawPage />);
     });
@@ -312,7 +314,6 @@ describe('Practice table: the zone a dropped card lands in plays a cue (#778)', 
   });
 
   it('clears the cue after its duration, and a second drop on the same zone restarts it', async () => {
-    jest.useFakeTimers();
     await setup();
     await drop(handCardId('Tricorder'), 'discard');
 
