@@ -536,7 +536,7 @@ export type CombatResult = 'won' | 'lost' | 'tied' | 'prevented';
 export type PlayEffectStepRecord = EffectStepRecord;
 
 // What a played card's "when you play" effect did so far (#1800): whether its condition held when the first
-// step ran, and its steps in order. The effect is done once every step of its model is here.
+// step ran, and its steps in order. The effect is done once every instruction of its model is here.
 export interface PlayEffectRecord {
   condition?: PlayConditionStatus;
   steps: PlayEffectStepRecord[];
