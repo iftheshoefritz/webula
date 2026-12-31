@@ -230,6 +230,14 @@ describe('the plays, worked out by hand', () => {
     expect(play({ ...attempt, mission: { ...attempt.mission, points: 25 } }, ['Insurrection']).fail).toBe(false);
   });
 
+  it('Insurrection already on the mission as the attempt begins adds nothing again when another copy is faced (#3190)', () => {
+    // The table built the requirements with the raise already (`missionRowOnTable`): Cunning>20 printed, >30 here.
+    const attempt = attemptOf(group(7, { attrs: [5, 5, 5] }), { requirements: 'Cunning>30' });
+    const lying = { ...attempt, table: { ...attempt.table, onMission: ['Insurrection'] } };
+    expect(play(lying, ['Insurrection']).fail).toBe(false);
+    expect(play(attempt, ['Insurrection']).fail).toBe(true);
+  });
+
   it('Counterinsurgency Program names up to 2 skills the group lacks, says so, and stops all', () => {
     const result = play(attemptOf(group(3)), ['Counterinsurgency Program']);
     expect(result.stopped).toBe(3);

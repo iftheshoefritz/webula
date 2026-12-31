@@ -52,6 +52,7 @@ import {
 } from '../../../lib/dilemmaBot/pile/resolve';
 import { dilemmaRequiredSkills } from '../../../lib/dilemmaBot/pile/requiresSkill';
 import type { PileAttempt, PileModifiers, RequirementChange, SelectionChange } from '../../../lib/dilemmaBot/pile/model';
+import { requirementRaiseOf } from '../../../lib/dilemmaBot/pile/model';
 import { PileTableInput, attemptedMissionAt, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { coverOf, metBranch, metBranchCovered, type CoverOptions } from '../../../lib/dilemmaBot/cover';
 import { BOT_SKILLS, parseRequirementBranches, type RequirementBranch } from '../../../lib/dilemmaBot/requirements';
@@ -1003,8 +1004,21 @@ function missionRowOnTable(
   const replaced = replacedRequirementsOf(card, attempting) ?? String(card.skills ?? '');
   // The reductions of its attribute requirements (#2928, Norcadia Prime): the number after each `>`, floored at 0, after
   // the Replace step (Glossary › modifications, p. 18: "2) Replace … 3) Modify … 5) Zero").
+  // The raises of the dilemmas on it (#3190, Insurrection's `raisesRequirements`), read from the cards that lie there, so
+  // the raise ends when the card leaves. "Under 32" reads the printed number, and the raise comes before the reduction
+  // and its floor (the owner's ruling on #3190).
+  const raises = mission.placedOn.flatMap((c) => {
+    const raise = c.row?.originalName ? modelOf(pileTitleOf(String(c.row.originalName)))?.raisesRequirements : undefined;
+    return raise ? [raise] : [];
+  });
   const reduction = requirementAttributesReductionOf(view, mission);
-  const skills = reduction ? replaced.replace(/>\s*(\d+)/g, (_, n: string) => `>${Math.max(0, Number(n) - reduction)}`) : replaced;
+  const skills =
+    reduction || raises.length
+      ? replaced.replace(/>\s*(\d+)/g, (_, n: string) => {
+          const raised = Number(n) + requirementRaiseOf(raises, mission.points, Number(n));
+          return `>${Math.max(0, raised - reduction)}`;
+        })
+      : replaced;
   return added.length || skills !== String(card.skills ?? '') ? { ...card, skills: requirementTextWith(skills, added) } : card;
 }
 

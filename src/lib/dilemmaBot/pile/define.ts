@@ -1,6 +1,6 @@
 import { BOT_SKILLS } from '../requirements';
 import { Play, sk } from './families';
-import { BotSideCategory, DilemmaModel, PileAttempt } from './model';
+import { BotSideCategory, DilemmaModel, PileAttempt, RequirementRaise, requirementRaiseOf } from './model';
 import { Attr, ATTR_NAMES, PlayState } from './play';
 
 // What every file of `titles/` builds its models with (#1320): the `dilemma` builder, the three kinds,
@@ -35,6 +35,8 @@ export interface Extras {
   placed?: DilemmaModel['placed'];
   /** Each personnel uses no more than one skill while it lies on the mission (#2263). */
   oneSkillEach?: DilemmaModel['oneSkillEach'];
+  /** What it adds to the mission's attribute requirements while it lies there (#3190). */
+  raisesRequirements?: DilemmaModel['raisesRequirements'];
 }
 
 /** The `noChoice` of a title whose player's choice follows a roll the table does not check yet (#1593). The player
@@ -104,6 +106,24 @@ export const CORE_EVENTS = 6;
 /** The four skills Counterinsurgency Program and Garak Has Some Issues do not let the bot name. */
 export const UNNAMEABLE = ['acquisition', 'intelligence', 'law', 'telepathy'].map(sk);
 export const NAMEABLE = BOT_SKILLS.map((_, i) => i).filter((i) => !UNNAMEABLE.includes(i));
+
+/**
+ * The play of a dilemma that raises the attribute requirements of the mission it lies on (#3190): from its own play on,
+ * for the rest of the attempt in which it is faced. A copy that lay on the mission as the attempt began is in the
+ * table's requirements already (`missionRowOnTable`), so the faced one adds nothing then: the raise counts once.
+ */
+export function raiseRequirements(raise: RequirementRaise): Play {
+  return (s) => {
+    const points = s.attempt.mission.points;
+    if (points < raise.minPoints) return;
+    if ((s.attempt.table.onMission ?? []).some((t) => modelOf(t)?.raisesRequirements === raise)) return;
+    s.requirements = s.requirements.map((b) => ({
+      ...b,
+      attrs: b.attrs.map((t) => t + requirementRaiseOf([raise], points, t)) as [number, number, number],
+    }));
+    s.trace?.(`  each attribute requirement below ${raise.below} is ${raise.amount} more`);
+  };
+}
 
 /** Category 4a: the fewest discards, up to the cap, that make the group fail `attribute>30+5×discards`. */
 export const discardCap = (a: PileAttempt) => (a.table.completedMissions >= 1 ? 6 : 3);
