@@ -75,7 +75,8 @@ an available ability, green for a selection. See it on `/decks/practice?fixture=
 theme colour (#2998): `HandPlayableRing` and `useHandPlayable` of
 `src/app/decks/practice/HandPlayableContext.tsx`, from `handPlayableOf` (`handPlayable.ts`). Blue is for
 a playable card; it is not the green of a selection or of the landed ring, nor the amber of an ability.
-The other cards are not dimmed; a drag of one shows its reason under the card. See it on
+The other cards are not dimmed; a drag of one shows a red no entry sign over the card (`DragNotPlayableSign`,
+#3235), and the open hand's card button gives the reason as its `title` and `aria-description`. See it on
 `/decks/practice?fixture=piles`.
 
 **A response is offered.** `TriggerOffers` (`src/app/decks/practice/TriggerOffers.tsx`): a small stack
