@@ -69,7 +69,7 @@ const VOCABULARIES = {
     read: 'fields',
   },
   'draw.count': {
-    file: 'src/lib/effectSteps.ts',
+    file: 'src/lib/instructions/draw.ts',
     type: 'DrawCount',
     read: 'kinds',
   },
