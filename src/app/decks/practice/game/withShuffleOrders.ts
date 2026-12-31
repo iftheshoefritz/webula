@@ -418,16 +418,6 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
             ];
       out = { ...out, order: shuffledIds([...table.drawDeck.filter((c) => !leaving.includes(c.id)), ...joining]) };
     }
-    // A removal of a random card of a source (#2689, Warrior's Resolve), and a return of a random personnel present
-    // (#2784, Rachel Garrett), carry their roll, so undo, redo and a reload take the same card. A random discard from the
-    // hand rolls in its game half (#3222, `game/instructions/discard.ts`).
-    if (
-      out.roll === undefined &&
-      steps.some(
-        (s) => (s.kind === 'return' && s.of.kind === 'randomPresent') || (s.kind === 'removeFromGame' && s.of.kind === 'randomFromSource'),
-      )
-    )
-      out = { ...out, roll: Math.random() };
     // A download played aboard a ship (#1811) is a play, so it checks uniqueness (#1821).
     const card = download && action.shipId && action.ids?.length === 1 ? table.drawDeck.find((c) => c.id === action.ids![0]) : undefined;
     const warnings =

@@ -5,7 +5,7 @@ import { GameAction, GameState, initialGameState } from '../../../app/decks/prac
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { runDraw } from '../../../app/decks/practice/game/instructions/draw';
-import { removedCardsOf } from '../../../app/decks/practice/game/removeFromGame';
+import { removedCardsOf } from '../../../app/decks/practice/game/instructions/removeFromGame';
 import { cardDefinitionOf } from '../../../lib/cards';
 import { MODIFIER_ROWS } from '../../../lib/modifiers';
 import { costFactsSource } from '../../../lib/costModels/factsSource';

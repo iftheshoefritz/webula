@@ -5,7 +5,22 @@ import { isEffectStepRecord, type EffectStepRecord } from '../../../app/decks/pr
 import { playEffectText } from '../../../app/decks/practice/gameLogText';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { isMovedRecordName, movedRollOf } from '../../../app/decks/practice/game/instructions';
-import { destroyThis, discardFromHand, draw, killRandom, killThis, type Instruction } from '../../../lib/effectSteps';
+import {
+  destroyThis,
+  discardFromHand,
+  draw,
+  killRandom,
+  killThis,
+  losePoints,
+  removeDilemmaFromGame,
+  removeFromDiscardUpTo,
+  returnEvent,
+  returnRandomPresent,
+  score,
+  scorePerPick,
+  type Instruction,
+  type RemoveFromGameInstruction,
+} from '../../../lib/effectSteps';
 import { initialTableState } from '../../../app/decks/practice/tableReducer';
 
 const text = (s: EffectStepRecord) => playEffectText({ steps: [s] });
@@ -80,6 +95,90 @@ describe('the records of a moved discard, kill and destroy (#3222)', () => {
     expect(recordStepName(killRandom())).toBe('killRandom');
     expect(recordStepName(killThis())).toBe('kill');
     expect(recordStepName(destroyThis())).toBe('destroy');
+  });
+});
+
+describe('the records of a moved score, return and removeFromGame (#3223)', () => {
+  it.each<[EffectStepRecord, string]>([
+    [{ step: 'score', points: 5 }, 'Scored 5 points'],
+    [{ step: 'score', points: 1 }, 'Scored 1 point'],
+    [{ step: 'score', points: -5 }, 'Lost 5 points'],
+    [{ step: 'return', cards: ['Rule of Acquisition #76'] }, 'Returned Rule of Acquisition #76 to hand'],
+    [{ step: 'return', cards: [] }, 'Returned no event'],
+    [{ step: 'return', cards: ['Invented Officer'], atRandom: true }, 'Returned Invented Officer to hand'],
+    [{ step: 'return', cards: [], atRandom: true }, 'Returned no personnel'],
+    [{ step: 'remove', removed: 'Invented Wall' }, 'Removed Invented Wall from the game'],
+    [{ step: 'remove', removed: 'Invented Wall', eventDilemma: true }, 'Removed Invented Wall from the game'],
+    [{ step: 'remove', cards: ['Invented Wall'] }, 'Removed Invented Wall, the top of the dilemma pile, from the game'],
+    [{ step: 'remove', cards: [] }, 'Removed no dilemma from the game'],
+    [{ step: 'remove', fromDiscard: ['Tricorder'] }, 'Removed Tricorder of the discard pile from the game'],
+    [{ step: 'remove', fromDiscard: ['Invented Wall'], drawn: true }, 'Removed Invented Wall of the dilemmas drawn from the game'],
+    [{ step: 'remove', fromDiscard: ['Kurn'], atRandom: true }, 'Removed Kurn at random of the discard pile from the game'],
+    [{ step: 'remove', fromDiscard: [], each: true }, 'Removed no card of the discard pile from the game'],
+    [{ step: 'remove', ownCard: ['Annexation Drone'] }, 'Removed Annexation Drone from the game'],
+    [{ step: 'remove', ownCard: [] }, 'Removed no card from the game'],
+    [{ step: 'remove', cards: ['Invented Wall'], scored: 5 }, 'Removed Invented Wall'],
+  ])('loads %j and reads it as before', (record, words) => {
+    expect(isEffectStepRecord(JSON.parse(JSON.stringify(record)))).toBe(true);
+    expect(text(record).toLowerCase()).toContain(words.toLowerCase());
+  });
+
+  it("loads the resolving event's own removal, which adds no clause of its own", () => {
+    expect(isEffectStepRecord({ step: 'remove', thisEvent: true })).toBe(true);
+    expect(text({ step: 'remove', thisEvent: true, drew: 1 }).toLowerCase()).toBe('drew 1 card');
+  });
+
+  // A return checks only its cards, as before the move: one refused record empties a saved game's whole log.
+  it('loads a return with any atRandom or another field, as before', () => {
+    expect(isEffectStepRecord({ step: 'return', cards: ['Data'], atRandom: 'yes', other: 1 })).toBe(true);
+  });
+
+  it.each([
+    { step: 'score' },
+    { step: 'score', points: 1.5 },
+    { step: 'score', points: '5' },
+    { step: 'return' },
+    { step: 'return', cards: 'Data' },
+    { step: 'remove' },
+    { step: 'remove', removed: '' },
+    { step: 'remove', thisEvent: false },
+    { step: 'remove', fromDiscard: 'Kurn' },
+    { step: 'remove', fromDiscard: [], atRandom: 'yes' },
+    { step: 'remove', ownCard: 'Annexation Drone' },
+    { step: 'remove', cards: [1] },
+  ])('refuses %j', (record) => {
+    expect(isEffectStepRecord(record)).toBe(false);
+  });
+
+  it('names the stage of each kind as before', () => {
+    expect(recordStepName(score(5))).toBe('score');
+    expect(recordStepName(losePoints(5))).toBe('score');
+    expect(recordStepName(scorePerPick(5))).toBe('score');
+    expect(recordStepName(returnEvent('Rule', []))).toBe('return');
+    expect(recordStepName(returnRandomPresent())).toBe('return');
+    expect(recordStepName(removeDilemmaFromGame())).toBe('remove');
+    expect(recordStepName(removeFromDiscardUpTo(4))).toBe('remove');
+  });
+
+  // Rachel Garrett's random return (#2784) and Warrior's Resolve's random removal (#2689): the page rolls before the
+  // dispatch (`withShuffleOrders`), and keeps a roll the action has.
+  it.each<[string, Instruction]>([
+    ['a random return', returnRandomPresent()],
+    [
+      'a random removal',
+      { kind: 'removeFromGame', of: { kind: 'randomFromSource', source: { kind: 'discardPile' } } } as RemoveFromGameInstruction,
+    ],
+  ])('rolls %s once, with or without an order', (_, step) => {
+    const action = { type: 'effectStep' as const };
+    const rolled = movedRollOf([step], initialTableState, action);
+    expect(typeof rolled?.roll).toBe('number');
+    expect(movedRollOf([step], initialTableState, { ...action, order: ['c1'] })).toEqual({
+      ...action,
+      order: ['c1'],
+      roll: expect.any(Number),
+    });
+    expect(movedRollOf([step], initialTableState, { ...action, roll: 0.5 })).toBeUndefined();
+    expect(movedRollOf([returnEvent('Rule', []), removeDilemmaFromGame(), score(5)], initialTableState, action)).toBeUndefined();
   });
 });
 

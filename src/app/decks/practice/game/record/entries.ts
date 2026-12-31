@@ -83,7 +83,6 @@ export type EffectRecordStepName =
   | 'examine'
   | 'download'
   | 'shuffle'
-  | 'score'
   | 'exchange'
   | 'choose'
   | 'affiliation'
@@ -91,9 +90,7 @@ export type EffectRecordStepName =
   | 'removeDamage'
   | 'unstop'
   | 'fromDiscard'
-  | 'return'
   | 'modify'
-  | 'remove'
   | 'option'
   | 'exchangeTop'
   | 'place'
@@ -246,8 +243,6 @@ export type EffectStepRecord = EffectStepTail &
     // Not Easily Avoided (#2152): the dilemma chosen and put on top of the shuffled dilemma pile; none from an empty pile.
     // With `toStack` (#2664, Machinations), the chosen dilemma went to the front of the dilemma stack.
     | { step: 'searchDilemmas'; card?: string; toStack?: true }
-    // The points a score instruction added (#1812), after the clamp of the score; below 0 for a loss (#2189).
-    | { step: 'score'; points: number }
     // The mission a `flipMission` instruction turned over (#2189), and whether it shows its back now.
     | { step: 'flipMission'; mission: string; flipped: boolean }
     // The segment a `beginSegment` instruction began (#2640, Quick Trip), and the hand limit it set for the rest of the turn.
@@ -350,9 +345,6 @@ export type EffectStepRecord = EffectStepTail &
     // The cards of the hand or of the top of the draw deck a place put beneath the player's mission of a card title
     // (#2909, Obol, Kol), by name; no `mission` when none of that title was there.
     | { step: 'cardsBeneath'; cards: string[]; mission?: string }
-    // The events a return put into the hand (#2553, Rule of Acquisition #76), by name; none when no candidate was in play.
-    // `atRandom` (#2784): one personnel present the page rolled, not events the player picked.
-    | { step: 'return'; cards: string[]; atRandom?: true }
     // The cards an order's change of numbers changed (#2557, Preeminent Precision, Face Off), by name, and the change.
     // With `skills` (#2605, Torture), the skills each card gained, once per level, from the card named `from`.
     // `total` (#2655): an addition to the player's total of the combat in progress, no card's change; `from` names the
@@ -372,23 +364,6 @@ export type EffectStepRecord = EffectStepTail &
         granted?: true;
         requirementAttributes?: number;
       }
-    // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
-    | { step: 'remove'; removed: string }
-    // The dilemma the trigger's `aboutToReturn` event named, removed from the game (#2637, Ambitious Intellect): its name.
-    | { step: 'remove'; removed: string; eventDilemma: true }
-    // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally), by name; none in a bot game or
-    // from an empty pile.
-    | { step: 'remove'; cards: string[] }
-    // The resolving event's own removal (#2545, Common Purpose's "Remove this event from the game."): the entry's `removed`
-    // names the event's end, so the record names no card.
-    | { step: 'remove'; thisEvent: true }
-    // The cards of the discard pile the player removed from the game (#2543, Bajoran Gratitude Festival), by name. With
-    // `drawn` (#2657, Frantic Probe), the drawn dilemmas of the attempt's choice instead. With `atRandom` (#2689, Warrior's
-    // Resolve), the card the page rolled, none of an empty discard pile.
-    // With `each` (#2639, Cultist Attack), every card of the discard pile that passed the instruction's test, with no pick.
-    | { step: 'remove'; fromDiscard: string[]; drawn?: true; atRandom?: true; each?: true }
-    // The trigger's own card removed from the game (#2457, Annexation Drone), by name; none when it was gone already.
-    | { step: 'remove'; ownCard: string[] }
     // Krim's take (#2026): the dilemma named, the copies taken from the bot's dilemma pile, and the completed mission
     // they went beneath; no `mission` when there was no completed mission or no copy.
     // `revealed` and `points` (#2620, My Patience Has Limits): the count of the copies revealed, and the points the
@@ -1329,7 +1304,6 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectReco
   'examine',
   'download',
   'shuffle',
-  'score',
   'exchange',
   'choose',
   'affiliation',
@@ -1337,9 +1311,7 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectReco
   'removeDamage',
   'unstop',
   'fromDiscard',
-  'return',
   'modify',
-  'remove',
   'option',
   'exchangeTop',
   'place',
@@ -1503,7 +1475,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       (s.taken === undefined || isNames(s.taken)) &&
       (s.discarded === undefined || isNames(s.discarded))
     );
-  if (s.step === 'score') return Number.isInteger(s.points);
   if (s.step === 'stopUsers') return isNames(s.cards);
   if (s.step === 'lose')
     return 'subtract' in s ? typeof s.subtract === 'string' && s.subtract !== '' && typeof s.mission === 'string' : isNames(s.cards);
@@ -1579,18 +1550,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
         ? s.skills === undefined && (s.from === undefined || (typeof s.from === 'string' && s.from !== ''))
         : s.total === undefined && isGainedSkills(s))
     );
-  if (s.step === 'remove') {
-    if ('thisEvent' in s) return s.thisEvent === true;
-    if ('fromDiscard' in s)
-      return (
-        isNames(s.fromDiscard) &&
-        (s.drawn === undefined || s.drawn === true) &&
-        (s.atRandom === undefined || s.atRandom === true) &&
-        (s.each === undefined || s.each === true)
-      );
-    if ('ownCard' in s) return isNames(s.ownCard);
-    return 'cards' in s ? isNames(s.cards) : typeof s.removed === 'string' && s.removed !== '';
-  }
   if (s.step === 'takeDilemmas')
     return (
       typeof s.named === 'string' &&

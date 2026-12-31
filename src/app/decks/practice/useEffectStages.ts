@@ -26,11 +26,10 @@ import {
   revealedBeneathCandidates,
   shipsThereFor,
 } from './game/place';
-import { gainsSkillsCandidates, modifyPickCandidates, playAsIfInHandCandidates, selectedCardsOf, sourceCardsOf } from './game/select';
+import { gainsSkillsCandidates, modifyPickCandidates, playAsIfInHandCandidates, selectedCardsOf } from './game/select';
 import { takeCandidates } from './game/take';
 import { downloadedShipOf } from './game/download';
 import { cardName } from './game/record/entryFor';
-import { returnPersonnelCandidates } from './game/returnToHand';
 import {
   pendingPlayEffectOf,
   pendingOrderOf,
@@ -98,13 +97,10 @@ import {
   completedMissionSlots,
   namedDilemmaCopies,
   discardPileCards,
-  destroyEventCandidates,
-  removableDilemmasOf,
   inPlayPlaceOf,
   placeBeneathMissionsOf,
   placeShipMissionsOf,
   yourShipCandidates,
-  scoreStepPoints,
   unstopCandidates,
   chooseOnePayable,
   costCandidates,
@@ -305,8 +301,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             : {}),
         };
       }
-      case 'score':
-        return { step: 'score', points: scoreStepPoints(table, step), onScore: () => send({}) };
       case 'playAsIfInHand': {
         // Kortar Slayer of Gods, Benjamin Sisko Master Chef (#2912): a confirm that opens the plays; the player then drags
         // each card out of the discard pile to where it is played, and the table charges it as a play from the hand.
@@ -1133,142 +1127,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onPay: () => send({}),
         };
       }
-      case 'return': {
-        // The verb return (#2553), Rule of Acquisition #76's "Return a Rule to its owner's hand.": the events in play of
-        // the test, the order's own card among them; every one when fewer than `count`, so none with none in play.
-        const of = step.of;
-        // Phlox Damaged Doctor (#2880): the personnel the trigger's use named, which a take returns with no input.
-        if (of.kind === 'eventSubject') return undefined;
-        // Rachel Garrett (#2784): a confirm, then the page rolls the personnel; with none present none returns.
-        if (of.kind === 'randomPresent')
-          return {
-            step: 'orderCost',
-            task: "Return one of your personnel present, at random, to his or her owner's hand",
-            action: 'Return',
-            count: 0,
-            noPick: true,
-            cards: [],
-            onPay: () => send({}),
-          };
-        // Willard Decker Recommended Replacement (#2910): one personnel of the test the player commands, his own card too.
-        if (of.kind === 'commandedPersonnel') {
-          const cards = returnPersonnelCandidates(table, of.test);
-          return {
-            step: 'orderCost',
-            task: `Return ${of.testText} to his or her owner's hand`,
-            action: 'Return',
-            count: Math.min(1, cards.length),
-            cards,
-            ...(cards.length ? {} : { noPick: true as const }),
-            onPay: (ids) => send({ ids }),
-          };
-        }
-        const cards = destroyEventCandidates(table, of.exactly?.test);
-        const count = Math.min(of.exactly?.count ?? 1, cards.length);
-        return {
-          step: 'orderCost',
-          task: `Return ${of.exactly ? `a ${of.exactly.testText}` : 'an event'} to its owner's hand`,
-          action: 'Return',
-          count,
-          cards,
-          ...(count === 0 ? { noPick: true as const } : {}),
-          onPay: (ids) => send({ ids }),
-        };
-      }
-      case 'removeFromGame':
-        // The verb remove from the game (#2297): its pick, Borg Nanoprobes' (#2013) dilemma with no card on it, in the
-        // core or on a mission card. The top of the dilemma pile and the cards revealed this way take no input.
-        // The resolving event's own removal (#2545, Common Purpose) is a confirm, so the player makes the play's choice
-        // first, and Cancel stays until then.
-        if (step.of.kind === 'thisCard') {
-          return {
-            step: 'orderCost',
-            // An order's interrupt (#2697, Historical Monitor); an order's event in the core (#2653, Point Blank Strike) is
-            // an event.
-            task:
-              pendingOrder && !table.core.some((c) => c.id === pendingOrder.id)
-                ? 'Remove this interrupt from the game'
-                : 'Remove this event from the game',
-            action: 'Remove',
-            count: 0,
-            noPick: true,
-            cards: [],
-            onPay: () => send({}),
-          };
-        }
-        // Warrior's Resolve (#2689): a confirm, then the page rolls the card of the source; an empty one removes none.
-        if (step.of.kind === 'randomFromSource') {
-          return {
-            step: 'orderCost',
-            task: `Remove a random card in ${cardSourceText(step.of.source)} from the game`,
-            action: 'Remove',
-            count: 0,
-            noPick: true,
-            cards: [],
-            onPay: () => send({}),
-          };
-        }
-        // Cultist Attack (#2639): a confirm, then each card of the test leaves the game, with no pick.
-        if (step.of.kind === 'eachFromSource') {
-          return {
-            step: 'orderCost',
-            // Machinations (#2664): every drawn dilemma.
-            task:
-              step.of.source.kind === 'drawnDilemmas'
-                ? 'Remove the dilemmas you drew from the game'
-                : `Remove each ${step.of.testText} in ${cardSourceText(step.of.source)} from the game`,
-            action: 'Remove',
-            count: 0,
-            noPick: true,
-            cards: [],
-            onPay: () => send({}),
-          };
-        }
-        // Bajoran Gratitude Festival (#2543): 0 to `upTo` cards of the discard pile, not those already removed.
-        if (step.of.kind === 'pickedFromSource') {
-          const cards = sourceCardsOf(table, step.of.source);
-          const most = Math.min(step.of.upTo, cards.length);
-          // Frantic Probe (#2657): "one or more of those dilemmas", at least `atLeast` of the drawn dilemmas.
-          // Dukat Pah-Wraith Puppet (#3044): with `orEach`, each card when the source holds fewer.
-          const least = step.of.orEach ? Math.min(step.of.atLeast ?? 0, cards.length) : (step.of.atLeast ?? 0);
-          return {
-            step: 'orderCost',
-            task:
-              step.of.source.kind === 'drawnDilemmas'
-                ? `Remove ${least ? `${least} or more` : 'any'} of the dilemmas you drew from the game`
-                : // Winn Adami (#2849): "two cards", no fewer.
-                  `Remove ${step.of.atLeast === step.of.upTo ? '' : 'up to '}${step.of.upTo} cards in your discard pile from the game`,
-            action: 'Remove',
-            count: most,
-            upTo: true,
-            ...(least ? { accepts: (ids: string[]) => ids.length >= least } : {}),
-            cards,
-            onPay: (ids) => send({ ids }),
-          };
-        }
-        if (step.of.kind !== 'pickedDilemma') return undefined;
-        return {
-          step: 'removeDilemma',
-          cards: removableDilemmasOf(table, step.of),
-          placeOf: (id) => inPlayPlaceOf(table, id),
-          ...(step.of.pileTop !== undefined
-            ? {
-                what: {
-                  task: 'Choose one of the dilemmas you examined to remove from the game',
-                  none: 'The dilemma pile is empty: nothing to remove.',
-                },
-              }
-            : {}),
-          ...(step.of.onMission
-            ? {
-                what: {
-                  task: `Choose ${step.of.onMission.testText} on a mission to remove from the game`,
-                  none: `No ${step.of.onMission.testText.replace(/^an? /, '')} is on a mission: nothing to remove.`,
-                },
-              }
-            : {}),
-          onRemove: (id) => send({ ids: [id] }),
-        };
       case 'exchange': {
         // The verb exchange (#2302) owns its prompt, by its places.
         const affiliation = exchangeAffiliationOf(step);
