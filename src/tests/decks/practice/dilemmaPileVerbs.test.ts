@@ -5,7 +5,7 @@
 // step wrote before it, so a saved game reads the same, and emits its own event. The cards are invented.
 import type { PendingOrder } from '../../../app/decks/practice/game/pending';
 import { isPlayEffectRecord, type EffectStepRecord, type RecordEntry } from '../../../app/decks/practice/game/record/entries';
-import { runRemoveDamage } from '../../../app/decks/practice/game/removeDamage';
+import { runRemoveDamage } from '../../../app/decks/practice/game/instructions/removeDamage';
 import { runRemoveFromGame } from '../../../app/decks/practice/game/instructions/removeFromGame';
 import { removeFromGame } from '../../../app/decks/practice/game/removeFromGame';
 import { recordStepName, runStage } from '../../../app/decks/practice/game/runStage';

@@ -7,6 +7,12 @@ import { recordStepName, runStage } from '../../../app/decks/practice/game/runSt
 import { isMovedRecordName, movedRollOf, movedRolls } from '../../../app/decks/practice/game/instructions';
 import {
   beginCombat,
+  chooseAffiliation,
+  chooseSkill,
+  fromDiscardToHand,
+  nameCard,
+  playFromDiscardAsIfInHand,
+  removeDamage,
   beginEngagement,
   cannotAttemptEventMissionThisTurn,
   cannotBeginCombatThisTurn,
@@ -529,6 +535,98 @@ describe('the records of a moved combat, join and preventEngagement (#3226)', ()
       const pending = { entry: 0, name: 'src', target: { source: 'src', index: 0 }, stage, steps: [begin] };
       const subject = { kind: 'trigger', pending, stage };
       return runStage(initialGameState(inProgress), subject as unknown as Parameters<typeof runStage>[1], input);
+    };
+    expect(run([step])).not.toBeNull();
+    expect(run([draw(1)])).not.toBeNull();
+    expect(run([draw(1), step])).toBeNull();
+  });
+});
+
+describe('the records of a moved playAsIfInHand, nameCard, removeDamage, chooseValue and take (#3228)', () => {
+  it.each<[EffectStepRecord, string]>([
+    [
+      { step: 'playAsIfInHand', cards: ['Worf', 'Kurn'], ids: ['a', 'b'], upTo: 2, testText: 'Klingon personnel' },
+      'may play up to 2 Klingon personnel from the discard pile as if in hand: Worf and Kurn',
+    ],
+    [{ step: 'playAsIfInHand', cards: [], ids: [], upTo: 1, testText: 'Artifact' }, 'has no Artifact in the discard pile to play'],
+    [{ step: 'name', named: 'Invented Dilemma' }, 'named Invented Dilemma'],
+    [
+      { step: 'removeDamage', card: 'Invented Damage', ship: 'Invented Ship', to: 'dilemmaPile' },
+      'removed Invented Damage from Invented Ship to the bottom of the dilemma pile',
+    ],
+    [
+      { step: 'removeDamage', card: 'Invented Damage', ship: 'Invented Ship', to: 'removed' },
+      'removed Invented Damage from Invented Ship from the game',
+    ],
+    [{ step: 'removeDamage', from: 'one of your ships' }, 'removed no Damage card from one of your ships'],
+    [{ step: 'removeDamage', ship: 'Invented Ship' }, 'found no Damage card on Invented Ship'],
+    [{ step: 'removeDamage' }, 'removed no Damage card (not aboard a ship)'],
+    [{ step: 'choose', skill: 'Medical' }, 'chose Medical'],
+    [{ step: 'choose', skill: 'Medical', forOpponent: true }, 'named Medical for the opponent'],
+    [{ step: 'affiliation', card: 'Invented Observer', affiliation: 'bajoran' }, 'Invented Observer became Bajoran'],
+    [{ step: 'affiliation', card: 'Invented Observer' }, 'Invented Observer became no other affiliation'],
+    [{ step: 'fromDiscard', cards: ['Invented Card'], to: 'hand' }, 'took Invented Card from the discard pile into hand'],
+    [
+      { step: 'fromDiscard', cards: [], to: 'hand', prevented: { by: 'Invented Prevent', cards: ['Invented Card'] } },
+      'took no card from the discard pile into hand, Invented Prevent prevented the take of Invented Card and placed it on the bottom of the draw deck',
+    ],
+    [
+      { step: 'fromDiscard', cards: ['Invented Card'], fromBotBrig: ['Invented Card'] },
+      "took Invented Card from the opponent's brig into hand",
+    ],
+    // The shapes a place (`to: 'attempt'`, `fromShip`) and an exchange (`fromDeck`) write.
+    [
+      { step: 'fromDiscard', cards: ['Invented Crew'], to: 'attempt', fromShip: 'Invented Ship' },
+      'placed Invented Crew from Invented Ship in the mission attempt',
+    ],
+    [
+      { step: 'fromDiscard', cards: ['Invented A'], fromDeck: ['Invented B'] },
+      'exchanged Invented A of the discard pile with Invented B of the draw deck',
+    ],
+  ])('loads %j and reads it as before', (record, expected) => {
+    expect(isEffectStepRecord(JSON.parse(JSON.stringify(record)))).toBe(true);
+    expect(text(record)).toBe(expected);
+  });
+
+  it.each([
+    { step: 'playAsIfInHand', cards: ['Worf'], ids: [], upTo: 1, testText: 'Klingon personnel' },
+    { step: 'name', named: '' },
+    { step: 'removeDamage', card: 'Invented Damage', ship: 'Invented Ship', to: 'hand' },
+    { step: 'removeDamage', from: 'one of your ships', card: 'Invented Damage' },
+    { step: 'choose', skill: '' },
+    { step: 'affiliation', card: '' },
+    { step: 'fromDiscard', cards: 'Invented Card' },
+    { step: 'fromDiscard', cards: [], prevented: { by: 1, cards: [] } },
+  ])('refuses %j', (record) => {
+    expect(isEffectStepRecord(record)).toBe(false);
+  });
+
+  it('names the stage of each kind as before', () => {
+    expect(recordStepName(playFromDiscardAsIfInHand(2, 'Klingon personnel', []))).toBe('playAsIfInHand');
+    expect(recordStepName(nameCard({ kind: 'dilemma' }))).toBe('name');
+    expect(recordStepName(removeDamage())).toBe('removeDamage');
+    expect(recordStepName(chooseSkill([]))).toBe('choose');
+    expect(recordStepName(chooseAffiliation(3))).toBe('affiliation');
+    expect(recordStepName(fromDiscardToHand(1, 'card', []))).toBe('fromDiscard');
+  });
+
+  // Each of the five leads its stage, as it did below the guard of `runStage` before the move: a stage that holds one
+  // after another instruction is refused whole.
+  it.each<[string, Instruction, 'order' | 'trigger', Record<string, unknown>]>([
+    ['playAsIfInHand', playFromDiscardAsIfInHand(1, 'Artifact', []), 'trigger', {}],
+    ['nameCard', nameCard({ kind: 'dilemma' }), 'trigger', { name: 'Invented Dilemma' }],
+    ['removeDamage', removeDamage(), 'trigger', { ids: [] }],
+    ['chooseValue', chooseAffiliation(3), 'order', {}],
+    ['take', fromDiscardToHand(1, 'card', []), 'trigger', { ids: [] }],
+  ])('refuses a %s that does not lead its stage', (_, step, kind, input) => {
+    const run = (steps: Instruction[]) => {
+      const stage = { index: 0, lead: steps[0], steps, may: false };
+      const pending =
+        kind === 'order'
+          ? { entry: 0, id: 'src', name: 'src', stage, steps: [] }
+          : { entry: 0, name: 'src', target: { source: 'src', index: 0 }, stage };
+      const subject = { kind, pending, stage };
+      return runStage(initialGameState(initialTableState), subject as unknown as Parameters<typeof runStage>[1], input);
     };
     expect(run([step])).not.toBeNull();
     expect(run([draw(1)])).not.toBeNull();

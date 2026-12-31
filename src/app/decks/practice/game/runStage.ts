@@ -7,9 +7,6 @@ import { SKILLS } from '../../../../lib/missionRequirements';
 import { skillLevelsOf } from '../../../../lib/attemptAbilities';
 import { skillsNowOf, skillsOfItsMissionOf } from '../attemptAbilities';
 import {
-  chooseAffiliationOptions,
-  chooseSkillOptions,
-  nameCardTitles,
   discardPileCards,
   placeBeneathMissionsOf,
   placeShipMissionsOf,
@@ -29,7 +26,6 @@ import {
   examinesDrawDeck,
   handCount,
   drawToSpendCount,
-  type ChooseValueOf,
   type DownloadRoute,
   downloadPickAllows,
   type DownloadTest,
@@ -43,7 +39,6 @@ import {
   pickedAttributeChangesOf,
 } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
-import { dilemmasBeneathMissionsTitles, nameableRegions } from '../dilemmaTitles';
 import { costFactsOf } from '../costFacts';
 import {
   type EffectRecordStepName,
@@ -57,10 +52,9 @@ import { cardName, missionName } from './record/entryFor';
 import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
-import { gainsSkillsCandidates, modifyPickCandidates, playAsIfInHandCandidates, selectedCardsOf } from './select';
+import { gainsSkillsCandidates, modifyPickCandidates, selectedCardsOf } from './select';
 import { runRequirementAttributesChange, setStatus, setUntil } from './stop';
 import { attemptedMissionRequirementSkillsOf, withAttemptedMissionSpan } from '../attempt';
-import { runTake } from './take';
 import {
   downloadHeadquartersTakes,
   handPlaceCandidates,
@@ -75,7 +69,6 @@ import {
   type PlacePick,
   withDrawnCount,
 } from './place';
-import { runRemoveDamage } from './removeDamage';
 import { beginGroupsOf, ownAttributeOf, strengthCombatOf, withCombatAddition } from './combat';
 import { tableViewOf } from '../tableView';
 import { costStepsPaid } from './costs';
@@ -88,7 +81,6 @@ import {
   downloadIntoAwayTeam,
   downloadIntoHand,
   downloadOntoDrawDeck,
-  downloadedShipOf,
   INTO_ITS_AWAY_TEAM,
   ON_TOP_OF_THE_DRAW_DECK,
 } from './download';
@@ -105,32 +97,23 @@ import {
 } from './pending';
 import { unhandledKind } from '../../../../lib/unhandledKind';
 
-// The name a record of a `chooseValue` keeps (#2330): the names of the instructions it replaced, so a save from before loads.
-const chooseValueRecordName = (of: ChooseValueOf): EffectRecordStepName => (of.kind === 'skill' ? 'choose' : 'affiliation');
-
 /** The name a record gives the stage led by `step` (#1863). */
 export const recordStepName = (step: Instruction): EffectRecordStepName =>
   isMovedInstruction(step)
     ? runnerOf(step).recordName(step)
-    : step.kind === 'chooseValue'
-      ? chooseValueRecordName(step.of)
-      : step.kind === 'nameCard'
-        ? 'name'
-        : step.kind === 'take'
-          ? 'fromDiscard'
-          : step.kind === 'takeNamedDilemmas'
-            ? 'takeDilemmas'
-            : step.kind === 'chooseOne'
-              ? 'option'
-              : step.kind === 'changeDraw' || step.kind === 'changeSpend'
-                ? 'attemptChange'
-                : step.kind === 'place'
-                  ? placeRecordName(step)
-                  : step.kind === 'exchange'
-                    ? exchangeRecordName(step)
-                    : step.kind === 'searchDilemmaPile'
-                      ? 'searchDilemmas'
-                      : step.kind;
+    : step.kind === 'takeNamedDilemmas'
+      ? 'takeDilemmas'
+      : step.kind === 'chooseOne'
+        ? 'option'
+        : step.kind === 'changeDraw' || step.kind === 'changeSpend'
+          ? 'attemptChange'
+          : step.kind === 'place'
+            ? placeRecordName(step)
+            : step.kind === 'exchange'
+              ? exchangeRecordName(step)
+              : step.kind === 'searchDilemmaPile'
+                ? 'searchDilemmas'
+                : step.kind;
 
 // Whether the player commands a personnel that passes `test`, stopped or not, never the brig (#2152): "If you command a
 // [Fut] or [Pa] personnel".
@@ -819,70 +802,6 @@ export function runStage(
       };
       continue;
     }
-    if (step.kind === 'take') {
-      // The verb take (#2360, `game/take.ts`): U.S.S. Phoenix's (#2197) card of the test into the hand, one while one is
-      // there, revealed to all players; Kira Nerys's (#2264) from the bot's brig too; Elder T'Pol's (#2282) each card
-      // removed from the game of the test into the draw deck.
-      const ran = runTake(run.table, step, input.ids);
-      if (!ran) return null;
-      run.table = ran.table;
-      run.record = ran.record;
-      continue;
-    }
-    if (step.kind === 'chooseValue') {
-      if (step.of.kind === 'skill') {
-        // Renewal Scroll (#1837): one skill of the card the order's cost placed on its card, kept on that card; A Royal
-        // Welcome (#2698): any skill less its exclusions, named for the opponent.
-        // Benjamin Finney Bitter Records Officer (#3090): a play's, kept on the played card.
-        if ((subject.kind !== 'order' && subject.kind !== 'play') || typeof input.skill !== 'string') return null;
-        if (!chooseSkillOptions(run.table, subject.pending.id, step.of).includes(input.skill)) return null;
-        // Benjamin Sisko Outlaw (#3054): a pick that lasts while the card stays in play.
-        run.table = tableReducer(run.table, {
-          type: 'setNamed',
-          id: subject.pending.id,
-          named: input.skill,
-          ...(step.of.inPlay ? { namedInPlay: true as const } : {}),
-        });
-        run.record = { step: 'choose', skill: input.skill, ...(step.of.forOpponent ? { forOpponent: true as const } : {}) };
-        continue;
-      }
-      if (step.of.kind === 'affiliation' && step.of.anyOn) {
-        // Sector 21396 Commandeer Prototype (#2823): any affiliation, kept on the ship the download before it placed, which
-        // the download's stage always places.
-        const ship = downloadedShipOf(run.table, recordsSoFar(start, subject));
-        if (!ship || typeof input.affiliation !== 'string' || !chooseAffiliationOptions(run.table, step.of).includes(input.affiliation))
-          return null;
-        run.table = tableReducer(run.table, { type: 'setKeptAffiliation', id: ship.id, affiliation: input.affiliation });
-        run.record = { step: 'affiliation', card: cardName(start, ship.id), affiliation: input.affiliation };
-        continue;
-      }
-      if (step.of.kind === 'affiliation') {
-        // Mitena Haro Planted Observer (#2025): an affiliation of `chooseAffiliationOptions`, kept on the order's card. With
-        // none to pick the instruction takes no pick, and executing the order again ends the earlier effect.
-        if (subject.kind !== 'order') return null;
-        const options = chooseAffiliationOptions(run.table, step.of);
-        if (
-          options.length === 0
-            ? input.affiliation !== undefined
-            : typeof input.affiliation !== 'string' || !options.includes(input.affiliation)
-        ) {
-          return null;
-        }
-        run.table = tableReducer(run.table, {
-          type: 'setKeptAffiliation',
-          id: subject.pending.id,
-          ...(input.affiliation ? { affiliation: input.affiliation } : {}),
-        });
-        run.record = {
-          step: 'affiliation',
-          card: cardName(start, subject.pending.id),
-          ...(input.affiliation ? { affiliation: input.affiliation } : {}),
-        };
-        continue;
-      }
-      // An `of` that none of the blocks above handles changes nothing, as before.
-      continue;
-    }
     if (step.kind === 'chooseOne') {
       // Two of Nine Transtator Drone (#2018), an event's resolve (#2530, Tacking Into the Wind): the choice changes no
       // card; the option's instructions are the stages after it.
@@ -917,45 +836,6 @@ export function runStage(
         }
       }
       run.record = { step: 'option', option: input.option, text: option.text, ...paidNames };
-      continue;
-    }
-    if (step.kind === 'removeDamage') {
-      // The verb remove damage (#2297, `game/removeDamage.ts`): B'Elanna Torres Straightforward Engineer (#2019), one
-      // Damage card on her ship. A trigger's ship (#2188) is its source: the ship of the removal of damage at a
-      // headquarters, or a ship at Tellarite Cargo Lane's mission. A play's (#2849, The Doctor Emergency Command
-      // Hologram) is the played card.
-      if ((subject.kind !== 'order' && subject.kind !== 'trigger' && subject.kind !== 'play') || !Array.isArray(input.ids)) return null;
-      const sourceId = subject.kind === 'trigger' ? subject.pending.target.source : subject.pending.id;
-      const ran = runRemoveDamage(run.table, step, sourceId, input.ids);
-      if (!ran) return null;
-      run.table = ran.table;
-      run.record = ran.record;
-      continue;
-    }
-    if (step.kind === 'nameCard') {
-      // Data From the City of Rateg, Roger Korby (#2024): a card title, kept on the order's card, or on the played card
-      // of a "when you play" effect (#1789). A dilemma, or a dilemma or an event, may be any title, as the named dilemma of a
-      // `nameDilemma` cost choice; a commanded personnel must be one of `nameCardTitles`. A trigger's name is kept on its
-      // source card, Sendrii System's on the mission card (#2150).
-      if ((subject.kind !== 'order' && subject.kind !== 'play' && subject.kind !== 'trigger') || typeof input.name !== 'string')
-        return null;
-      const named = input.name.trim();
-      if (!named) return null;
-      const holder = subject.kind === 'trigger' ? subject.pending.target.source : subject.pending.id;
-      if (step.of.kind === 'commandedPersonnel' && !nameCardTitles(run.table, step.of, holder).includes(named)) return null;
-      // A dilemma beneath one of the player's missions (#2920) must be one of them.
-      if (step.of.kind === 'beneathYourMissions' && !dilemmasBeneathMissionsTitles(run.table).includes(named)) return null;
-      // A region (#2954) must be one of the card data's.
-      if (step.of.kind === 'region' && !nameableRegions().includes(named)) return null;
-      // A name that lasts the turn (#2920) keeps the turn it was named in, as a `nameDilemma` cost choice's (#2141); one
-      // that lasts while the card is in play (#2954) is marked so.
-      run.table = tableReducer(run.table, {
-        type: 'setNamed',
-        id: holder,
-        named,
-        ...(step.until === 'turn' ? { namedTurn: run.table.turn } : step.until === 'inPlay' ? { namedInPlay: true as const } : {}),
-      });
-      run.record = { step: 'name', named };
       continue;
     }
     if (step.kind === 'unrevealedDilemma') {
@@ -1063,21 +943,6 @@ export function runStage(
       // number of cards in hand)" lifts the hand limit until the end of the turn, so the segment asks for no discard.
       run.table = { ...run.table, segment: step.segment, ...(step.handLimit ? { handLimit: step.handLimit } : {}) };
       if (lead) run.record = { step: 'beginSegment', segment: step.segment, ...(step.handLimit ? { handLimit: step.handLimit } : {}) };
-      continue;
-    }
-    if (step.kind === 'playAsIfInHand') {
-      // Kortar Slayer of Gods, Benjamin Sisko Master Chef (#2912): no card moves. The record names the cards of the
-      // discard pile that pass the test, and opens up to `upTo` plays of them as if from the hand (`pendingDiscountsOf`),
-      // which the player makes with the table's own play. With none there the instruction has no effect.
-      const cards = playAsIfInHandCandidates(run.table, step);
-      if (lead)
-        run.record = {
-          step: 'playAsIfInHand',
-          cards: cards.map((c) => cardName(run.table, c.id)),
-          ids: cards.map((c) => c.id),
-          upTo: step.upTo,
-          testText: step.testText,
-        };
       continue;
     }
     if (step.kind === 'flipPile') {

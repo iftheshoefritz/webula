@@ -312,7 +312,10 @@ the builders, `follows`) and its game half in `src/app/decks/practice/game/instr
 `leadsWithoutInput`, its records with their check and their log text, and its random roll), each with an entry
 in its folder's registry, `index.ts`. Today `draw` (#3219, #3217), `discard`, `kill` and `destroy` (#3222),
 `return`, `removeFromGame` and `score` (#3223), `stop`, `unstop`, `lose` and `forbid` (#3224), `examine`,
-`reveal` and `shuffle` (#3225), and `combat`, `join` and `preventEngagement` (#3226) are moved.
+`reveal` and `shuffle` (#3225), `combat`, `join` and `preventEngagement` (#3226), and `playAsIfInHand`, `nameCard`,
+`removeDamage`, `chooseValue` and `take` (#3228) are moved. `take`'s half owns the record `fromDiscard` whole, its check
+and every clause, though `place` and `exchange` write it too. `recordsSoFar`, the effect's records before the stage,
+which `chooseValue` reads, is in `game/pending.ts`.
 Every other kind is still a case of
 the old `switch` at each site (`isAutomaticInstruction`, `runStage`, `stageNeedsNoInput`, `stageView`,
 `recordStepName`, `effectStageClauses`, `isEffectStepRecord`, `withShuffleOrders`), which asks the registry first
@@ -493,7 +496,7 @@ Duranja's "place it on top of your deck" puts its pick on the `drawDeckTop`, wit
 `placed`, with the cards found in the draw deck. The record stays `fromDiscard`, with `to: 'deckTop'` for
 the top, so a saved game replays and reads as before.
 
-A take into the hand is its own verb, `take` (#2360, `game/take.ts`), since the hand is not in play and
+A take into the hand is its own verb, `take` (#2360, `game/instructions/take.ts`), since the hand is not in play and
 a take there is no place. Glossary › discarding (p. 17): "Whenever you take a card from your discard
 pile, you must reveal that card to all players", so the cards go to the hand through the show primitive,
 shown to all players. Its selector is `TakeOf`: `pickedFromSource`, the cards of a source that pass a
@@ -523,7 +526,7 @@ their shape, and its event is `shuffled`, with the pile and whether the hand joi
 Setting Up the Game (p. 6), "Shuffle your dilemma pile … Shuffle your deck". No row listens yet.
 
 The dilemma pile's verbs are `removeFromGame` and `removeDamage`, both on the move primitive (#2297,
-`game/removeFromGame.ts` and `game/removeDamage.ts`). Glossary › remove from the game (p. 19): "do not
+`game/removeFromGame.ts` and `game/instructions/removeDamage.ts`). Glossary › remove from the game (p. 19): "do not
 place it in any discard pile. Instead, separate it from all other cards in the game." The table keeps
 such a card in the discard pile, flagged, and the same helper removes a bot dilemma placed on the table.
 Its selector is `RemoveOf`: Borg Nanoprobes' `pickedDilemma`, Rayva Bureaucratic Ally's `dilemmaPileTop`,

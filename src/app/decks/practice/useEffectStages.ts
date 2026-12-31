@@ -25,10 +25,7 @@ import {
   revealedBeneathCandidates,
   shipsThereFor,
 } from './game/place';
-import { gainsSkillsCandidates, modifyPickCandidates, playAsIfInHandCandidates, selectedCardsOf } from './game/select';
-import { takeCandidates } from './game/take';
-import { downloadedShipOf } from './game/download';
-import { cardName } from './game/record/entryFor';
+import { gainsSkillsCandidates, modifyPickCandidates, selectedCardsOf } from './game/select';
 import {
   pendingPlayEffectOf,
   pendingOrderOf,
@@ -75,15 +72,9 @@ import { costFactsOf } from './costFacts';
 import { CardInstance, findInstanceAnywhere, handLimitOf, resolvingTop } from './tableReducer';
 import { resolvingTopRecord } from './game/effectInProgress';
 import {
-  chooseSkillCardOf,
-  chooseSkillOptions,
-  chooseAffiliationOptions,
-  removeDamageShipsOf,
-  removeDamageCandidates,
   completedMissionSlots,
   namedDilemmaCopies,
   discardPileCards,
-  inPlayPlaceOf,
   placeBeneathMissionsOf,
   placeShipMissionsOf,
   yourShipCandidates,
@@ -220,73 +211,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             : {}),
         };
       }
-      case 'playAsIfInHand': {
-        // Kortar Slayer of Gods, Benjamin Sisko Master Chef (#2912): a confirm that opens the plays; the player then drags
-        // each card out of the discard pile to where it is played, and the table charges it as a play from the hand.
-        const n = playAsIfInHandCandidates(table, step).length;
-        return {
-          step: 'orderCost',
-          task: n
-            ? `Play ${step.upTo > 1 ? 'up to ' : ''}${step.upTo} ${step.testText} from your discard pile as if in hand: after this, drag ${step.upTo > 1 ? 'each' : 'it'} from the discard pile to where you play it`
-            : `Your discard pile has no ${step.testText} to play`,
-          action: n ? 'Play' : 'Done',
-          count: 0,
-          noPick: true,
-          cards: [],
-          onPay: () => send({}),
-        };
-      }
-      case 'chooseValue': {
-        // Sector 21396 Commandeer Prototype (#2823): any affiliation, for the ship the download before it placed. A trigger's
-        // stage has no `sourceId`.
-        if (step.of.kind === 'affiliation' && step.of.anyOn) {
-          const ship = downloadedShipOf(table, pendingOrder?.steps ?? pendingTrigger?.steps ?? played?.steps ?? []);
-          if (!ship) return undefined;
-          return {
-            step: 'chooseAffiliation',
-            affiliations: chooseAffiliationOptions(table, step.of),
-            prompt: `Name an affiliation: ${cardName(table, ship.id)} becomes that affiliation`,
-            ...(ship.keptAffiliation ? { current: ship.keptAffiliation } : {}),
-            onChoose: (affiliation) => send(affiliation ? { affiliation } : {}),
-          };
-        }
-        if (step.of.kind === 'skill') {
-          // Benjamin Finney Bitter Records Officer (#3090): a play's, kept on the played card.
-          const holder = sourceId ?? played?.id;
-          if (!holder) return undefined;
-          // Renewal Scroll (#1837): a skill of the card the order placed on its card.
-          // Benjamin Sisko Outlaw (#3054): the card's own choice, each chip in its words; no placed card.
-          if (step.of.among)
-            return {
-              step: 'chooseSkill',
-              prompt: 'Choose one for this personnel to gain',
-              skills: chooseSkillOptions(table, holder, step.of),
-              labels: step.of.among.map((o) => o.text),
-              onChoose: (skill) => send({ skill }),
-            };
-          const card = chooseSkillCardOf(table, holder);
-          return {
-            step: 'chooseSkill',
-            ...(card ? { card } : {}),
-            // A Royal Welcome (#2698): any skill, named for the opponent.
-            ...(step.of.anySkill ? { prompt: step.of.forOpponent ? 'Name a skill for your opponent' : 'Name a skill' } : {}),
-            skills: chooseSkillOptions(table, holder, step.of),
-            onChoose: (skill) => send({ skill }),
-          };
-        }
-        if (!sourceId) return undefined;
-        // A skill the target has (#2331), or another personnel's (#2401), or a species it becomes (#2945), is the value of
-        // an attempt ability's gain: an effect has no target.
-        if (step.of.kind === 'skillItHas' || step.of.kind === 'skillOfPersonnel' || step.of.kind === 'species') return undefined;
-        // Mitena Haro Planted Observer (#2025): the affiliations of which the player commands three personnel.
-        const current = findInstanceAnywhere(table, sourceId)?.instance.keptAffiliation;
-        return {
-          step: 'chooseAffiliation',
-          affiliations: chooseAffiliationOptions(table, step.of),
-          ...(current ? { current } : {}),
-          onChoose: (affiliation) => send(affiliation ? { affiliation } : {}),
-        };
-      }
       case 'chooseOne': {
         // An option with a cost (#2567): the options the player can pay as chips, the first chosen at first, and the
         // pick of the chosen one's stop, or (#2865) of its reveal; the button pays it and chooses the option. A cost with
@@ -323,29 +247,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onChoose: (option) => send({ option: offered[option] }),
         };
       }
-      case 'removeDamage': {
-        // B'Elanna Torres Straightforward Engineer (#2019): a Damage card on the ship the order's card is aboard. A
-        // trigger's (#2188): on the ship of the removal of damage at a headquarters, or on a ship at its mission. A play's
-        // (#2849): the played card.
-        const holder = sourceId ?? played?.id ?? pendingTrigger?.target.source;
-        if (!holder) return undefined;
-        return {
-          step: 'removeDamage',
-          ships: removeDamageShipsOf(table, holder, step),
-          ...(step.ship ? { shipText: step.ship.text } : {}),
-          cards: removeDamageCandidates(table, holder, step),
-          placeOf: (id) => inPlayPlaceOf(table, id),
-          onRemove: (ids) => send({ ids }),
-        };
-      }
-      case 'nameCard':
-        // Data From the City of Rateg, Roger Korby (#2024): a dilemma title, or a personnel the player commands; the
-        // play of an event on a mission card (#1789): a dilemma or an event.
-        return {
-          step: 'nameCard',
-          ...nameCardOptionsOf(step.of, sourceId ?? pendingTrigger?.target.source),
-          onName: (name) => send({ name }),
-        };
       case 'takeNamedDilemmas':
         // Krim Thoughtful Tactician (#2026): a dilemma of the bot's, and the completed mission its copies go beneath; with
         // `removeOne` (#2513), no mission: the first copy is removed from the game.
@@ -802,67 +703,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const count = of.upTo === 'any' ? cards.length : of.upTo;
         const task = of.upTo === 'any' ? `Place any ${of.testText} on this event` : `Place up to ${of.upTo} ${of.testText} on this event`;
         return { step: 'orderCost', task, action: 'Place', count, upTo: true, cards, onPay: (ids) => send({ ids }) };
-      }
-      case 'take': {
-        // The verb take (#2360), the panel's words the selector's and the destination's.
-        const of = step.of;
-        const cards = takeCandidates(table, of);
-        // Elder T'Pol (#2282): each card removed from the game of the test, with no pick. Rebuilding the Fleet (#2639):
-        // each of the discard pile.
-        if (of.kind === 'eachFromSource') {
-          // Benjamin Sisko Man of Two Worlds (#2879): each card removed from the game of the test, back in the discard pile.
-          if (step.to.kind === 'discardPile')
-            return {
-              step: 'orderCost',
-              task: `Place each ${of.testText} removed from the game in your discard pile`,
-              action: 'Place',
-              count: 0,
-              upTo: true,
-              cards,
-              onPay: () => send({ ids: cards.map((c) => c.id) }),
-            };
-          return {
-            step: 'orderCost',
-            task:
-              of.source.kind === 'removedFromGame'
-                ? `Shuffle each ${of.testText} removed from the game into your deck`
-                : `Shuffle each ${of.testText} in ${cardSourceText(of.source)} into your deck`,
-            action: 'Shuffle',
-            count: 0,
-            upTo: true,
-            cards,
-            onPay: () => send({ ids: cards.map((c) => c.id) }),
-          };
-        }
-        // U.S.S. Phoenix (#2197): a card of the test into the hand, one while one is there. Tacking Into the Wind (#2530):
-        // up to ten into the deck, any number from one to ten while one is there, as `runTake` takes. Invocation of Kosst
-        // Amojan (#2531): exactly two, or each when fewer.
-        const exactly = of.exactly ? Math.min(of.upTo, cards.length) : undefined;
-        // Susan Khouri Humane Caregiver (#3053): a card on an event of the core, returned to its owner's hand.
-        if (of.source.kind === 'onYourEvents' && step.to.kind === 'hand')
-          return {
-            step: 'orderCost',
-            task: `Return ${of.upTo === 1 ? 'a' : `up to ${of.upTo}`} ${of.testText} on ${of.source.text} to its owner's hand`,
-            action: 'Return',
-            count: of.upTo,
-            ...(cards.length && of.upTo === 1 ? {} : { upTo: true as const }),
-            cards,
-            onPay: (ids) => send({ ids }),
-          };
-        return {
-          step: 'orderCost',
-          task: `Take ${of.upTo === 1 ? 'a' : of.exactly ? of.upTo : `up to ${of.upTo}`} ${of.testText} from ${cardSourceText(of.source)}${of.orFrom ? ` or ${cardSourceText(of.orFrom)}` : ''} ${step.to.kind === 'hand' ? 'into hand' : step.to.kind === 'discardPile' ? 'into your discard pile' : 'into your deck'}`,
-          action: 'Take',
-          count: of.upTo,
-          ...(cards.length && of.upTo === 1 ? {} : { upTo: true as const }),
-          ...(exactly !== undefined
-            ? { accepts: (ids: string[]) => ids.length === exactly }
-            : cards.length && of.upTo > 1
-              ? { accepts: (ids: string[]) => ids.length > 0 }
-              : {}),
-          cards,
-          onPay: (ids) => send({ ids }),
-        };
       }
       case 'modify': {
         // Kathryn Janeway Mostly Assimilated (#2949): any skill.

@@ -28,6 +28,11 @@ import type { EffectStepAction, InstructionRunner, RecordSpec, RollStage } from 
 import { combatRunner, type CombatRecord } from './combat';
 import { joinRunner, type JoinRecord } from './join';
 import { preventEngagementRunner, type PreventEngagementRecord } from './preventEngagement';
+import { playAsIfInHandRunner, type PlayAsIfInHandRecord } from './playAsIfInHand';
+import { nameCardRunner, type NameCardRecord } from './nameCard';
+import { removeDamageRunner, type RemoveDamageRecord } from './removeDamage';
+import { chooseValueRunner, type ChooseValueRecord } from './chooseValue';
+import { takeRunner, type FromDiscardRecord } from './take';
 
 /** The records of the stages each moved kind leads, by kind: a moved kind with no entry is a type error here. */
 type MovedRecordOf = {
@@ -48,6 +53,11 @@ type MovedRecordOf = {
   combat: CombatRecord;
   join: JoinRecord;
   preventEngagement: PreventEngagementRecord;
+  playAsIfInHand: PlayAsIfInHandRecord;
+  nameCard: NameCardRecord;
+  removeDamage: RemoveDamageRecord;
+  chooseValue: ChooseValueRecord;
+  take: FromDiscardRecord;
 };
 
 /** The record of a stage that a moved kind leads, one member for each name. */
@@ -80,6 +90,11 @@ const runners = (): InstructionRunners => ({
   combat: combatRunner,
   join: joinRunner,
   preventEngagement: preventEngagementRunner,
+  playAsIfInHand: playAsIfInHandRunner,
+  nameCard: nameCardRunner,
+  removeDamage: removeDamageRunner,
+  chooseValue: chooseValueRunner,
+  take: takeRunner,
 });
 
 // The record specs, each moved record name owned by exactly one runner: a missing name is a type error here.
@@ -101,6 +116,11 @@ const recordSpecs = (): RecordSpecs => ({
   ...combatRunner.records,
   ...joinRunner.records,
   ...preventEngagementRunner.records,
+  ...playAsIfInHandRunner.records,
+  ...nameCardRunner.records,
+  ...removeDamageRunner.records,
+  ...chooseValueRunner.records,
+  ...takeRunner.records,
 });
 
 /** The game half of a moved instruction's kind. */

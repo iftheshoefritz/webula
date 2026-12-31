@@ -204,8 +204,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
     case 'restoreRange':
     // The end of the attempt, its stack back to the dilemma pile (#2982).
     case 'endAttempt':
-    // The plays from the discard pile a take opens (#2912), which move no card.
-    case 'playAsIfInHand':
     // An instruction on the dilemma about to be revealed (#2186), a shuffle of the stack in the order the action carries.
     case 'unrevealedDilemma':
       return true;
@@ -249,10 +247,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
     case 'searchDilemmaPile':
     case 'chooseOne':
     case 'takeNamedDilemmas':
-    case 'chooseValue':
-    case 'removeDamage':
-    case 'nameCard':
-    case 'take':
     case 'download':
       return false;
     default:

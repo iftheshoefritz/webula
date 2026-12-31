@@ -1093,7 +1093,7 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
 }
 
 /**
- * The takes into the hand of an effect's records (#2360, `game/take.ts`): one `taken` for each `fromDiscard` record with
+ * The takes into the hand of an effect's records (#2360, `game/instructions/take.ts`): one `taken` for each `fromDiscard` record with
  * `to: 'hand'`, the cards of the discard pile, or of the bot's brig (`fromBotBrig`), each found in the hand, where it
  * went revealed; and for each with `to: 'discardPile'` (#2879), the cards removed from the game, found in the discard
  * pile. A take of no card, or skipped, gives none.
@@ -1289,7 +1289,7 @@ const skillGainedOf = (table: TableState, card: GameEventCard, gained: string[])
   }));
 
 /**
- * The removals of damage of an effect's records (#2297, `game/removeDamage.ts`): one `damageRemoved` for each
+ * The removals of damage of an effect's records (#2297, `game/instructions/removeDamage.ts`): one `damageRemoved` for each
  * `removeDamage` record that names a card, found where it went (the discard pile, or the dilemma pile for a dilemma),
  * with the ship it left, found on a ship row. A removal of no card, or skipped, gives none.
  */
