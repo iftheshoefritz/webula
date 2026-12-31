@@ -110,6 +110,14 @@ const EXPECTED = [
   'src/lib/instructions/combat.ts',
   'src/lib/instructions/join.ts',
   'src/lib/instructions/preventEngagement.ts',
+  'src/lib/instructions/flipMission.ts',
+  'src/lib/instructions/beginSegment.ts',
+  'src/lib/instructions/flipPile.ts',
+  'src/lib/instructions/restoreRange.ts',
+  'src/lib/instructions/endAttempt.ts',
+  'src/lib/instructions/unrevealedDilemma.ts',
+  'src/lib/instructions/changeDraw.ts',
+  'src/lib/instructions/changeSpend.ts',
 ];
 
 /** The game halves the rule must find. */
@@ -131,6 +139,16 @@ const EXPECTED_GAME = [
   'src/app/decks/practice/game/instructions/combat.ts',
   'src/app/decks/practice/game/instructions/join.ts',
   'src/app/decks/practice/game/instructions/preventEngagement.ts',
+  'src/app/decks/practice/game/instructions/flipMission.ts',
+  'src/app/decks/practice/game/instructions/beginSegment.ts',
+  'src/app/decks/practice/game/instructions/flipPile.ts',
+  'src/app/decks/practice/game/instructions/restoreRange.ts',
+  'src/app/decks/practice/game/instructions/endAttempt.ts',
+  'src/app/decks/practice/game/instructions/unrevealedDilemma.ts',
+  'src/app/decks/practice/game/instructions/changeDraw.ts',
+  'src/app/decks/practice/game/instructions/changeSpend.ts',
+  // The record `changeDraw` and `changeSpend` share (#3227), a module of the folder that is not a kind.
+  'src/app/decks/practice/game/instructions/attemptChange.ts',
 ];
 
 function missingHalves(files: string[], expected: string[] = EXPECTED): string[] {

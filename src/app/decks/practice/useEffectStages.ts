@@ -91,7 +91,6 @@ import {
   costCandidates,
 } from './orders';
 import { nameableDilemmaTitles } from './dilemmaTitles';
-import { commandsPersonnel } from './game/runStage';
 import { resolveModelOn, type ResolveModel } from '../../../lib/resolveModels';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { presentationOf, type HandPromptStep, type PromptStep } from './ResolvePrompt';
@@ -1098,29 +1097,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onChoose: (id) => send({ ids: id ? [id] : [] }),
         };
       }
-      case 'changeSpend':
-        // Temporal Delineation (#2152): a "may" spend of its own stage, with the condition it names.
-        if (!step.may) return undefined;
-        return {
-          // The prompt from the instruction (#2660), not the card's clause; `blocked` says when its condition fails.
-          step: 'attemptChange',
-          text: `Spend ${step.n} more on dilemmas`,
-          action: `Spend +${step.n}`,
-          ...(step.ifCommands && !commandsPersonnel(table, step.ifCommands) ? { blocked: 'You command no such personnel.' } : {}),
-          onApply: () => send({}),
-        };
-      case 'changeDraw':
-        // I Don't Like to Lose (#2152, #2333): k off the attempt's draw, and the stage's spend change adds as many.
-        if (!step.upTo) return undefined;
-        return { step: 'drawToSpend', max: -step.n, draw: table.attempt?.draw ?? 0, onApply: (count) => send({ count }) };
-      // No panel: these run with no input (`isAutomaticInstruction`, `stageNeedsNoInput`).
-      case 'flipMission':
-      case 'beginSegment':
-      case 'flipPile':
-      case 'restoreRange':
-      case 'endAttempt':
-      case 'unrevealedDilemma':
-        return undefined;
       default:
         return unhandledKind(step);
     }

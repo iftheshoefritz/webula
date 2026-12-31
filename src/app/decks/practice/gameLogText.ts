@@ -785,24 +785,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             ? `took ${cardsText(s.cards)} from the opponent's brig aboard ${s.ship}`
             : "took no one from the opponent's brig",
         ];
-      case 'flipMission':
-        return [`flipped ${s.mission} to its ${s.flipped ? 'back' : 'front'}`];
-      case 'beginSegment':
-        return [`began the Discard Excess Cards segment${s.handLimit === 'any' ? ', keeping any number of cards in hand' : ''}`];
-      case 'flipPile':
-        return [`flipped the dilemma pile over (${cardsCountText(s.count)})`];
-      // Monac Shipyards Honor the Fallen (#2823): "restored the Range U.S.S. Defiant used this turn".
-      case 'restoreRange':
-        return [
-          s.ships.length ? `restored the Range ${cardsText(s.ships)} used this turn` : 'restored no Range: no ship used any this turn',
-        ];
-      // Kes Getting Back (#2982): the attempt ended, its stack back in the dilemma pile.
-      case 'endAttempt':
-        return s.mission
-          ? [
-              `ended the mission attempt at ${s.mission}${s.returned.length ? `, returning ${cardsText(s.returned)} to the dilemma pile` : ''}`,
-            ]
-          : ['ended no mission attempt'];
       // Kortar Slayer of Gods (#2912): "may play up to 2 Klingon personnel from the discard pile as if in hand: Worf, Kurn".
       case 'playAsIfInHand':
         return [
@@ -992,8 +974,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
               : 'exchanged no card',
           ];
         return [s.card ? `put ${s.card} on top of the draw deck and took the top card into hand` : 'exchanged no card'];
-      case 'attemptChange':
-        return s.drawChange === undefined && s.spendChange === undefined ? ['changed no attempt'] : [];
       case 'exchangeDilemma':
         // "exchanged Command Decisions with Pinned Down from the top of the dilemma pile; Pinned Down is overcome beneath Bilana System"
         return [
@@ -1053,17 +1033,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         // "exchanged Pinned Down with Wavefront from beneath Bilana System; Pinned Down goes beneath it"
         return [
           s.card ? `exchanged ${s.card} with ${s.took} from beneath ${s.mission}; ${s.card} goes beneath it` : 'exchanged no dilemma',
-        ];
-      case 'unrevealedDilemma':
-        // Before the reveal (#2186): "prevented and overcame Pinned Down before it was revealed; it goes under Bilana System".
-        return [
-          s.to === 'overcome'
-            ? `prevented and overcame ${s.card} before it was revealed; it goes under ${s.mission}`
-            : s.to === 'stackBottom'
-              ? 'placed the dilemma about to be revealed on the bottom of the dilemma stack'
-              : s.to === 'shuffleStack'
-                ? 'shuffled and replaced the dilemma stack'
-                : 'found no dilemma about to be revealed',
         ];
       case 'searchDilemmas':
         return s.card
