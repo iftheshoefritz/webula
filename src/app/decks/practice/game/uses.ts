@@ -103,6 +103,7 @@ import type { GameState } from './state';
 import { availableOrdersOf, effectSubjectOf, pendingOrderOf, pendingTriggerOf, playWindowOpen, triggerPlayerSteps } from './pending';
 import { finishResolving, playIntoResolving, withDilemmaPart, withHeldPlayPrevented, withPlayPrevented } from './resolve';
 import { runStage } from './runStage';
+import { isMovedInstruction, runnerOf } from './instructions';
 import { examinedByAbility } from './examine';
 import { costPaid, costStepsPaid, type CostStepPaid } from './costs';
 import { killMoves } from './toDiscardPile';
@@ -199,6 +200,8 @@ export function orderCancelState(state: GameState): GameState {
 // spend (#2099). A take runs these at once.
 const stageNeedsNoInput = (stage: EffectStage): boolean => {
   const step = stage.lead;
+  // A moved kind (#3217) answers from its game half (`game/instructions/`).
+  if (isMovedInstruction(step)) return runnerOf(step).leadsWithoutInput(step);
   switch (step.kind) {
     case 'score':
     case 'flipMission':
@@ -296,15 +299,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
     case 'kill':
       // A random kill (#2185, Empok Nor), with the personnel the `useTrigger` action carries.
       return step.of.kind === 'randomAboutToFace';
-    case 'draw':
-      return (
-        step.count.kind === 'fixed' ||
-        step.count.kind === 'perMission' ||
-        step.count.kind === 'perUser' ||
-        step.count.kind === 'perAffiliation' ||
-        step.count.kind === 'selectedCost' ||
-        step.count.kind === 'perSourceCard'
-      );
     // Input: each of these waits for a pick or a choice of the player.
     case 'searchDilemmaPile':
     case 'chooseOne':

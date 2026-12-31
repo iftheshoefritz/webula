@@ -18,6 +18,7 @@ import type { SelectionChange } from '../../../../../lib/dilemmaBot/pile/model';
 import type { CostSource, CostTurnPlay, CostUse, CostUseEffect, LimitGrant } from '../../../../../lib/costModels/model';
 import type { PlacedTurnEndRecord } from '../../placedTurnEnd';
 import type { SkillUse } from '../../../../../lib/triggers';
+import { isMovedRecordName, movedRecordIsValid, type MovedRecord, type MovedRecordName } from '../instructions';
 
 // A place a card can be, with the names the text needs captured at the time of the action, so a
 // later move of a ship or a mission card does not change an old entry.
@@ -76,7 +77,8 @@ export interface RecordMove {
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first instruction (`recordStepName`).
 export type EffectRecordStepName =
-  | 'draw'
+  // The names that the moved kinds own (#3217, `game/instructions/`).
+  | MovedRecordName
   | 'discard'
   | 'bottom'
   | 'examine'
@@ -192,19 +194,9 @@ export interface EffectStepTail {
 // The record of one stage of an effect (#1800, #1863), the same for a "when you play" effect and a resolving
 // event: the cards it drew, the names of the cards it discarded, or the stage skipped.
 export type EffectStepRecord = EffectStepTail &
-  // A draw: the personnel whose printed cost set it (#1739), for These Are The Voyages.
-  // `noneChosen` (#2365): a "may" draw of a personnel's cost where the player chose no personnel.
-  // `setAside` (#2569): the cards of the hand set aside before the draw, then put on top of the draw deck.
+  // The records of the moved kinds (#3217), such as a draw's, each described in its game half (`game/instructions/`).
   (
-    | {
-        step: 'draw';
-        count: number;
-        personnel?: string;
-        personnelCost?: number;
-        botNoEffect?: true;
-        noneChosen?: true;
-        setAside?: number;
-      }
+    | MovedRecord
     // The hand revealed (#2175, Briori Sector): the names of its cards, in hand order.
     // `toDeckTop` (#3090, Benjamin Finney Bitter Records Officer): the revealed cards a place then put on top of the draw
     // deck, by name, none when none passed its test.
@@ -1349,8 +1341,8 @@ export function entryRuleWarnings(entry: RecordEntry | undefined): RuleWarning[]
 export const missionSpendRecords = (entry: Extract<RecordEntry, { kind: 'missionSpend' }>): EffectStepRecord[] =>
   Array.isArray(entry.steps) ? entry.steps.filter(isEffectStepRecord) : [];
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>([
-  'draw',
+// The names of the kinds not moved; a moved kind's name is checked by its game half (#3217).
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectRecordStepName, MovedRecordName>>([
   'discard',
   'bottom',
   'examine',
@@ -1435,7 +1427,7 @@ const isGainedSkills = (m: Record<string, unknown>): boolean =>
 
 export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   const s = step as Record<string, unknown> | null | undefined;
-  if (!s || typeof s.step !== 'string' || !EFFECT_RECORD_STEP_NAMES.has(s.step)) return false;
+  if (!s || typeof s.step !== 'string' || (!EFFECT_RECORD_STEP_NAMES.has(s.step) && !isMovedRecordName(s.step))) return false;
   if (s.skipped === true) return true;
   if (s.drew !== undefined && !isIndex(s.drew)) return false;
   if (s.drewDilemmas !== undefined && !isIndex(s.drewDilemmas)) return false;
@@ -1467,6 +1459,8 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     if (!f || typeof f.mission !== 'string' || f.mission === '' || typeof f.flipped !== 'boolean') return false;
   }
   if (s.step === 'download' && s.shipId !== undefined && typeof s.shipId !== 'string') return false;
+  // A moved kind's record (#3217) is checked by its game half.
+  if (isMovedRecordName(s.step)) return movedRecordIsValid(s.step, s);
   if (s.step === 'attemptChange') return true;
   if (s.step === 'combat')
     return (
@@ -1522,7 +1516,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   }
   if (s.step === 'searchDilemmas')
     return (s.card === undefined || (typeof s.card === 'string' && s.card !== '')) && (s.toStack === undefined || s.toStack === true);
-  if (s.step === 'draw') return isIndex(s.count) && (s.setAside === undefined || isIndex(s.setAside));
   if (s.step === 'bottom') return isIndex(s.count) && (s.top === undefined || s.top === true);
   if (s.step === 'revealHand') return isNames(s.cards) && (s.toDeckTop === undefined || isNames(s.toDeckTop));
   if (s.step === 'revealTop')

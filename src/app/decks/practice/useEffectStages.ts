@@ -1,7 +1,8 @@
 import { SKILLS } from '../../../lib/missionRequirements';
 import { shownCardsOf } from './game/show';
 import { searchDilemmaCandidates } from './game/searchDilemmaPile';
-import { affiliationsCounted, perUserCount } from './game/draw';
+import { drawWanted } from './game/instructions/draw';
+import { isMovedInstruction, runnerOf } from './game/instructions';
 import { tableViewOf } from './tableView';
 import { coreEventsOf, examinedCardsOf, revealedThisWayOf, withExamineCount } from './game/examine';
 import { costDiscardedIdsOf, discardedCountOf, downloadedCostOf } from './game/record/entries';
@@ -52,7 +53,6 @@ import { useState } from 'react';
 import {
   type RevealedThisWayOf,
   EffectStage,
-  drawWanted,
   instructionOf,
   discardableFromHand,
   handCount,
@@ -127,6 +127,7 @@ import { presentationOf, type HandPromptStep, type PromptStep } from './ResolveP
 import type { Dispatch, SetStateAction } from 'react';
 import type { TableState } from './tableReducer';
 import type { GameState } from './game/state';
+import type { PromptContext } from './game/instructions/stage';
 import { unhandledKind } from '../../../lib/unhandledKind';
 
 // The stages of the effect in progress (#2226): the resolving event's, the pending "when you play" effect's, the
@@ -183,57 +184,23 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
   const stageView = (stage: EffectStage, played: PendingPlayEffect | null, sourceId?: string): ResolveStep | undefined => {
     const step = stage.lead;
     const send = (input: EffectStepInput) => dispatch({ type: 'effectStep', ...input });
+    // What a moved kind's prompt reads (#3217, `game/instructions/stage.ts`).
+    const ctx: PromptContext = {
+      table,
+      game,
+      send,
+      sourceId,
+      played,
+      pendingOrder,
+      pendingTrigger,
+      anyMissionCompleted,
+      nameCardOptionsOf,
+      optionPick,
+      setOptionPick,
+    };
+    // A moved kind (#3217) has its prompt in its game half (`game/instructions/`).
+    if (isMovedInstruction(step)) return runnerOf(step).prompt(step, ctx);
     switch (step.kind) {
-      case 'draw':
-        // Quantum Incursions (#2569): any number of cards of the hand, in the order they go on top of the deck.
-        if (step.count.kind === 'setAsideFromHand')
-          return {
-            step: 'orderCost',
-            task: 'Set aside any number of cards from your hand, draw as many, then put them on top of your deck: the first you choose goes on top',
-            action: 'Set aside',
-            count: table.hand.length,
-            upTo: true,
-            cards: table.hand,
-            onPay: (ids) => send({ ids }),
-          };
-        if (step.count.kind === 'upTo')
-          return { step: 'drawUpTo', max: step.count.count, deck: table.drawDeck.length, onDraw: (count) => send({ count }) };
-        if (step.count.kind === 'personnelCost')
-          return {
-            step: 'draw',
-            // Jadzia Dax (#2916): a personnel present with the trigger's source, and up to its cost.
-            groups: step.count.present ? presentPersonnelGroups(table, pendingTrigger?.target.source) : personnelCandidateGroups(table),
-            ...(step.may ? { may: true as const } : {}),
-            ...(step.count.upTo ? { upTo: true as const, deck: table.drawDeck.length } : {}),
-            onDraw: (personnelId, count) => send({ ...(personnelId ? { personnelId } : {}), ...(count !== undefined ? { count } : {}) }),
-          };
-        return {
-          step: 'draw',
-          groups: [],
-          fixed:
-            step.count.kind === 'recordedCost'
-              ? // Seven of Nine Part of the Greater Whole (#3052): the printed cost of the Drone the order's cost placed.
-                (() => {
-                  const used = pendingOrder ? game.log[pendingOrder.entry] : undefined;
-                  return used?.kind === 'orderUsed' ? costRecordBound(used.cost, step.count.of) : 0;
-                })()
-              : step.count.kind === 'perAffiliation'
-                ? affiliationsCounted(step.count.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table)
-                : step.count.kind === 'perUser'
-                  ? // Historical Monitor (#2697): the different Temporal events the player commands, at most four.
-                    perUserCount(
-                      step.count,
-                      table,
-                      table,
-                      selectedCardsOf(step.count.of, pendingTrigger ? game.log[pendingTrigger.entry] : undefined, table),
-                    )
-                  : (drawWanted(step.count, {
-                      anyCompleted: anyMissionCompleted,
-                      // One for each mission (#2875): the count the draw itself reads.
-                      ...(step.count.kind === 'perMission' ? { reader: tableViewOf(table) } : {}),
-                    }) ?? 0),
-          onDraw: () => send({}),
-        };
       case 'discard': {
         // The verb discard (#2353): the hand's pick has a panel, the top of the draw deck none; where the top leads its
         // stage (#2554, Vendetta's option "place it in your discard pile"), a confirm.

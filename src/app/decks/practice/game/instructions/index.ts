@@ -1,0 +1,71 @@
+// The registry of the game halves of the instruction kinds (#3217, #3167). A moved kind has its data half in
+// `src/lib/instructions/` and its game half in this folder, and an entry here; every other kind is still handled by
+// the `switch` of each place (`runStage`, `stageNeedsNoInput`, `stageView`, `recordStepName`, `effectStageClauses`,
+// `isEffectStepRecord`, `withShuffleOrders`), which runs over the kinds not moved. So the type check still names each
+// place a new kind must reach, and a kind cannot be both in the registry and in a `switch`.
+//
+// The registry is read only inside functions, never at the top level of a module: `record/entries.ts` reads it and
+// sits on an import path back to the halves, so a read at load time could run before a half is initialised.
+
+import { isMovedInstruction, type MovedInstruction } from '../../../../../lib/instructions';
+import type { Instruction } from '../../../../../lib/effectSteps';
+import type { TableState } from '../../tableReducer';
+import { drawRunner, type DrawRecord } from './draw';
+import type { EffectStepAction, InstructionRunner, RecordSpec } from './stage';
+
+/** The records of the stages each moved kind leads, by kind: a moved kind with no entry is a type error here. */
+type MovedRecordOf = { draw: DrawRecord };
+
+/** The record of a stage that a moved kind leads, one member for each name. */
+export type MovedRecord = MovedRecordOf[keyof MovedRecordOf];
+
+/** The record names that the moved kinds own. */
+export type MovedRecordName = MovedRecord['step'];
+
+/** The spec of each moved record name. */
+type RecordSpecs = { [N in MovedRecordName]: RecordSpec<Extract<MovedRecord, { step: N }>> };
+
+type InstructionRunners = { [K in MovedInstruction['kind']]: InstructionRunner<Extract<MovedInstruction, { kind: K }>, MovedRecordOf[K]> };
+
+// The runners, one entry for each moved kind: a moved kind with no entry is a type error here.
+const runners = (): InstructionRunners => ({
+  draw: drawRunner,
+});
+
+// The record specs, each moved record name owned by exactly one runner: a missing name is a type error here.
+const recordSpecs = (): RecordSpecs => ({
+  ...drawRunner.records,
+});
+
+/** The game half of a moved instruction's kind. */
+export const runnerOf = <I extends MovedInstruction>(i: I): InstructionRunner<I, MovedRecord> =>
+  runners()[i.kind as I['kind']] as unknown as InstructionRunner<I, MovedRecord>;
+
+export { isMovedInstruction };
+export type { EffectStepAction, InstructionRunner, RecordSpec };
+
+/**
+ * Whether `name` is a record name of a moved kind. It tests the registry's own keys, so a name of a saved game that the
+ * code no longer knows, or a name such as `toString`, is not moved.
+ */
+export const isMovedRecordName = (name: string): name is MovedRecordName => Object.prototype.hasOwnProperty.call(recordSpecs(), name);
+
+/** Whether the record `s`, not skipped, is of a moved kind. */
+export const isMovedRecord = <S extends { step: string }>(s: S): s is Extract<S, MovedRecord> => isMovedRecordName(s.step);
+
+/** Whether the stored record `s` of a moved name is well formed. */
+export const movedRecordIsValid = (name: MovedRecordName, s: Record<string, unknown>): boolean => recordSpecs()[name].isValid(s);
+
+/** The log clauses of a moved record. */
+export const movedRecordClauses = (s: MovedRecord, event?: string): string[] =>
+  (recordSpecs()[s.step] as RecordSpec<MovedRecord>).clauses(s, event);
+
+/** The action with the roll of the first moved instruction of `steps` that rolls one, or undefined (`withShuffleOrders`). */
+export function movedRollOf(steps: readonly Instruction[], table: TableState, action: EffectStepAction): EffectStepAction | undefined {
+  for (const step of steps) {
+    if (!isMovedInstruction(step)) continue;
+    const rolled = runnerOf(step).roll?.(step, table, action);
+    if (rolled) return rolled;
+  }
+  return undefined;
+}

@@ -2,7 +2,7 @@
 // (p. 8): "You may pay one counter to draw a card." A card's draw moves the top of the draw deck into the hand through
 // `moveCards`, keeps the records the kind wrote before, so a saved game reads the same, and gives `drew` as the manual
 // Draw does. The cards are invented.
-import { drawCards, runDraw } from '../../../app/decks/practice/game/draw';
+import { drawCards, runDraw } from '../../../app/decks/practice/game/instructions/draw';
 import { isPlayEffectRecord, type EffectStepRecord, type RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { recordStepName, runStage } from '../../../app/decks/practice/game/runStage';
 import { initialGameState } from '../../../app/decks/practice/game/state';

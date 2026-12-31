@@ -51,6 +51,10 @@ import {
 import { effectiveRecord } from './game/record/facts';
 import { BACK_INTO_THE_DRAW_DECK } from './game/download';
 import { unhandledKind } from '../../../lib/unhandledKind';
+import { cardsCountText, cardsText } from './logWords';
+import { isMovedRecord, movedRecordClauses } from './game/instructions';
+
+export { cardsText };
 
 // "12 personnel − 3 = draw/spend 9", then the mission's changes and its free draw (#1759). An entry
 // from before #1759 has no draw and spend, and reads as N.
@@ -117,16 +121,6 @@ export function placeText(place: RecordPlace): string {
     case 'on':
       return `the cards on ${place.card}`;
   }
-}
-
-// "Data", "Data and Worf", "Data, Worf and Riker". The unseen cards come last, as "a card" or
-// "2 cards".
-export function cardsText(cards: RecordCard[]): string {
-  const names = cards.filter((c): c is string => c !== null);
-  const unseen = cards.length - names.length;
-  const parts = [...names, ...(unseen === 1 ? ['a card'] : unseen > 1 ? [`${unseen} cards`] : [])];
-  if (parts.length <= 1) return parts[0] ?? '';
-  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
 // A `modify` step's change (#2557): "made U.S.S. Defiant Range +2"; with gained skills (#2605, Torture), "made Invented
@@ -746,8 +740,6 @@ function missionSpendClauses(s: EffectStepRecord): string[] {
   return effectStageClauses(s);
 }
 
-const cardsCountText = (n: number): string => `${n} ${n === 1 ? 'card' : 'cards'}`;
-
 // An examine that puts the cards back (#2017): "examined 2 cards, put 2 back on top", "examined 1 card, placed it on
 // the bottom", "examined no card".
 function examineReplaceClauses(examined: number, top: number, bottom: number, taken: string[] = []): string[] {
@@ -774,24 +766,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
   if ('skipped' in s) return [`skipped the ${SKIPPED_WORDS[s.step] ?? s.step}`];
   const shuffled = s.step === 'download' ? s.shuffled !== false : s.shuffled === true;
   const own: string[] = (() => {
+    // A moved kind's record (#3217) has its clauses in its game half (`game/instructions/`).
+    if (isMovedRecord(s)) return movedRecordClauses(s, event);
     switch (s.step) {
-      case 'draw': {
-        const personnel =
-          typeof s.personnel === 'string' && s.personnel && isIndex(s.personnelCost) ? `${s.personnel} cost ${s.personnelCost}` : '';
-        const why = event ? ` (${event}${personnel ? `, ${personnel}` : ''})` : personnel ? ` (${personnel})` : '';
-        // "Choose none" of a "may" draw (#2365).
-        if (s.noneChosen === true) return [`chose no card${why}`];
-        // Quantum Incursions (#2569): the set-aside cards are counted, as a draw names none.
-        if (isIndex(s.setAside))
-          return s.setAside
-            ? [
-                `set aside ${cardsCountText(s.setAside)}`,
-                `drew ${cardsCountText(s.count)}`,
-                `put the ${s.setAside === 1 ? 'card' : 'cards'} set aside on top of the draw deck`,
-              ]
-            : ['set aside no card'];
-        return [`drew ${cardsCountText(s.count)}${why}`, ...(s.botNoEffect === true ? ["the bot's draw has no effect"] : [])];
-      }
       case 'discard':
         return [`discarded ${s.cards.length ? cardsText(s.cards) : 'no card'}`];
       case 'bottom':

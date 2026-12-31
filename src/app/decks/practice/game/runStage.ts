@@ -103,7 +103,7 @@ import { tableViewOf } from '../tableView';
 import { costStepsPaid } from './costs';
 import { removeFromGame, removeOrderCard, runRemoveFromGame } from './removeFromGame';
 import { runSearchDilemmaPile } from './searchDilemmaPile';
-import { runDraw } from './draw';
+import { isMovedInstruction, runnerOf } from './instructions';
 import type { StageRun } from './instructions/stage';
 import { runShuffle } from './shuffle';
 import {
@@ -151,43 +151,45 @@ const combatRecordName = (step: CombatInstruction): EffectRecordStepName =>
 
 /** The name a record gives the stage led by `step` (#1863). */
 export const recordStepName = (step: Instruction): EffectRecordStepName =>
-  step.kind === 'discard'
-    ? 'discard'
-    : step.kind === 'chooseValue'
-      ? chooseValueRecordName(step.of)
-      : step.kind === 'nameCard'
-        ? 'name'
-        : step.kind === 'take'
-          ? 'fromDiscard'
-          : step.kind === 'destroy'
-            ? 'destroy'
-            : step.kind === 'kill'
-              ? killRecordName(step.of)
-              : step.kind === 'removeFromGame'
-                ? 'remove'
-                : step.kind === 'takeNamedDilemmas'
-                  ? 'takeDilemmas'
-                  : step.kind === 'chooseOne'
-                    ? 'option'
-                    : step.kind === 'changeDraw' || step.kind === 'changeSpend'
-                      ? 'attemptChange'
-                      : step.kind === 'place'
-                        ? placeRecordName(step)
-                        : step.kind === 'exchange'
-                          ? exchangeRecordName(step)
-                          : step.kind === 'examine'
-                            ? examineRecordName(step)
-                            : step.kind === 'reveal'
-                              ? revealRecordName(step)
-                              : step.kind === 'searchDilemmaPile'
-                                ? 'searchDilemmas'
-                                : step.kind === 'stop'
-                                  ? stopRecordName(step.of)
-                                  : step.kind === 'lose'
-                                    ? 'lose'
-                                    : step.kind === 'combat'
-                                      ? combatRecordName(step)
-                                      : step.kind;
+  isMovedInstruction(step)
+    ? runnerOf(step).recordName(step)
+    : step.kind === 'discard'
+      ? 'discard'
+      : step.kind === 'chooseValue'
+        ? chooseValueRecordName(step.of)
+        : step.kind === 'nameCard'
+          ? 'name'
+          : step.kind === 'take'
+            ? 'fromDiscard'
+            : step.kind === 'destroy'
+              ? 'destroy'
+              : step.kind === 'kill'
+                ? killRecordName(step.of)
+                : step.kind === 'removeFromGame'
+                  ? 'remove'
+                  : step.kind === 'takeNamedDilemmas'
+                    ? 'takeDilemmas'
+                    : step.kind === 'chooseOne'
+                      ? 'option'
+                      : step.kind === 'changeDraw' || step.kind === 'changeSpend'
+                        ? 'attemptChange'
+                        : step.kind === 'place'
+                          ? placeRecordName(step)
+                          : step.kind === 'exchange'
+                            ? exchangeRecordName(step)
+                            : step.kind === 'examine'
+                              ? examineRecordName(step)
+                              : step.kind === 'reveal'
+                                ? revealRecordName(step)
+                                : step.kind === 'searchDilemmaPile'
+                                  ? 'searchDilemmas'
+                                  : step.kind === 'stop'
+                                    ? stopRecordName(step.of)
+                                    : step.kind === 'lose'
+                                      ? 'lose'
+                                      : step.kind === 'combat'
+                                        ? combatRecordName(step)
+                                        : step.kind;
 
 // The records of the effect a stage belongs to, before the stage: a combat's result and end read its begin (#2649).
 function recordsSoFar(table: TableState, subject: StageSubject): EffectStepRecord[] {
@@ -245,53 +247,11 @@ export function runStage(
     run.lead = lead;
     // Jadzia Dax (#2916): a place of "the same number" of cards from hand, as many as the effect's draws drew.
     const step = withDrawnCount(stageStep, () => recordsSoFar(start, subject));
-    if (step.kind === 'draw') {
-      // Quantum Incursions (#2569): any number of distinct cards of the hand, none included, set aside for the place after.
-      if (step.count.kind === 'setAsideFromHand') {
-        const ids = Array.isArray(input.ids) ? input.ids : [];
-        if (!lead || new Set(ids).size !== ids.length || !ids.every((id) => run.table.hand.some((c) => c.id === id))) return null;
-        run.setAside = ids;
-      }
-      // A draw of dilemmas (#2657) follows the instruction whose picks it counts.
-      if (step.from === 'dilemmaPile' && lead) return null;
-      // The verb draw (#2355, `game/draw.ts`), on the move primitive.
-      const picks = step.count.kind === 'setAsideFromHand' ? run.setAside.length : run.removedCount;
-      const { at, sourceId, costBound } = run;
-      const drawn = runDraw(run.table, step, input, {
-        start,
-        anyCompleted,
-        picked: run.picked,
-        triggerEntry,
-        picks,
-        at,
-        sourceId,
-        costBound,
-      });
-      if (!drawn) return null;
-      run.table = drawn.table;
-      run.picked = drawn.picked;
-      // "Make each player draw a card" (#2175, U.S.S. Oberth): the bot has no hand or draw deck, so its draw has no effect.
-      const botNoEffect = step.eachPlayer && run.table.opponent === 'bot' ? { botNoEffect: true as const } : {};
-      const noneChosen = drawn.noneChosen ? { noneChosen: true as const } : {};
-      const aside = step.count.kind === 'setAsideFromHand' ? { setAside: run.setAside.length } : {};
-      if (step.from === 'dilemmaPile') {
-        run.tail.drewDilemmas = (run.tail.drewDilemmas ?? 0) + drawn.count;
-        if (drawn.reshuffled) run.tail.dilemmaPileShuffled = true;
-        continue;
-      }
-      if (lead) run.record = { step: 'draw', count: drawn.count, ...(drawn.personnel ?? {}), ...botNoEffect, ...noneChosen, ...aside };
-      // A draw after a pick (#1746) names no draw when the pick failed its test.
-      // A draw of the picked card's cost (#2547) names none when no card was picked or it cost 0.
-      // A draw of as many as the removal took (#2543) names none when it took none.
-      // A draw of the cards a source held (#2639) names none when it counted none.
-      else if (
-        (step.count.kind !== 'ifPicked' &&
-          step.count.kind !== 'pickedCost' &&
-          step.count.kind !== 'perPick' &&
-          step.count.kind !== 'perSourceCard') ||
-        drawn.wanted > 0
-      )
-        run.tail.drew = drawn.count;
+    // A moved kind (#3217) runs from its game half (`game/instructions/`).
+    if (isMovedInstruction(step)) {
+      const next = runnerOf(step).run(step, input, run);
+      if (!next) return null;
+      run = next;
       continue;
     }
     if (step.kind === 'reveal') {

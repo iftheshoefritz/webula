@@ -3557,28 +3557,6 @@ export function instructionOf<K extends InstructionKind>(steps: Instruction[], k
   return steps.find((s): s is Extract<Instruction, { kind: K }> => s.kind === kind);
 }
 
-/** The cards a draw instruction draws, before the clamp to the draw deck, or null for a count the player picks. */
-export function drawWanted(
-  count: DrawCount,
-  facts: {
-    anyCompleted: boolean;
-    picked?: DownloadedCard | null;
-    played?: DownloadedCard | null;
-    reader?: TableReader;
-    /** The played card's place, which an `instead` condition reads (#2874); none with no reader. */
-    at?: ConditionAt;
-  },
-): number | null {
-  if (count.kind === 'perMission') return facts.reader ? missionsCounted(facts.reader, count) : 0;
-  if (count.kind === 'fixed' && count.instead && facts.reader && count.instead.while.holds(facts.reader, facts.at))
-    return count.instead.count;
-  if (count.kind === 'fixed') return !facts.anyCompleted && count.withoutCompleted !== undefined ? count.withoutCompleted : count.count;
-  if (count.kind === 'pickedCost') return facts.picked ? Number(facts.picked.cost) || 0 : 0;
-  if (count.kind === 'ifPicked')
-    return downloadTakes(count, facts.picked) && (!count.andPlayed || downloadTakes(count, facts.played)) ? count.count : 0;
-  return null;
-}
-
 /**
  * The most cards a download of `upTo` takes: with the missions of `reader` for a `perMission` count (#2022, #2877), and
  * `discarded` the cards the effect's discard took for a `perDiscarded` one (#2877).
@@ -3596,9 +3574,6 @@ export const downloadNoneText = (upTo: DownloadCount): string =>
     : typeof upTo === 'object' && upTo.test.completed === true && Object.keys(upTo.test).length === 1
       ? 'You command no completed mission: nothing to download.'
       : 'You command no such mission: nothing to download.';
-
-/** The cards a draw of `wanted` takes from a draw deck of `deck` cards, the count clamped to `0..most`. */
-export const drawUpToCount = (most: number, wanted: number, deck: number): number => Math.max(0, Math.min(Math.floor(wanted), most, deck));
 
 /** The cards a hand instruction asks for: the instruction's number, or the whole hand when it holds fewer. */
 export const handCount = (step: { count: number }, hand: number): number => Math.min(step.count, hand);

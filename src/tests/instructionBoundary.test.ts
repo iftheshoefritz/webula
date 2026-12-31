@@ -1,6 +1,10 @@
 // The data half of an instruction kind, a module of `src/lib/instructions/` (#3219, #3167), imports nothing from
 // `src/app`, and no value from `src/lib/effectSteps.ts`: that file re-exports the data halves, so a value import back
 // would make a cycle at load. A type import (`import type`, or `import { type A }` with every name a type) is allowed.
+//
+// The game half, a module of `src/app/decks/practice/game/instructions/` (#3217), imports neither the registry
+// (`index.ts`) nor the interpreter that dispatches to it (`runStage.ts`, `uses.ts`, `useEffectStages.ts`), a type
+// import included: what crosses kinds is in the contracts of `instructions/stage.ts`.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { dirname, join, relative, resolve } from 'path';
@@ -9,6 +13,14 @@ const ROOT = join(__dirname, '..', '..');
 const DATA_HALVES = join(ROOT, 'src/lib/instructions');
 const APP = join(ROOT, 'src/app');
 const EFFECT_STEPS = join(ROOT, 'src/lib/effectSteps.ts');
+const GAME_HALVES = join(ROOT, 'src/app/decks/practice/game/instructions');
+const REGISTRY = join(GAME_HALVES, 'index.ts');
+const INTERPRETER = [
+  REGISTRY,
+  join(ROOT, 'src/app/decks/practice/game/runStage.ts'),
+  join(ROOT, 'src/app/decks/practice/game/uses.ts'),
+  join(ROOT, 'src/app/decks/practice/useEffectStages.ts'),
+];
 
 function filesUnder(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -42,17 +54,8 @@ function typeOnly(clause: string): boolean {
   return each.length > 0 && each.every((name) => /^type\s/.test(name));
 }
 
-/** The rule's breaches in the source text of the data half at `path`, one line each. */
-function dataHalfBreaches(path: string, source: string): string[] {
-  const breaches: string[] = [];
-  const judge = (specifier: string, typeClause: boolean) => {
-    const target = resolveImport(path, specifier);
-    if (target === null) return;
-    if (target === APP || target.startsWith(APP + '/')) breaches.push(`imports ${specifier}, under src/app`);
-    else if (target === EFFECT_STEPS || target === EFFECT_STEPS.replace(/\.ts$/, '')) {
-      if (!typeClause) breaches.push(`imports a value from ${specifier}`);
-    }
-  };
+/** Calls `judge` with each module specifier of `source` and whether its clause names types only. */
+function eachImport(source: string, judge: (specifier: string, typeClause: boolean) => void): void {
   for (const match of source.matchAll(/\b(?:import|export)\s+([^'";]*?)\s*from\s*['"]([^'"]+)['"]/g)) {
     judge(match[2], typeOnly(match[1]));
   }
@@ -60,15 +63,43 @@ function dataHalfBreaches(path: string, source: string): string[] {
   for (const match of source.matchAll(/\bimport\s*['"]([^'"]+)['"]|\b(?:import|require)\s*\(\s*['"]([^'"]+)['"]/g)) {
     judge(match[1] ?? match[2], false);
   }
+}
+
+/** The rule's breaches in the source text of the data half at `path`, one line each. */
+function dataHalfBreaches(path: string, source: string): string[] {
+  const breaches: string[] = [];
+  eachImport(source, (specifier, typeClause) => {
+    const target = resolveImport(path, specifier);
+    if (target === null) return;
+    if (target === APP || target.startsWith(APP + '/')) breaches.push(`imports ${specifier}, under src/app`);
+    else if (target === EFFECT_STEPS || target === EFFECT_STEPS.replace(/\.ts$/, '')) {
+      if (!typeClause) breaches.push(`imports a value from ${specifier}`);
+    }
+  });
+  return breaches;
+}
+
+/** The rule's breaches in the source text of the game half at `path`, one line each: a type import counts too. */
+function gameHalfBreaches(path: string, source: string): string[] {
+  const breaches: string[] = [];
+  eachImport(source, (specifier) => {
+    const target = resolveImport(path, specifier);
+    if (target === null) return;
+    if (INTERPRETER.some((file) => target === file || target === file.replace(/\.tsx?$/, '')))
+      breaches.push(`imports ${specifier}, the registry or the interpreter`);
+  });
   return breaches;
 }
 
 /** The data halves the rule must find, so that an empty or moved folder cannot pass in silence. */
 const EXPECTED = ['src/lib/instructions/draw.ts'];
 
-function missingHalves(files: string[]): string[] {
+/** The game halves the rule must find. */
+const EXPECTED_GAME = ['src/app/decks/practice/game/instructions/draw.ts'];
+
+function missingHalves(files: string[], expected: string[] = EXPECTED): string[] {
   const found = new Set(files.map((path) => relative(ROOT, path)));
-  return EXPECTED.filter((path) => !found.has(path));
+  return expected.filter((path) => !found.has(path));
 }
 
 const FILES = filesUnder(DATA_HALVES);
@@ -112,6 +143,51 @@ describe('the data halves of the instruction kinds (#3219)', () => {
       ["import '../../app/decks/practice/game/runStage';", 'imports ../../app/decks/practice/game/runStage, under src/app'],
     ])('reports %s', (source, breach) => {
       expect(dataHalfBreaches(at, source)).toEqual([breach]);
+    });
+  });
+});
+
+const GAME_FILES = filesUnder(GAME_HALVES).filter((path) => path !== REGISTRY);
+
+describe('the game halves of the instruction kinds (#3217)', () => {
+  it('finds the game half of draw', () => {
+    expect(missingHalves(GAME_FILES, EXPECTED_GAME)).toEqual([]);
+  });
+
+  it('reports a folder with no file', () => {
+    expect(missingHalves(filesUnder(join(ROOT, 'src/app/no-such-folder')), EXPECTED_GAME)).toEqual(EXPECTED_GAME);
+  });
+
+  it.each(GAME_FILES.map((path) => relative(ROOT, path)))('%s imports neither the registry nor the interpreter', (path) => {
+    expect(gameHalfBreaches(join(ROOT, path), readFileSync(join(ROOT, path), 'utf8'))).toEqual([]);
+  });
+
+  describe('the rule on synthetic sources', () => {
+    const at = join(GAME_HALVES, 'invented.ts');
+
+    it('allows the contracts, a sibling and the rest of the game', () => {
+      const source = [
+        "import type { InstructionRunner, StageRun } from './stage';",
+        "import { drawCards } from './draw';",
+        "import { moveCards } from '../move';",
+        "import { isIndex } from '../record/entries';",
+        "import type { DrawInstruction } from '../../../../../lib/effectSteps';",
+      ].join('\n');
+      expect(gameHalfBreaches(at, source)).toEqual([]);
+    });
+
+    it.each([
+      ["import { runnerOf } from './index';", './index'],
+      ["import type { MovedRecord } from '.';", '.'],
+      ["import type { MovedRecord } from './';", './'],
+      ["import { runStage } from '../runStage';", '../runStage'],
+      ["import type { recordStepName } from '../runStage';", '../runStage'],
+      ["export { applyUse } from '../uses';", '../uses'],
+      ["import { useEffectStages } from '../../useEffectStages';", '../../useEffectStages'],
+      ["const uses = require('../uses');", '../uses'],
+      ["import '../runStage';", '../runStage'],
+    ])('reports %s', (source, specifier) => {
+      expect(gameHalfBreaches(at, source)).toEqual([`imports ${specifier}, the registry or the interpreter`]);
     });
   });
 });
