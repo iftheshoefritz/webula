@@ -608,8 +608,30 @@ export interface DilemmaModel {
    * completion then asks for (`asksForCover`). A field and not a hook: the completion runs where no `PlayState` exists.
    */
   oneSkillEach?: true;
+  /**
+   * While it lies on a mission worth `minPoints` or more, each printed attribute requirement below `below` needed to
+   * complete that mission is `amount` more (#3190, Insurrection). A field and not a hook, as `oneSkillEach` is: the
+   * table reads it where it builds the attempted mission's row (`missionRowOnTable`), which the bot's stack, its labels
+   * and Resolves, and the completion's cover all read, and where no `PlayState` exists. The raises of several dilemmas
+   * on one mission add up, and come before a reduction and its floor at 0 (the owner's ruling on #3190). The faced
+   * dilemma's own play applies it for the rest of the attempt in which it is faced (`raiseRequirements`).
+   */
+  raisesRequirements?: RequirementRaise;
   play: (state: import('./play').PlayState) => void;
 }
+
+/** What a dilemma on the mission adds to its attribute requirements (#3190): `DilemmaModel.raisesRequirements`. */
+export interface RequirementRaise {
+  /** The mission's points, as they stand, from which it holds. */
+  minPoints: number;
+  /** What it adds to each printed attribute requirement below `below`. */
+  amount: number;
+  below: number;
+}
+
+/** What `raises` add to a printed attribute requirement `printed` at a mission worth `points` (#3190): their sum. */
+export const requirementRaiseOf = (raises: readonly RequirementRaise[], points: number, printed: number): number =>
+  raises.reduce((t, r) => t + (points >= r.minPoints && printed >= 0 && printed < r.below ? r.amount : 0), 0);
 
 /** The steps of `TimingEvent` a placed dilemma acts at (#2102). */
 export type PlacedStep = Extract<

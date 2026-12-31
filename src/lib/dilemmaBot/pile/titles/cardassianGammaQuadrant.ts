@@ -26,7 +26,19 @@ import {
 } from '../families';
 import { Attr, skillName } from '../play';
 import { DilemmaModel } from '../model';
-import { D, NAMEABLE, P, S, addableModels, dilemmaList, discardToRaise, lowCost, mostHeldSkill, speciesKey } from '../define';
+import {
+  D,
+  NAMEABLE,
+  P,
+  S,
+  addableModels,
+  dilemmaList,
+  discardToRaise,
+  lowCost,
+  mostHeldSkill,
+  raiseRequirements,
+  speciesKey,
+} from '../define';
 
 // The 33 titles of Cardassian in Gamma Quadrant (Matthias Weller, 2026 European Continental) that Think
 // Tank 50's lacks: the second pilot pile of #1320.
@@ -192,21 +204,15 @@ dilemma(
 );
 
 // goesUnder: false, never beneath this mission: it is placed on the mission, and when the mission is completed it goes beneath another mission.
-dilemma(
-  'Insurrection',
-  D,
-  0,
-  'changes-later',
-  (s) => {
-    if (s.attempt.mission.points < 30) return;
-    s.requirements = s.requirements.map((b) => ({
-      ...b,
-      attrs: b.attrs.map((t) => (t >= 0 && t < 32 ? t + 10 : t)) as [number, number, number],
-    }));
-    s.trace?.('  each attribute requirement below 32 is 10 more');
-  },
-  { cost: () => 1, goesUnder: false, placement: 'placedOn' },
-);
+// The +10 lasts as long as it lies on the mission (#3190, `raisesRequirements`): a later attempt there and the completion read it.
+const INSURRECTION_RAISE = { minPoints: 30, amount: 10, below: 32 };
+dilemma('Insurrection', D, 0, 'changes-later', raiseRequirements(INSURRECTION_RAISE), {
+  cost: () => 1,
+  goesUnder: false,
+  placement: 'placedOn',
+  raisesRequirements: INSURRECTION_RAISE,
+  gap: 'when the mission is completed, it is not placed beneath your incomplete non-headquarters mission',
+});
 
 // "Choose a personnel who has **Astrometrics** or **Navigation** to be stopped. If you cannot, randomly select a
 // personnel to be killed." (#2414: `whoHas`)

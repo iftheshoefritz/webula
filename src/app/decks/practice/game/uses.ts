@@ -1,6 +1,7 @@
 // The uses of the abilities on the table (#2219): an order, a trigger offer (take, skip or Pass), and an
 // attempt ability. Each is one entry of the record that one undo takes back.
 
+import { unhandledKind } from '../../../../lib/unhandledKind';
 import { cardDisplayName } from '../../../../lib/cardCount';
 import { costAnchoredOnSubject } from '../../../../lib/costSteps';
 import {
@@ -196,90 +197,132 @@ export function orderCancelState(state: GameState): GameState {
 
 // Whether a stage runs with no input of the player (#1904): a score, a fixed draw, or a change of the attempt's draw or
 // spend (#2099). A take runs these at once.
-const stageNeedsNoInput = (stage: EffectStage): boolean =>
-  stage.lead.kind === 'score' ||
-  (stage.lead.kind === 'place' && placeNeedsNoPick(stage.lead)) ||
-  (stage.lead.kind === 'exchange' && exchangeNeedsNoPick(stage.lead)) ||
-  stage.lead.kind === 'flipMission' ||
-  // The ship the trigger's card is aboard joins the engagement (#2726).
-  (stage.lead.kind === 'join' && stage.lead.ship === 'aboard') ||
-  // The engagement in progress prevented (#3069).
-  stage.lead.kind === 'preventEngagement' ||
-  // The turn moved to a segment, and the dilemma pile flipped (#2640, Quick Trip).
-  stage.lead.kind === 'beginSegment' ||
-  stage.lead.kind === 'flipPile' ||
-  // The Range of the player's ships, restored (#2823).
-  stage.lead.kind === 'restoreRange' ||
-  // The end of the attempt, its stack back to the dilemma pile (#2982).
-  stage.lead.kind === 'endAttempt' ||
-  // The plays from the discard pile a take opens (#2912), which move no card.
-  stage.lead.kind === 'playAsIfInHand' ||
-  stage.lead.kind === 'stop' ||
-  // The change of the personnel the use named (#2636, Delegated Assignment).
-  (stage.lead.kind === 'modify' && stage.lead.of.kind === 'eventSubject') ||
-  // The keyword the personnel present the use named gains (#2949, T'Les Syrrannite).
-  (stage.lead.kind === 'modify' && stage.lead.of.kind === 'presentSubject' && !stage.lead.gainsSkillOf) ||
-  // The attempted mission's attribute requirements (#2954, Chakotay Steadfast Commander), and the span and requirement
-  // skills of that mission on the trigger's own card (#2954, Wixiban Old Friend).
-  (stage.lead.kind === 'modify' && stage.lead.of.kind === 'attemptedMission') ||
-  (stage.lead.kind === 'modify' &&
-    stage.lead.of.kind === 'thisCard' &&
-    !stage.lead.may &&
-    (!!stage.lead.bySpanOfAttemptedMission || !!stage.lead.gainsRequirementSkillsOfAttemptedMission)) ||
-  // Set numbers on the trigger's own card (#2799, Tugat, Richard Castillo Assuming Command): nothing to pick.
-  (stage.lead.kind === 'modify' &&
-    stage.lead.of.kind === 'thisCard' &&
-    !stage.lead.may &&
-    !stage.lead.gainsSkillOf &&
-    !stage.lead.gainsSkillsOf &&
-    !stage.lead.byPickedAttributeOf &&
-    Object.keys(stage.lead.changes).length > 0) ||
-  // Set numbers on each personnel of a test the player commands (#2974, Karyn Archer Displaced Descendant).
-  (stage.lead.kind === 'modify' &&
-    stage.lead.of.kind === 'commandedPersonnel' &&
-    !stage.lead.may &&
-    !stage.lead.gainsSkillOf &&
-    !stage.lead.gainsSkillsOf &&
-    !stage.lead.byPickedAttributeOf &&
-    !stage.lead.byPickedCost &&
-    Object.keys(stage.lead.changes).length > 0) ||
-  // The personnel the use named back to the hand (#2880, Phlox Damaged Doctor).
-  (stage.lead.kind === 'return' && stage.lead.of.kind === 'eventSubject') ||
-  // The personnel the use named marked (#2685, Leap of Faith).
-  (stage.lead.kind === 'forbid' && !(stage.lead.verb === 'stop' && stage.lead.of.kind === 'pickedPersonnel')) ||
-  // The named personnel marked (#2483, Deal With the Count Man).
-  (stage.lead.kind === 'lose' && stage.lead.of !== 'requirementSkill') ||
-  // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).
-  (stage.lead.kind === 'removeFromGame' && stage.lead.of.kind === 'dilemmaPileTop') ||
-  // The dilemma of the trigger's `aboutToReturn` event removed from the game (#2637, Ambitious Intellect).
-  (stage.lead.kind === 'removeFromGame' && stage.lead.of.kind === 'eventDilemma') ||
-  // The trigger's own card removed from the game (#2457, Annexation Drone).
-  (stage.lead.kind === 'removeFromGame' && stage.lead.of.kind === 'sourceCard') ||
-  // The trigger's own card destroyed (#2190, Sickbay).
-  (stage.lead.kind === 'destroy' && destroyNeedsNoPick(stage.lead)) ||
-  (stage.lead.kind === 'changeDraw' && !stage.lead.upTo) ||
-  (stage.lead.kind === 'changeSpend' && !stage.lead.may) ||
-  // A shuffle of the dilemma pile (#2152, Temporal Delineation) in the order the `useTrigger` action carries, unless the
-  // player may skip it (#2645, And Raise You).
-  (stage.lead.kind === 'shuffle' && stage.lead.pile === 'dilemmaPile' && !stage.lead.may) ||
-  // The hand into the draw deck (#2148, Obrist Temporal Tactician), unless the player may skip it (#2175, Briori Sector).
-  (stage.lead.kind === 'shuffle' && stage.lead.withHand === true && !stage.lead.may) ||
-  // The reveal of the hand (#2175, Briori Sector). A reveal of the dilemma pile's top waits, so the panel shows the cards
-  // before the player goes on, to And Raise You's choice of the shuffle (#2645).
-  (stage.lead.kind === 'reveal' && stage.lead.of.kind === 'hand') ||
-  // "Unstop each of …" (#2197, Savar Alien Pawn): every candidate.
-  (stage.lead.kind === 'unstop' && stage.lead.each === true) ||
-  // A random kill (#2185, Empok Nor), with the personnel the `useTrigger` action carries.
-  (stage.lead.kind === 'kill' && stage.lead.of.kind === 'randomAboutToFace') ||
-  // A step on the dilemma about to be revealed (#2186), a shuffle of the stack in the order the action carries.
-  stage.lead.kind === 'unrevealedDilemma' ||
-  (stage.lead.kind === 'draw' &&
-    (stage.lead.count.kind === 'fixed' ||
-      stage.lead.count.kind === 'perMission' ||
-      stage.lead.count.kind === 'perUser' ||
-      stage.lead.count.kind === 'perAffiliation' ||
-      stage.lead.count.kind === 'selectedCost' ||
-      stage.lead.count.kind === 'perSourceCard'));
+const stageNeedsNoInput = (stage: EffectStage): boolean => {
+  const step = stage.lead;
+  switch (step.kind) {
+    case 'score':
+    case 'flipMission':
+    // The engagement in progress prevented (#3069).
+    case 'preventEngagement':
+    // The turn moved to a segment, and the dilemma pile flipped (#2640, Quick Trip).
+    case 'beginSegment':
+    case 'flipPile':
+    // The Range of the player's ships, restored (#2823).
+    case 'restoreRange':
+    // The end of the attempt, its stack back to the dilemma pile (#2982).
+    case 'endAttempt':
+    // The plays from the discard pile a take opens (#2912), which move no card.
+    case 'playAsIfInHand':
+    case 'stop':
+    // A step on the dilemma about to be revealed (#2186), a shuffle of the stack in the order the action carries.
+    case 'unrevealedDilemma':
+      return true;
+    case 'place':
+      return placeNeedsNoPick(step);
+    case 'exchange':
+      return exchangeNeedsNoPick(step);
+    case 'join':
+      // The ship the trigger's card is aboard joins the engagement (#2726).
+      return step.ship === 'aboard';
+    case 'modify':
+      return (
+        // The change of the personnel the use named (#2636, Delegated Assignment).
+        step.of.kind === 'eventSubject' ||
+        // The keyword the personnel present the use named gains (#2949, T'Les Syrrannite).
+        (step.of.kind === 'presentSubject' && !step.gainsSkillOf) ||
+        // The attempted mission's attribute requirements (#2954, Chakotay Steadfast Commander), and the span and
+        // requirement skills of that mission on the trigger's own card (#2954, Wixiban Old Friend).
+        step.of.kind === 'attemptedMission' ||
+        (step.of.kind === 'thisCard' &&
+          !step.may &&
+          (!!step.bySpanOfAttemptedMission || !!step.gainsRequirementSkillsOfAttemptedMission)) ||
+        // Set numbers on the trigger's own card (#2799, Tugat, Richard Castillo Assuming Command): nothing to pick.
+        (step.of.kind === 'thisCard' &&
+          !step.may &&
+          !step.gainsSkillOf &&
+          !step.gainsSkillsOf &&
+          !step.byPickedAttributeOf &&
+          Object.keys(step.changes).length > 0) ||
+        // Set numbers on each personnel of a test the player commands (#2974, Karyn Archer Displaced Descendant).
+        (step.of.kind === 'commandedPersonnel' &&
+          !step.may &&
+          !step.gainsSkillOf &&
+          !step.gainsSkillsOf &&
+          !step.byPickedAttributeOf &&
+          !step.byPickedCost &&
+          Object.keys(step.changes).length > 0)
+      );
+    case 'return':
+      // The personnel the use named back to the hand (#2880, Phlox Damaged Doctor).
+      return step.of.kind === 'eventSubject';
+    case 'forbid':
+      // The personnel the use named marked (#2685, Leap of Faith).
+      return !(step.verb === 'stop' && step.of.kind === 'pickedPersonnel');
+    case 'lose':
+      // The named personnel marked (#2483, Deal With the Count Man).
+      return step.of !== 'requirementSkill';
+    case 'removeFromGame':
+      return (
+        // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).
+        step.of.kind === 'dilemmaPileTop' ||
+        // The dilemma of the trigger's `aboutToReturn` event removed from the game (#2637, Ambitious Intellect).
+        step.of.kind === 'eventDilemma' ||
+        // The trigger's own card removed from the game (#2457, Annexation Drone).
+        step.of.kind === 'sourceCard'
+      );
+    case 'destroy':
+      // The trigger's own card destroyed (#2190, Sickbay).
+      return destroyNeedsNoPick(step);
+    case 'changeDraw':
+      return !step.upTo;
+    case 'changeSpend':
+      return !step.may;
+    case 'shuffle':
+      return (
+        // A shuffle of the dilemma pile (#2152, Temporal Delineation) in the order the `useTrigger` action carries,
+        // unless the player may skip it (#2645, And Raise You).
+        (step.pile === 'dilemmaPile' && !step.may) ||
+        // The hand into the draw deck (#2148, Obrist Temporal Tactician), unless the player may skip it (#2175, Briori
+        // Sector).
+        (step.withHand === true && !step.may)
+      );
+    case 'reveal':
+      // The reveal of the hand (#2175, Briori Sector). A reveal of the dilemma pile's top waits, so the panel shows the
+      // cards before the player goes on, to And Raise You's choice of the shuffle (#2645).
+      return step.of.kind === 'hand';
+    case 'unstop':
+      // "Unstop each of …" (#2197, Savar Alien Pawn): every candidate.
+      return step.each === true;
+    case 'kill':
+      // A random kill (#2185, Empok Nor), with the personnel the `useTrigger` action carries.
+      return step.of.kind === 'randomAboutToFace';
+    case 'draw':
+      return (
+        step.count.kind === 'fixed' ||
+        step.count.kind === 'perMission' ||
+        step.count.kind === 'perUser' ||
+        step.count.kind === 'perAffiliation' ||
+        step.count.kind === 'selectedCost' ||
+        step.count.kind === 'perSourceCard'
+      );
+    // Input: each of these waits for a pick or a choice of the player.
+    case 'searchDilemmaPile':
+    case 'chooseOne':
+    case 'combat':
+    case 'takeNamedDilemmas':
+    case 'chooseValue':
+    case 'removeDamage':
+    case 'nameCard':
+    case 'take':
+    case 'examine':
+    case 'download':
+    case 'discard':
+      return false;
+    default:
+      unhandledKind(step);
+      return false;
+  }
+};
 
 /** The instance ids of the ships and the personnel a combat or an engagement involved (#3070), from its result. */
 const involvedIdsOf = (event: GameEventOf<'combatResult'> | GameEventOf<'engagementResult'>): string[] =>
@@ -327,6 +370,9 @@ export function triggerCostRecordOf(paid: CostStepPaid[], start: TableState, sou
     if (step.kind === 'place' && step.to.kind === 'discardPile') return { ...record, placedInDiscard: names };
     if (step.kind === 'place') return step.to.kind === 'onThis' ? { ...record, placedOnThis: names } : { ...record, bottomOfDeck: names };
     if (step.kind === 'score') return { ...record, lostPoints: lostPoints ?? 0 };
+    // No field of the record: these steps wrote none before the steps (#2341).
+    if (step.kind === 'return' || step.kind === 'choose' || step.kind === 'lose') return record;
+    unhandledKind(step);
     return record;
   }, {});
 }
