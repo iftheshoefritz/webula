@@ -1,9 +1,9 @@
-// The effect steps of the practice table (#1863): one vocabulary for what the "when you play" models
+// The instructions of the practice table (#1863): one vocabulary for what the "when you play" models
 // (`src/lib/playModels/`) and the resolve models of events (`src/lib/resolveModels/`) automate. A model is a
-// list of steps, in the order of its text, each with whether it is a "may":
+// list of instructions, in the order of its text, each with whether it is a "may":
 // - `draw`: a fixed number of cards (Downfallen Civilization's 3 while no mission is completed too), up to a
 //   number the player picks, the printed cost of a personnel the player picks, or a number after a pick of the
-//   step before that has an icon (Second Edition's [AU]), or one for each mission of the player that passes a test
+//   instruction before that has an icon (Second Edition's [AU]), or one for each mission of the player that passes a test
 //   (#2148). With `eachPlayer` (#2175, U.S.S. Oberth's "make each player draw a card") the bot of a bot game draws too,
 //   which has no effect, as the bot has no hand or draw deck: the log says so.
 //   The verb draw (#2355) runs on the move primitive (`game/draw.ts`) and gives `drew`, as the manual Draw does.
@@ -87,7 +87,7 @@
 //   event's mission (`at`); `each` unstops every candidate, and `pairedWith` picks two equal groups; `anyNumber` lifts
 //   `upTo`, and `differentSpecies` refuses a pick of two of one species. Each unstop is a game event, `unstopped`.
 // - `chooseValue` (#2330): the shared "choose a value": the player picks one value of a selector (`ChooseValueOf`),
-//   kept on the order's card, where a later step or rule reads it. Its record keeps the name of the value it chose.
+//   kept on the order's card, where a later instruction or rule reads it. Its record keeps the name of the value it chose.
 //   - `skill`: a recorded choice (#1837): one skill of the card the order's cost last placed on its card, less an
 //     exclusion list, kept on the order's card as its `named` until the card moves (Renewal Scroll). The mission
 //     requirements read it. With `anySkill` (#2698, A Royal Welcome), any skill of `SKILLS` less the list, and with
@@ -120,16 +120,16 @@
 //   Patience Has Limits), every copy revealed, and none, one or each removed from the game, the player's choice.
 // - `chooseOne`: "choose one: destroy an event; download a card that has a cost of 5 or more; or draw three cards."
 //   (#2018, Two of Nine Transtator Drone). A stage of its own, in which the player picks one option; only that
-//   option's steps then run, as stages of their own (`stagesOf` with the choices of the record). An option holds no
+//   option's instructions then run, as stages of their own (`stagesOf` with the choices of the record). An option holds no
 //   `chooseOne` of its own.
 // - `searchDilemmaPile` (#2152): one dilemma of the dilemma pile chosen, the rest shuffled, the chosen one on top. It
-//   stays one step (#2308): "place it aside" is no verb of the rulebook, and the chosen card's place on top is the place
+//   stays one instruction (#2308): "place it aside" is no verb of the rulebook, and the chosen card's place on top is the place
 //   verb of #2294. Bre'el IV Restore Errant Moon's "search their dilemma pile and set aside a Consume dilemma, shuffle
 //   and replace their dilemma pile, and then place that dilemma on top" is the same search.
 // - `changeDraw`, `changeSpend` (#2099): the opponent's dilemma draw or spend of the attempt in progress, by a signed
 //   number, never below 0: "Opponent draws dilemmas from his or her dilemma pile equal to the number announced (plus
 //   or minus any modifiers, minimum 0)." (Glossary › attempting missions, 2.b, p. 16). With no attempt in progress
-//   the step has no effect. An `upTo` change of the draw is the player's pick of up to N subtracted, and a
+//   the instruction has no effect. An `upTo` change of the draw is the player's pick of up to N subtracted, and a
 //   `perDrawLost` change of the spend after it adds "that same number" (#2152, #2333, I Don't Like to Lose,
 //   `drawToSpend`).
 // - `beginSegment` (#2640): the turn moves to a segment of the turn, "Begin your Discard Excess Cards segment", with a
@@ -146,15 +146,15 @@
 //   stack are returned to their owner's dilemma pile."
 // - `playAsIfInHand` (#2912): a source of a play other than the hand. "you may play up to two Klingon personnel from your
 //   discard pile as if they were in your hand" (Kortar Slayer of Gods), "you may play an Artifact from your discard pile
-//   as if it were in your hand" (Benjamin Sisko Master Chef). The step moves no card: it names the cards of the discard
+//   as if it were in your hand" (Benjamin Sisko Master Chef). The instruction moves no card: it names the cards of the discard
 //   pile that pass its test, and the record opens up to `upTo` plays of them (`pendingDiscountsOf`, `fromDiscardPile`),
 //   which the player then makes as from the hand, through the table's own play: a drag of one of them out of the
 //   discard pile is charged as a play from the hand (`moveCharge`), its play rules checked, its `played` event and its
 //   "When you play" rows run.
 //
-// A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
-// before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
-// one action, one log record and one undo (`stagesOf`). The first step of a model always starts a stage.
+// An instruction that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the instruction
+// before it: one instruction the player acts on, and the instructions that follow it on their own, are one *stage*, one panel,
+// one action, one log record and one undo (`stagesOf`). The first instruction of a model always starts a stage.
 //
 // It imports no React and no reducer.
 
@@ -238,7 +238,7 @@ export interface DownloadTest {
   shipOf?: string[];
 }
 
-/** The cards of a draw step. */
+/** The cards of a draw instruction. */
 export type DrawCount =
   // A fixed number; `withoutCompleted` instead while the player commands no completed mission (#1745), or `instead`'s
   // count while its condition of the table holds at the played card's place, read when the stage runs (#2874): Vash
@@ -252,7 +252,7 @@ export type DrawCount =
   // number from 0 to that cost, the player's pick: Jadzia Dax Soldier of Fortune's "draw cards up to the cost of a
   // personnel present".
   | { kind: 'personnelCost'; present?: true; upTo?: true }
-  // `count` when the card the step before picked passes the shared card test, else none (#1746, #2319): Second
+  // `count` when the card the instruction before picked passes the shared card test, else none (#1746, #2319): Second
   // Edition's "If that personnel is an [AU] personnel, draw a card".
   // With `andPlayed` (#2512), the card of the trigger's `played` event must pass the test too, the card the use recorded
   // (`eventPlayed`): Noble Intentions' "If neither of those personnel are Human, you may draw a card".
@@ -270,7 +270,7 @@ export type DrawCount =
   // One for each different affiliation among the personnel of the selector `of`, read when the stage runs (#2544):
   // Common Cause's "Count the number of different affiliations among your personnel, then draw that many cards."
   | { kind: 'perAffiliation'; of: CardSelector }
-  // The printed cost of the card the step before picked, none with no pick (#2547): Worth the Price's "Destroy an event.
+  // The printed cost of the card the instruction before picked, none with no pick (#2547): Worth the Price's "Destroy an event.
   // The player who commands that event may draw cards equal to its cost." The destroy's pick (`eventsInPlay`) feeds it,
   // as a pick feeds `ifPicked`.
   | { kind: 'pickedCost' }
@@ -563,15 +563,15 @@ export interface DrawInstruction {
   /**
    * "draw an additional dilemma", "draw an equal number of dilemmas" (#2657): from the dilemma pile into the dilemma hand,
    * each a counted draw of the attempt's choice (`Attempt.drawn`), as a tap on the pile in the choice draws, and a draw
-   * that reaches a face-up dilemma shuffles the pile first (`drawReshuffles`). It follows the step whose picks it counts.
+   * that reaches a face-up dilemma shuffles the pile first (`drawReshuffles`). It follows the instruction whose picks it counts.
    */
   from?: 'dilemmaPile';
 }
 
 /**
- * Which cards an examine or a reveal shows (#2307), the selector of both verbs, of the effect step and of the attempt
+ * Which cards an examine or a reveal shows (#2307), the selector of both verbs, of the instruction and of the attempt
  * ability step alike:
- * - `drawDeckTop`: the top N of the draw deck, N the step's `count`; an `examine` step with no `of` reads it. A reveal
+ * - `drawDeckTop`: the top N of the draw deck, N the instruction's `count`; an `examine` instruction with no `of` reads it. A reveal
  *   has no `count` of its own, so its selector names N (#2874, Rata Profiteer's "reveal the top card of your deck");
  * - `dilemmaStack`: the dilemma stack of the attempt in progress, the face-up top card and the face-down ones after it
  *   (#2187, Math is Just Another Language), or with `top` its top card alone (#2194, Julian Bashir Displaced Doctor), or
@@ -632,7 +632,7 @@ export interface RevealInstruction {
   discardEach?: { test: DownloadTest[]; testText: string };
 }
 
-/** Where the cards not taken go; `'shuffled'` (#3089, Areel Shaw) leaves them on top for the shuffle step after it. */
+/** Where the cards not taken go; `'shuffled'` (#3089, Areel Shaw) leaves them on top for the shuffle instruction after it. */
 export type ExamineRest = 'bottomOrdered' | 'topOrdered' | 'topOrBottom' | 'shuffled';
 
 /** An examine of the top of the draw deck, the default selector: the player takes some and places the rest. */
@@ -655,7 +655,7 @@ export interface ExamineDrawDeckInstruction {
   /** Whether a card must be taken once the cards are examined (Requisitions Drone), or "you may" take one. */
   mustTake: boolean;
   /**
-   * The examined cards a later step of the effect places (#2439, #2497): Cardassian Protectorate's "place one of them
+   * The examined cards a later instruction of the effect places (#2439, #2497): Cardassian Protectorate's "place one of them
    * on this event, and take the other two", `leaves: 1`. The take is then exactly `min(count, examined - leaves)`, not
    * "up to" it: with fewer cards the effect does as much as it can, in the card's order (Glossary › actions ›
    * Effects, p. 15: "you must perform as much as you can and ignore the rest").
@@ -833,7 +833,7 @@ export interface ShuffleInstruction {
 
 /**
  * N cards of the hand the player picks (#2340, #2353), or the whole hand when it holds fewer; with a test only those
- * that pass it (#1904): "a card from hand that has a cost of 4 or more". The selector of a discard step and of a cost's
+ * that pass it (#1904): "a card from hand that has a cost of 4 or more". The selector of a discard instruction and of a cost's
  * discard or place (`HandPick`, `costSteps.ts`, which adds its panel words).
  */
 export interface FromHand {
@@ -849,29 +849,29 @@ export interface FromHand {
   /**
    * "Download a Dissident personnel, then discard cards from hand equal to that personnel's cost" (#2603, Allies on the
    * Inside): as many cards as the printed cost of the card the effect's download took, which its record keeps
-   * (`downloadedCost`); `count` is not read. With no download, none. A discard step's only, never a cost's.
+   * (`downloadedCost`); `count` is not read. With no download, none. A discard instruction's only, never a cost's.
    */
   byDownloadedCost?: true;
   /**
    * "Then discard two cards from hand for each completed mission you command" (#2875, Drapanas Outbreak Historian): this
    * many cards for each mission slot of the player marked completed, read when the stage runs; `count` is not read. With
-   * none completed, none. A discard step's only, never a cost's.
+   * none completed, none. A discard instruction's only, never a cost's.
    */
   perCompletedMission?: number;
   /**
    * "they must discard a card from hand for each [H] mission they command" (#2863, Rhomboid Dronegar Sector): `each`
    * cards for each mission of the player that passes `test` (`missionsCounted`), read when the stage runs; `count` is not
-   * read. With no such mission, none. A discard step's only, never a cost's.
+   * read. With no such mission, none. A discard instruction's only, never a cost's.
    */
   perMission?: { each: number; test: PerMissionTest };
   /**
    * "discard any number of [Maq] cards from hand" (#2877, Amaros Freedom Fighter): any number of the cards that pass
-   * the test, from 0 up to all of them, the player's pick; `count` is not read. A discard step's only, never a cost's.
+   * the test, from 0 up to all of them, the player's pick; `count` is not read. A discard instruction's only, never a cost's.
    */
   anyNumber?: true;
 }
 
-/** Whether the steps hold a discard whose count is the printed cost of the card a download took (#2603). */
+/** Whether the instructions hold a discard whose count is the printed cost of the card a download took (#2603). */
 export const readsDownloadedCost = (steps: readonly Instruction[]): boolean =>
   steps.some((s) => s.kind === 'discard' && s.of.kind === 'fromHand' && s.of.byDownloadedCost === true);
 
@@ -896,7 +896,7 @@ export const fromHandWithCount = (
  * Which cards a discard takes (#2329, `DiscardInstruction`): `drawDeckTop`, the top of the draw deck, a fixed `count` or as
  * many as the printed cost of the card the download before it took (#1904, Quintessence), as many as the deck holds;
  * `fromHand` (#2353), the cards of the hand the player picks; or `randomFromHand` (#2531, Disruptive Presence's "then
- * discard a random card from hand"), one card of the hand as the steps before it leave it, at random, which the page
+ * discard a random card from hand"), one card of the hand as the instructions before it leave it, at random, which the page
  * rolls before the dispatch (`withShuffleOrders`), so undo, redo and a reload discard the same card. Glossary ›
  * selections (p. 19): "When a card is to be chosen by random selection, shuffle together all eligible cards … and let
  * your opponent indicate a single card, at random". A resolving event is not in the hand, so never a candidate; an
@@ -931,7 +931,7 @@ export interface DrawDeckTopDiscard {
 /**
  * The verb discard (#2329, Play and Draw Cards › Important Game Terms, p. 9): "Discard means that the card comes from
  * a player's hand or deck." The cards of `of` to the discard pile. The top of the draw deck needs no input, so it runs
- * with the step before; cards of the hand are the player's pick, a stage of their own, a "may" with `may`.
+ * with the instruction before; cards of the hand are the player's pick, a stage of their own, a "may" with `may`.
  */
 export interface DiscardInstruction {
   kind: 'discard';
@@ -942,7 +942,7 @@ export interface DiscardInstruction {
 export interface ScoreInstruction {
   kind: 'score';
   points: number;
-  /** `points` for each card the step before picked (#1909, Ba'ku Planet: "Score 5 points for each."). */
+  /** `points` for each card the instruction before picked (#1909, Ba'ku Planet: "Score 5 points for each."). */
   perPick?: true;
   /**
    * `points` for each different species of the cards of the selector (#2262, Risa Shore Leave: the users of the cover):
@@ -1015,7 +1015,7 @@ export interface KillInstruction<O extends KillOf = KillOf> {
 }
 
 /**
- * A step on the dilemma about to be revealed (#2186, step 3.b), the face-down top card of the dilemma stack, which the
+ * An instruction on the dilemma about to be revealed (#2186, step 3.b), the face-down top card of the dilemma stack, which the
  * use records by its instance id and no log names: `overcome`, James T. Kirk Original Thinker's "to prevent and overcome
  * that dilemma", beneath the attempted mission, face up, never revealed; `stackBottom`, Benjamin Sisko Corporeal
  * Intercessor's "to place that dilemma on the bottom of the dilemma stack", face down; `shuffleStack`, Jean-Luc Picard
@@ -1085,7 +1085,7 @@ export interface UnstopInstruction {
 export type ExchangePlace =
   // The trigger's own card where it lies, beneath one of the player's missions (#2568): the replacement goes there.
   | { kind: 'sourceCard' }
-  // A card of the core the player picks, of the step's `keyword` filter (#2568); the original goes to the core.
+  // A card of the core the player picks, of the instruction's `keyword` filter (#2568); the original goes to the core.
   | { kind: 'core' }
   | { kind: 'eventDilemma' }
   // With `title` (#2921), the player's own cards beneath their mission of that title, Rom Professional Soldier's "beneath
@@ -1148,7 +1148,7 @@ export interface ExchangeSide {
  * The verb exchange (#2302, Glossary › exchange, p. 17): the `original` card goes to the `replacement`'s place (or to
  * `originalTo`), and the replacement takes the original's place and what was about to happen to it. A card a place
  * gives (a top card) is read before either move. With no card on a side, or the event's dilemma no longer where its
- * event put it, the step has no effect (Glossary › actions › Effects, p. 15). An exchanged card is not played
+ * event put it, the instruction has no effect (Glossary › actions › Effects, p. 15). An exchanged card is not played
  * (Glossary › play and place, p. 18). Automatic exactly when neither side has a pick.
  */
 export interface ExchangeInstruction {
@@ -1162,7 +1162,7 @@ export interface ExchangeInstruction {
 }
 
 /**
- * The values a `chooseValue` step offers (#2330), each kept on the subject's own card.
+ * The values a `chooseValue` instruction offers (#2330), each kept on the subject's own card.
  *
  * `skill`, a recorded choice (#1837): "to add one of their skills (except Acquisition, Intelligence, Law, or
  * Telepathy)". The player picks one skill of the card last placed on the subject's own card, less `exclude`; the pick
@@ -1177,7 +1177,7 @@ export interface ExchangeInstruction {
  *
  * `skillItHas`, the value of the verb gain of an attempt ability (#2331): "gain a skill he or she already has". The
  * player picks one skill the target personnel has now (`gainSkillOptionsOf`), kept on the gain's `TimedChange`, not on
- * a card. An effect step has no target personnel, so the effect stages offer it nowhere.
+ * a card. An instruction has no target personnel, so the effect stages offer it nowhere.
  *
  * `species`, a species the player names (#2945): one species of the card data (`SPECIES`, each part of a compound
  * species such as "Alien/Human" on its own). Juliana Tainer Unknowing Automaton's "become a species of your choice until
@@ -1216,7 +1216,7 @@ export type ChooseValueOf =
        */
       among?: { skill: string; text: string }[];
       /**
-       * The pick lasts while the card stays in play (#3054, `CardInstance.namedInPlay`), as a `nameCard` step's with
+       * The pick lasts while the card stays in play (#3054, `CardInstance.namedInPlay`), as a `nameCard` instruction's with
        * `until: 'inPlay'`: a move inside play keeps it, a move out of play clears it, and a second use replaces it, "This
        * effect lasts until this order is executed again."
        */
@@ -1257,7 +1257,7 @@ export interface SkillOfPersonnel {
   aboardShip?: true;
 }
 
-/** The shared "choose a value" (#2330): the player picks one value of `of`, kept for a later step or rule to read. */
+/** The shared "choose a value" (#2330): the player picks one value of `of`, kept for a later instruction or rule to read. */
 export interface ChooseValueInstruction {
   kind: 'chooseValue';
   of: ChooseValueOf;
@@ -1299,7 +1299,7 @@ export interface FlipPileInstruction {
  * "restore all Range your ships have used this turn" (#2823, Monac Shipyards Honor the Fallen): each ship of `of` has its
  * full Range again, its entry of the table's `rangeUsed` cleared, as `nextTurn` clears them all: "A portion of a ship's
  * Range is used each time you move it, and this Range is not restored until the end of your turn." (Execute Orders › Order –
- * Move a Ship, p. 10). Its selector is the ships the player commands that pass `test` when the step runs, or `eventInvolved`
+ * Move a Ship, p. 10). Its selector is the ships the player commands that pass `test` when the instruction runs, or `eventInvolved`
  * (#3070, Maleth's "restore all Range those ships have used this turn"): the ships its trigger's `unstop` of the same
  * place reads, those the combat or the engagement of the event involved. It needs no input, so a take runs it at once.
  */
@@ -1316,7 +1316,7 @@ export interface RestoreRangeInstruction {
  * cannot meet the mission's requirements, your mission attempt has failed" (Execute Orders › Checking Mission
  * Requirements, p. 12), and an attempt that ends here never reaches that check (Glossary › attempting missions, 5.c,
  * p. 16), so no personnel is stopped for it and no "When … fail a mission attempt" row hears it. With no attempt the
- * step has no effect. It needs no input, so a take runs it at once.
+ * instruction has no effect. It needs no input, so a take runs it at once.
  */
 export interface EndAttemptInstruction {
   kind: 'endAttempt';
@@ -1395,7 +1395,7 @@ export interface ForbidStopInstruction {
 /**
  * One unstopped personnel the player commands, picked when the stage runs (#3090), herself or himself too when the test
  * passes: Janice Rand Captain's Yeoman's "name a unique [TOS] personnel"; with `present`, of the away team or crew of the
- * effect's card, Jeffrey Pierce On The Edge's "choose a [SF] personnel present". With no candidate the step marks no one.
+ * effect's card, Jeffrey Pierce On The Edge's "choose a [SF] personnel present". With no candidate the instruction marks no one.
  */
 export interface PickedPersonnelOf {
   kind: 'pickedPersonnel';
@@ -1495,7 +1495,7 @@ export type CostBound = 'revealed' | 'stoppedCost' | 'killedCost' | 'placedCost'
 export const eventsCostBoundOf = (of: EventsInPlayOf): CostBound | undefined => of.costLessThan ?? of.costAtMost;
 
 /**
- * The test of the events in play a step takes (#2555): its `exactly` test, and with a bound, a cost below `bound`, or
+ * The test of the events in play an instruction takes (#2555): its `exactly` test, and with a bound, a cost below `bound`, or
  * with `costAtMost` (#2646) a cost equal to or less than it. Printed costs are whole numbers, so "at most n" is "below
  * n + 1".
  */
@@ -1508,7 +1508,7 @@ export function eventsInPlayTest(of: EventsInPlayOf, bound: number): DownloadTes
 /**
  * The verb destroy (#2329, Play and Draw Cards › Important Game Terms, p. 9): "Destroy and Kill mean that the card comes
  * from in play." The cards of `of` to the discard pile. `thisCard` needs no pick, so a take runs it at once; with the
- * card gone already, the step has no effect. `eventsInPlay` waits for the player's pick (`destroyNeedsNoPick`).
+ * card gone already, the instruction has no effect. `eventsInPlay` waits for the player's pick (`destroyNeedsNoPick`).
  */
 export interface DestroyInstruction {
   kind: 'destroy';
@@ -1521,22 +1521,22 @@ export interface DestroyInstruction {
  * The verb return (#2553), the effect's: the events in play of its selector, which the player picks, each to its
  * owner's hand, which in a practice game is the player's own. Rule of Acquisition #76's "Return a Rule to its owner's
  * hand.": `exactly` one event of the test, the order's own card among the candidates (`destroyEventCandidates`); with
- * fewer candidates than `count`, every one, so with none the step has no effect: "you may take that action even if it
+ * fewer candidates than `count`, every one, so with none the instruction has no effect: "you may take that action even if it
  * will have no effect." (Glossary › actions › Effects, p. 15). The cards placed on an event go to the discard pile, as
  * a destroy's do. A cost's return is the cost step's (`CostReturnOf`). Its event is `returned`.
  *
  * `randomPresent` (#2784, Rachel Garrett Displaced Captain's "randomly return one of your personnel present to his or her
  * owner's hand"): one other unstopped personnel of the player's in the away team or crew of the ability's own card, which
  * the page rolls (`withShuffleOrders`), with no pick. "You cannot use another card's text to affect one of your stopped
- * personnel" (Glossary › stopped, p. 20). With none left the step has no effect.
+ * personnel" (Glossary › stopped, p. 20). With none left the instruction has no effect.
  *
  * `eventSubject` (#2880): the personnel the trigger's use named (`CardSelector`), each still in play, to the hand, with
  * no pick: Phlox Damaged Doctor's "return that personnel to his or her owner's hand", Elim Garak Plain, Simple Tailor's
- * "take this personnel into your hand". With none in play the step has no effect.
+ * "take this personnel into your hand". With none in play the instruction has no effect.
  *
  * `commandedPersonnel` (#2910): one unstopped personnel the player commands that passes `test`, the player's pick, Willard
  * Decker Recommended Replacement's "return your [TOS] personnel who has a cost of 4 or more to his or her owner's hand":
- * the played card itself may be the one. Not a "may": with a candidate the player must pick one; with none the step has
+ * the played card itself may be the one. Not a "may": with a candidate the player must pick one; with none the instruction has
  * no effect. "You cannot use another card's text to affect one of your stopped personnel" (Glossary › stopped, p. 20).
  */
 export interface ReturnInstruction {
@@ -1556,7 +1556,7 @@ export type ReturnOf =
  * the subject's own card is aboard, or on the subject's card itself when it is a ship (#2188, the removal of damage at a
  * headquarters). With `from: 'yourShipsHere'` (#2188), on any of the player's ships on the ship row of the subject's
  * mission: "remove a Damage card from one of your ships here". Not a "may": with a candidate the player must pick one;
- * with none, or with the card not aboard a ship, the step has no effect. Rulebook v4, Other Important Rules › Damage
+ * with none, or with the card not aboard a ship, the instruction has no effect. Rulebook v4, Other Important Rules › Damage
  * (p. 14): "When you remove a damage card, place it in its owner's discard pile. Exception: Any dilemma is returned face
  * up to the bottom of its owner's dilemma pile."
  */
@@ -1628,19 +1628,19 @@ export interface TakeInstruction {
  *   `placedOn` is empty, never one under a mission. With `inCore` (#2402, Old Feelings' "a dilemma that has no cards on it in
  *   your core"), only those of the core. With `onMission` (#3053, Jane Taylor's "remove a Harbinger dilemma on a mission
  *   from the game"), only one placed on a mission card that passes its test, cards on it or not. With no such dilemma the
- *   step has no effect, and the player ends it (Glossary › actions › Effects, p. 15). With `pileTop` (#3090, Spock
+ *   instruction has no effect, and the player ends it (Glossary › actions › Effects, p. 15). With `pileTop` (#3090, Spock
  *   Science Officer's "examine the top four dilemmas of an opponent's dilemma pile and remove one from the game"), only
  *   one of the top `pileTop` cards of the table's dilemma pile; the others stay on top in the same order.
  * - `dilemmaPileTop`: the top `count` cards of the player's own dilemma pile, with no pick (#2284, Rayva Bureaucratic
  *   Ally's "each player removes the top two cards of his or her dilemma pile from the game"). In a bot game the dilemma
- *   pile of the table is the bot's, and no bot step removes from it, so the step removes nothing there.
+ *   pile of the table is the bot's, and no bot instruction removes from it, so the instruction removes nothing there.
  * - `revealedThisWay`: the cards the reveal of the stage's lead revealed (#2308, "the cards revealed this way", a
  *   selector of control flow), each with a copy beneath one of the player's missions of `withCopyBeneath`, by dilemma
  *   title, completed or not, with no pick: Joachim Sensible Challenger's "Remove each revealed dilemma that has a copy
  *   beneath your planet mission from the game."
- * - `thisCard`: the resolving event itself, "Remove this event from the game." (#2545, Common Purpose), as the last step
+ * - `thisCard`: the resolving event itself, "Remove this event from the game." (#2545, Common Purpose), as the last instruction
  *   of its resolve model, with no pick. The end of that stage (`finishResolving`) moves the event out of the resolving
- *   zone, removed from the game because its text says so (`removesItselfFromGame`), so the step moves nothing itself. A
+ *   zone, removed from the game because its text says so (`removesItselfFromGame`), so the instruction moves nothing itself. A
  *   stage of its own lets the player confirm it after the play's choice. In an order (#2697), the interrupt the order
  *   played, which leaves the resolving zone removed from the game at once: Historical Monitor's "remove this interrupt
  *   from the game", one answer of a `chooseOne`, so no static `removeFromGame` of the row.
@@ -1648,7 +1648,7 @@ export interface TakeInstruction {
  *   to four cards in your discard pile from the game". The discard pile's source leaves out the cards already removed
  *   from the game, which the table keeps there too (`sourceCardsOf`). With `atLeast` (#2657), the pick takes that many
  *   or more, Frantic Probe's "remove one or more of those dilemmas from the game" from the drawn dilemmas; with fewer
- *   cards in the source the step cannot run.
+ *   cards in the source the instruction cannot run.
  * - `randomFromSource` (#2689): one card of `source` at random, with no pick, Warrior's Resolve's "Randomly select a card
  *   in your discard pile to be removed from the game". Glossary › selections (p. 19): "shuffle together all eligible cards
  *   … and let your opponent indicate a single card, at random". The page rolls it before the dispatch, as it rolls
@@ -1690,12 +1690,12 @@ export interface RemoveFromGameInstruction {
   of: RemoveOf;
   /**
    * "You may remove two cards in your discard pile from the game to …" (#2849, Winn Adami Uneasy Shepherd): a "may" cost
-   * step, whose Skip leaves the steps after it unrun, as Pemberton's "you may lose 5 points to …".
+   * instruction, whose Skip leaves the instructions after it unrun, as Pemberton's "you may lose 5 points to …".
    */
   may?: true;
 }
 
-/** One option of a `chooseOne` step (#2018): its words, for the panel and the log, and its steps. */
+/** One option of a `chooseOne` instruction (#2018): its words, for the panel and the log, and its instructions. */
 export interface ChooseOneOption {
   /** The option as the card writes it, "draw three cards". */
   text: string;
@@ -1706,10 +1706,10 @@ export interface ChooseOneOption {
    */
   condition?: Condition;
   /**
-   * The cost of the option (#2567), paid when it is chosen, before its steps: "stop one of your [Fut] personnel to
+   * The cost of the option (#2567), paid when it is chosen, before its instructions: "stop one of your [Fut] personnel to
    * examine …" is a cost and its effect (Glossary › actions › Costs, p. 15). The stop of one of your personnel
    * (`CostStopOf`'s `yourPersonnel`), a reveal of cards of the hand, or (#2865) the kill of the ability's own card. An
-   * option is offered only while its cost is payable (`chooseOnePayable`), and a trigger row that leads with such a step
+   * option is offered only while its cost is payable (`chooseOnePayable`), and a trigger row that leads with such an instruction
    * only while one option is.
    */
   cost?: OptionCost[];
@@ -1730,7 +1730,7 @@ export type OptionCost =
   | (Extract<CostStep, { kind: 'kill' }> & { of: { kind: 'thisCard' } })
   | (Extract<CostStep, { kind: 'remove' }> & { of: { kind: 'fromDiscardPile' } });
 
-/** "choose one: …" (#2018): the player picks one of `options`, and only its steps run. */
+/** "choose one: …" (#2018): the player picks one of `options`, and only its instructions run. */
 export interface ChooseOneInstruction {
   kind: 'chooseOne';
   options: ChooseOneOption[];
@@ -1741,7 +1741,7 @@ export interface ChooseOneInstruction {
 /**
  * The verb begin combat (#2649, Rulebook › Other Important Rules › Combat, pp. 13–14), the effect of an order such as
  * "Destroy this event to begin combat involving your Bajoran Resistance personnel. If you win, score 15 points.". It runs
- * as the stages `stagesOf` gives it, each led by this step with its `stage`:
+ * as the stages `stagesOf` gives it, each led by this instruction with its `stage`:
  * - the begin (no `stage`): the player picks a group, an away team or one ship's crew, at a mission that is not a
  *   headquarters mission ("You cannot begin combat at a headquarters mission.", p. 14), where at least `involving.count`
  *   of its unstopped personnel pass `involving.test`. "The combat involves all of your unstopped personnel there"
@@ -1787,13 +1787,13 @@ export interface CombatInstruction {
    * this personnel", only a group whose involved personnel hold the source.
    */
   source?: 'atMission' | 'involved';
-  /** The steps of "If you win, …". */
+  /** The instructions of "If you win, …". */
   ifWin: Exclude<Instruction, CombatInstruction | ChooseOneInstruction>[];
   /** The words of a part of "If you win, …" the player does by hand, "randomly kill an opponent's personnel involved". */
   ifWinByHand?: string;
   /** The words of a part of "Otherwise, …" the player does by hand, on a loss or a tie (#3070), "you lose the game". */
   otherwiseByHand?: string;
-  /** The steps of "Otherwise, …" after "If you win, …" (#2653): on a loss or a tie, never on a win. */
+  /** The instructions of "Otherwise, …" after "If you win, …" (#2653): on a loss or a tie, never on a win. */
   otherwise?: Exclude<Instruction, CombatInstruction | ChooseOneInstruction>[];
   /**
    * The attribute each side totals (#2736): Strength when absent, or `'cost'`, Bar Brawl's "comparing total cost instead
@@ -1808,7 +1808,7 @@ export interface CombatInstruction {
    * personnel still in play returns to the hand, and the end has no one left to stop.
    */
   preventable?: { text: string };
-  /** The stage the step leads, set by `stagesOf` only: none for the begin. */
+  /** The stage the instruction leads, set by `stagesOf` only: none for the begin. */
   stage?: 'result' | 'end';
 }
 
@@ -1840,7 +1840,7 @@ export interface PreventEngagementInstruction {
 /** A card type a `cardTitle` selector of `nameCard` filters on (#2321). */
 export type NameableCardType = 'dilemma' | 'event' | 'personnel';
 
-/** What a `nameCard` step names (#2024). */
+/** What a `nameCard` instruction names (#2024). */
 export type NameCardOf =
   // Any dilemma title: the bot's in a bot game, every dilemma title of the card data otherwise (`nameableDilemmaTitles`).
   | { kind: 'dilemma' }
@@ -1887,7 +1887,7 @@ export interface NameCardInstruction {
  * down." The opponent is the bot, whose pile is the table's dilemma pile (an order with `needsOpponentDilemmaPile`).
  * "When you name a card, you do so by card title only, not subtitle" (Glossary › naming cards, p. 18). With more than
  * one completed mission the player picks the one; with none the copies stay, and the pile is still shuffled: "you may
- * take that action even if it will have no effect" (Glossary › actions › Effects, p. 15). It stays one step (#2332):
+ * take that action even if it will have no effect" (Glossary › actions › Effects, p. 15). It stays one instruction (#2332):
  * the name, the take and the shuffle are one stage and one `takeDilemmas` record, which a save replays.
  */
 export interface TakeNamedDilemmasInstruction {
@@ -1945,12 +1945,12 @@ export interface ChangeSpendInstruction {
  * "search your dilemma pile, choose a dilemma, and place it aside. Then shuffle and replace your dilemma pile and place
  * that dilemma on top of your dilemma pile." (#2152, Not Easily Avoided): the player picks one dilemma of the dilemma
  * pile; the rest are shuffled in the order the action carries, and the chosen one goes on top. With an empty pile the
- * step takes no pick and has no effect.
+ * instruction takes no pick and has no effect.
  */
 export interface SearchDilemmaPileInstruction {
   kind: 'searchDilemmaPile';
   /**
-   * Only a dilemma that costs no more than a number read from the steps before it (#2664, Machinations' "choose a dilemma
+   * Only a dilemma that costs no more than a number read from the instructions before it (#2664, Machinations' "choose a dilemma
    * that costs no more than the number of dilemmas you removed"): `removedDilemmas`, the drawn dilemmas an earlier stage
    * of the effect removed from the game. With no dilemma that qualifies the pile is shown, none is picked, and it is still
    * shuffled ("perform as much as you can", Glossary › actions › Effects, p. 15).
