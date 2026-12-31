@@ -96,13 +96,13 @@ const VOCABULARIES = {
   },
   // The selector of the verbs examine and reveal (#2307), of the effect steps and the attempt ability steps alike.
   'examine.of': {
-    file: 'src/lib/effectSteps.ts',
+    file: 'src/lib/instructions/shared.ts',
     type: 'ExamineOf',
     read: 'kinds',
     also: [{ file: 'src/lib/costSteps.ts', type: 'CostRevealOf' }],
   },
   'examine.take': {
-    file: 'src/lib/effectSteps.ts',
+    file: 'src/lib/instructions/examine.ts',
     type: 'ExamineTakeCount',
     read: 'kinds',
   },

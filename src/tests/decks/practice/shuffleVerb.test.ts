@@ -6,7 +6,7 @@
 import type { PendingOrder } from '../../../app/decks/practice/game/pending';
 import { isPlayEffectRecord, type EffectStepRecord, type RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { recordStepName, runStage } from '../../../app/decks/practice/game/runStage';
-import { runShuffle } from '../../../app/decks/practice/game/shuffle';
+import { runShuffle } from '../../../app/decks/practice/game/instructions/shuffle';
 import { initialGameState } from '../../../app/decks/practice/game/state';
 import { gameEventsOf, shuffledEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';

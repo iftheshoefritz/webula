@@ -16,6 +16,9 @@ import { forbidSpec, type ForbidInstruction } from './forbid';
 import { returnSpec, type ReturnInstruction } from './return';
 import { removeFromGameSpec, type RemoveFromGameInstruction } from './removeFromGame';
 import { scoreSpec, type ScoreInstruction } from './score';
+import { revealSpec, type RevealInstruction } from './reveal';
+import { examineSpec, type ExamineInstruction } from './examine';
+import { shuffleSpec, type ShuffleInstruction } from './shuffle';
 import { combatSpec, type CombatInstruction } from './combat';
 import { joinSpec, type JoinInstruction } from './join';
 import { preventEngagementSpec, type PreventEngagementInstruction } from './preventEngagement';
@@ -42,6 +45,9 @@ export type MovedInstruction =
   | ScoreInstruction
   | ReturnInstruction
   | RemoveFromGameInstruction
+  | RevealInstruction
+  | ExamineInstruction
+  | ShuffleInstruction
   | CombatInstruction
   | JoinInstruction
   | PreventEngagementInstruction;
@@ -59,6 +65,9 @@ export const INSTRUCTION_SPECS: { [K in MovedInstruction['kind']]: InstructionSp
   score: scoreSpec,
   return: returnSpec,
   removeFromGame: removeFromGameSpec,
+  reveal: revealSpec,
+  examine: examineSpec,
+  shuffle: shuffleSpec,
   combat: combatSpec,
   join: joinSpec,
   preventEngagement: preventEngagementSpec,

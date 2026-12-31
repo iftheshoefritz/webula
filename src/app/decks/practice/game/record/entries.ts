@@ -80,9 +80,7 @@ export type EffectRecordStepName =
   // The names that the moved kinds own (#3217, `game/instructions/`).
   | MovedRecordName
   | 'bottom'
-  | 'examine'
   | 'download'
-  | 'shuffle'
   | 'exchange'
   | 'choose'
   | 'affiliation'
@@ -94,14 +92,10 @@ export type EffectRecordStepName =
   | 'exchangeTop'
   | 'place'
   | 'takeDilemmas'
-  | 'revealDilemmas'
   | 'attemptChange'
   | 'searchDilemmas'
   | 'overcomeToPile'
   | 'unchosenOnThis'
-  | 'examineUnchosen'
-  | 'revealHand'
-  | 'revealTop'
   | 'exchangeDilemma'
   | 'flipMission'
   | 'beginSegment'
@@ -118,7 +112,6 @@ export type EffectRecordStepName =
   | 'cardsBeneath'
   | 'beneath'
   | 'unrevealedDilemma'
-  | 'examineStack'
   | 'exchangeFacedDilemma'
   | 'exchangeBeneath'
   | 'exchangeDiscard'
@@ -181,35 +174,9 @@ export type EffectStepRecord = EffectStepTail &
   // The records of the moved kinds (#3217), such as a draw's, each described in its game half (`game/instructions/`).
   (
     | MovedRecord
-    // The hand revealed (#2175, Briori Sector): the names of its cards, in hand order.
-    // `toDeckTop` (#3090, Benjamin Finney Bitter Records Officer): the revealed cards a place then put on top of the draw
-    // deck, by name, none when none passed its test.
-    | { step: 'revealHand'; cards: string[]; toDeckTop?: string[] }
-    // The top of the draw deck revealed (#2874, Rata Profiteer): the names of its cards, top first, left where they were.
-    // B'Etor Ambitious Renegade's (#2875) names the event of the core whose cost was the count, and the cards taken into hand.
-    // Edward Jellico Brusque Martinet's (#3053) names the revealed cards it discarded, `discarded`.
-    | { step: 'revealTop'; cards: string[]; byCostOf?: string; taken?: string[]; discarded?: string[] }
     // The cards of the hand that went to the bottom of the draw deck (#1739); with `top` (#2909, William Gardner), on its
     // top.
     | { step: 'bottom'; count: number; top?: true }
-    // The examine of the top of the draw deck (#1809): the names of the cards it took into hand, and how many it
-    // placed on the bottom. An examine that puts cards back on top (#2017) records how many, `top`; an older record
-    // has none.
-    // `dilemmaPile` (#2567): the end of the dilemma pile examined instead of the top of the draw deck; no card taken.
-    // `removed` (#2619, Cryptic Revelation): the cards it removed from the game, by name. `revealed` (#2619, You Could Be
-    // Invaluable): a reveal instead of an examine, every card shown named, the top first.
-    | {
-        step: 'examine';
-        taken: string[];
-        bottom: number;
-        top?: number;
-        dilemmaPile?: 'top' | 'bottom';
-        // The cards not taken are shuffled into the draw deck (Areel Shaw), and the bottom examined too (Hikaru Sulu, #3089).
-        shuffledIn?: true;
-        andBottom?: true;
-        removed?: string[];
-        revealed?: string[];
-      }
     // The download (#1810): the names of the cards it took. A download to a place (#1811) names where the card
     // went, "aboard Attack Ship" or "on top of the draw deck"; a play aboard the played ship is a move of its own in
     // the same entry. A copy of a commanded personnel (#1746) names that personnel, `copyOf`.
@@ -229,8 +196,6 @@ export type EffectStepRecord = EffectStepTail &
         /** The id of the ship it placed on a ship row (#2823), for a `chooseValue` of a later stage that keeps a value on it. */
         shipId?: string;
       }
-    // The cards of the hand a shuffle took into the draw deck first (#2148, Obrist Temporal Tactician).
-    | { step: 'shuffle'; hand?: number }
     // Not Easily Avoided (#2152): the dilemma chosen and put on top of the shuffled dilemma pile; none from an empty pile.
     // With `toStack` (#2664, Machinations), the chosen dilemma went to the front of the dilemma stack.
     | { step: 'searchDilemmas'; card?: string; toStack?: true }
@@ -345,11 +310,6 @@ export type EffectStepRecord = EffectStepTail &
     // `revealed` and `points` (#2620, My Patience Has Limits): the count of the copies revealed, and the points the
     // removal of each copy lost; the record names only the removed copies.
     | { step: 'takeDilemmas'; named: string; cards: string[]; mission?: string; removed?: true; revealed?: number; points?: number }
-    // Joachim's reveal (#2026): the cards revealed from the top of the bot's dilemma pile, and those removed from the game.
-    // Field Studies (#2548): `beneath`, the revealed cards a place put beneath `mission`; with it the pile is not shuffled.
-    // `inPlace` (#2645, And Raise You): a stage with no shuffle of the pile and no place, so the revealed cards stay on top
-    // in the same order. A record without either is Joachim's, whose stage shuffles the pile.
-    | { step: 'revealDilemmas'; cards: string[]; removed: string[]; beneath?: string[]; mission?: string; inPlace?: true }
     // A ship placed at a mission (#2021): the ship's name and the mission's; neither when the instruction had no effect.
     // Exceed Engine Output (#2559): the event then placed on that ship, `eventOnShip`.
     // `shipId` (#2674): the ship's id, of a ship of `yourShip`, which a place of its crew in a later stage reads.
@@ -376,11 +336,6 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'exchangeDilemma'; card?: string; took?: string; mission?: string }
     // The unchosen dilemmas a place (`unchosenOnThis`, #2317) put on the trigger's card (#2177), by name, none for a pick of 0.
     | { step: 'unchosenOnThis'; cards: string[] }
-    // How many unchosen dilemmas an examine of them showed (#2177, the verb examine of #2307): a count, never a name, as
-    // a bot's entry gives.
-    | { step: 'examineUnchosen'; count: number }
-    // How many cards of the dilemma stack an examine of it showed (#2187, #2307): a count, never a name.
-    | { step: 'examineStack'; count: number }
     // The dilemma the exchange of the dilemma about to be faced (`exchangeWithDualUnder`, #2302) took off the top of
     // the stack, now beneath `mission`, and the one it `took` from beneath it, now face down on top of the stack
     // (#2187), by name. None of the three with no exchange.
@@ -1228,9 +1183,7 @@ export const missionSpendRecords = (entry: Extract<RecordEntry, { kind: 'mission
 // The names of the kinds not moved; a moved kind's name is checked by its game half (#3217).
 const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectRecordStepName, MovedRecordName>>([
   'bottom',
-  'examine',
   'download',
-  'shuffle',
   'exchange',
   'choose',
   'affiliation',
@@ -1242,14 +1195,10 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectReco
   'exchangeTop',
   'place',
   'takeDilemmas',
-  'revealDilemmas',
   'attemptChange',
   'searchDilemmas',
   'overcomeToPile',
   'unchosenOnThis',
-  'examineUnchosen',
-  'revealHand',
-  'revealTop',
   'exchangeDilemma',
   'flipMission',
   'beginSegment',
@@ -1266,7 +1215,6 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectReco
   'cardsBeneath',
   'beneath',
   'unrevealedDilemma',
-  'examineStack',
   'exchangeFacedDilemma',
   'exchangeBeneath',
   'exchangeDiscard',
@@ -1347,7 +1295,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
       ? s.took === undefined && s.mission === undefined
       : typeof s.card === 'string' && typeof s.took === 'string' && typeof s.mission === 'string';
   }
-  if (s.step === 'examineUnchosen' || s.step === 'examineStack') return isIndex(s.count);
   if (s.step === 'unrevealedDilemma') {
     if (s.to === 'overcome') return typeof s.card === 'string' && s.card !== '' && typeof s.mission === 'string' && s.mission !== '';
     return (s.to === undefined || s.to === 'stackBottom' || s.to === 'shuffleStack') && s.card === undefined && s.mission === undefined;
@@ -1355,14 +1302,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'searchDilemmas')
     return (s.card === undefined || (typeof s.card === 'string' && s.card !== '')) && (s.toStack === undefined || s.toStack === true);
   if (s.step === 'bottom') return isIndex(s.count) && (s.top === undefined || s.top === true);
-  if (s.step === 'revealHand') return isNames(s.cards) && (s.toDeckTop === undefined || isNames(s.toDeckTop));
-  if (s.step === 'revealTop')
-    return (
-      isNames(s.cards) &&
-      (s.byCostOf === undefined || typeof s.byCostOf === 'string') &&
-      (s.taken === undefined || isNames(s.taken)) &&
-      (s.discarded === undefined || isNames(s.discarded))
-    );
   if (s.step === 'inPlayToDeck') return isNames(s.cards) && (s.bottom === undefined || s.bottom === true);
   if (s.step === 'inPlayToDiscard') return isNames(s.cards);
   if (s.step === 'handOnThis' || s.step === 'inPlayOnThis')
@@ -1382,18 +1321,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'playAsIfInHand')
     return isNames(s.cards) && isNames(s.ids) && s.cards.length === s.ids.length && isIndex(s.upTo) && typeof s.testText === 'string';
   if (s.step === 'flipMission') return typeof s.mission === 'string' && s.mission !== '' && typeof s.flipped === 'boolean';
-  if (s.step === 'shuffle') return s.hand === undefined || isIndex(s.hand);
-  if (s.step === 'examine')
-    return (
-      isIndex(s.bottom) &&
-      isNames(s.taken) &&
-      (s.top === undefined || isIndex(s.top)) &&
-      (s.dilemmaPile === undefined || s.dilemmaPile === 'top' || s.dilemmaPile === 'bottom') &&
-      (s.shuffledIn === undefined || s.shuffledIn === true) &&
-      (s.andBottom === undefined || s.andBottom === true) &&
-      (s.removed === undefined || isNames(s.removed)) &&
-      (s.revealed === undefined || isNames(s.revealed))
-    );
   if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
   if (s.step === 'choose') return typeof s.skill === 'string' && s.skill !== '';
   if (s.step === 'affiliation')
@@ -1441,15 +1368,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
               s.revealed >= s.cards.length &&
               (s.points === undefined || (typeof s.points === 'number' && Number.isInteger(s.points) && s.points <= 0)))
         : s.removed === undefined && (s.mission === undefined ? s.cards.length === 0 : typeof s.mission === 'string' && s.mission !== ''))
-    );
-  if (s.step === 'revealDilemmas')
-    return (
-      isNames(s.cards) &&
-      isNames(s.removed) &&
-      s.removed.every((r) => (s.cards as string[]).includes(r)) &&
-      (s.beneath === undefined || (isNames(s.beneath) && s.beneath.every((r) => (s.cards as string[]).includes(r)))) &&
-      (s.mission === undefined || (s.beneath !== undefined && typeof s.mission === 'string')) &&
-      (s.inPlace === undefined || (s.inPlace === true && s.beneath === undefined))
     );
   if (s.step === 'place')
     return s.ship === undefined

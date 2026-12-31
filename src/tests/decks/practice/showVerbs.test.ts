@@ -3,13 +3,9 @@
 // card afterward, return it to where it came from." Glossary › reveal (p. 19): "that card is shown to all players."
 // The records keep the shapes of the kinds they replace (`examineStack`, `examineUnchosen`, `revealHand`), so a save
 // from before loads and prints the same lines. The cards are invented.
-import {
-  examinedByAbility,
-  examineRecordName,
-  revealRecordName,
-  runExamineInPlace,
-  runReveal,
-} from '../../../app/decks/practice/game/examine';
+import { examinedByAbility } from '../../../app/decks/practice/game/examine';
+import { examineRecordName, runExamineInPlace } from '../../../app/decks/practice/game/instructions/examine';
+import { revealRecordName, runReveal } from '../../../app/decks/practice/game/instructions/reveal';
 import { isPlayEffectRecord, type EffectStepRecord, type RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { runStage } from '../../../app/decks/practice/game/runStage';
 import { showCards, shownCardsOf } from '../../../app/decks/practice/game/show';

@@ -16,7 +16,6 @@ import { drawWarningsOf, ruleWarningsOf } from '../playRules';
 import { branchPicksOf, faceExcludedOf, faceHooksOf, faceSelectionChangesOf, revealPicksOf } from '../attempt';
 import { CostPlace, drawCharge, moveCharge } from '../../../../lib/playCost';
 import { completedMissionSlots, namedDilemmaCopies, orderRandomCandidatesOf } from '../orders';
-import { revealedThisWayOf } from './examine';
 import { instructionOf } from '../../../../lib/effectSteps';
 import {
   dilemmaPreventionOf,
@@ -42,7 +41,7 @@ import type { GameAction } from './state';
 import { availableOrdersOf, effectSubjectOf } from './pending';
 import { missionSpendOffersOf } from './effectSteps';
 import { gameReducer } from './gameReducer';
-import { movedRollOf } from './instructions';
+import { movedRolls } from './instructions';
 import { hostUsedOf, playedAffiliationOf } from '../playPlaces';
 import { placedTurnEndPicksOf } from '../placedTurnEnd';
 
@@ -343,7 +342,7 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
     return picks ? { ...rolled, picks } : rolled;
   }
   if (action.type === 'effectStep') {
-    // A stage that shuffles the draw deck (#1863) gets the order of the cards that stay in it.
+    // A stage that shuffles the draw deck (#1863) gets the order of the cards that stay in it (the shuffle's roll, #3225).
     const subject = effectSubjectOf({ table, log });
     if (!subject) return action;
     const steps = subject.stage.steps;
@@ -354,27 +353,26 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
       const chosen = Array.isArray(action.ids) ? action.ids : [];
       return { ...action, order: shuffledIds(table.dilemmaPile.filter((c) => !chosen.includes(c.id))) };
     }
-    // The rolls of the moved kinds (#3217), from their game halves (`game/instructions/`). A draw of dilemmas' order is the
-    // stage's, so it ends here; a random discard's roll (#3222, Disruptive Presence) goes on to the shuffle's order.
-    const rolled = movedRollOf(steps, table, action);
-    if (rolled && rolled.order !== action.order) return rolled;
-    if (rolled) out = rolled;
-    // A stage that shuffles the dilemma pile (#2026) gets the order of the cards that stay in it: Krim's take of the named
-    // copies (with `removeOne`, the first copy, #2513), and a shuffle after a reveal of the pile's top (#2308, Joachim),
-    // less the cards revealed this way that the stage removes from the game. Undo, redo and a reload replay the order the action carries.
+    // The rolls of the moved kinds (#3217), from their game halves (`game/instructions/`), with the stage's subject. A roll
+    // whose runner says so (`rollEnds`) is the stage's order and ends here: a draw of dilemmas', or a shuffle of the
+    // dilemma pile's (#3225), less the cards revealed this way that the stage removes from the game. A random discard's
+    // roll (#3222, Disruptive Presence) and a shuffle of the draw deck's order go on.
+    const rolled = movedRolls(steps, table, action, subject);
+    if (rolled.ends) return rolled.action ?? action;
+    if (rolled.action) out = rolled.action;
+    // Krim's take of the named copies (#2026; with `removeOne`, the first copy, #2513) gets the order of the cards that
+    // stay in the dilemma pile. Undo, redo and a reload replay the order the action carries.
     const takesNamed = instructionOf(steps, 'takeNamedDilemmas');
-    if (!action.order && (takesNamed || steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile'))) {
+    if (!action.order && takesNamed) {
       const name = typeof action.name === 'string' ? action.name.trim() : '';
       const leaving = new Set(
-        (takesNamed
-          ? takesNamed.removeChosen
-            ? namedDilemmaCopies(table, name).slice(0, action.remove === 'each' ? undefined : action.remove === 'one' ? 1 : 0)
-            : takesNamed.removeOne
-              ? namedDilemmaCopies(table, name).slice(0, 1)
-              : completedMissionSlots(table).length
-                ? namedDilemmaCopies(table, name)
-                : []
-          : revealedThisWayOf(table, steps).removed
+        (takesNamed.removeChosen
+          ? namedDilemmaCopies(table, name).slice(0, action.remove === 'each' ? undefined : action.remove === 'one' ? 1 : 0)
+          : takesNamed.removeOne
+            ? namedDilemmaCopies(table, name).slice(0, 1)
+            : completedMissionSlots(table).length
+              ? namedDilemmaCopies(table, name)
+              : []
         ).map((c) => c.id),
       );
       return { ...out, order: shuffledIds(table.dilemmaPile.filter((c) => !leaving.has(c.id))) };
@@ -383,41 +381,6 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
     const exchanged = instructionOf(steps, 'exchange');
     if (!action.order && exchanged?.original.place.kind === 'hand' && exchanged.original.all)
       return { ...out, order: shuffledIds(table.hand) };
-    if (!action.order && steps.some((s) => s.kind === 'shuffle')) {
-      // The cards a take into the draw deck takes (Elder T'Pol, #2282, #2360), a place of the discard pile's cards (#2015,
-      // #2359, Three of Nine Tactician Drone), or an exchange of the discard pile (#2303, Observation Drone), join the draw
-      // deck before its shuffle.
-      const exchange = instructionOf(steps, 'exchange');
-      const place = instructionOf(steps, 'place');
-      const fromDiscard =
-        instructionOf(steps, 'take')?.to.kind === 'drawDeck' ||
-        (place?.of.kind === 'pickedFromSource' && place.of.source.kind === 'discardPile') ||
-        exchange?.original.place.kind === 'discardPile';
-      const joining = fromDiscard && Array.isArray(action.ids) ? table.discard.filter((c) => action.ids!.includes(c.id)) : [];
-      // The ability's own card, placed in the draw deck (#3072, Waken Superior Sleeper; #2697, Historical Monitor), from the
-      // resolving zone or the discard pile. With no place of its own in the order it would be the last card of the deck.
-      if (place?.of.kind === 'thisCard' && place.to.kind === 'drawDeck') {
-        const own =
-          subject.kind === 'resolving' ? subject.event.id : subject.kind === 'trigger' ? subject.pending.target.source : subject.pending.id;
-        joining.push(...[...table.resolving, ...table.discard].filter((c) => c.id === own && !c.removedFromGame));
-      }
-      // A shuffle of the hand into the draw deck (#2175, Briori Sector) takes the hand in too.
-      if (steps.some((s) => s.kind === 'shuffle' && s.withHand)) joining.push(...table.hand);
-      // A card of the hand placed on the deck for its shuffle (#3089, Spock Flirting with Danger).
-      if (place?.of.kind === 'fromHand' && place.to.kind === 'drawDeckTop' && Array.isArray(action.ids))
-        joining.push(...table.hand.filter((c) => action.ids!.includes(c.id)));
-      // The cards an examine takes into hand before the shuffle of the rest (#3089, Areel Shaw).
-      const taken = instructionOf(steps, 'examine') && Array.isArray(action.take) ? action.take : [];
-      const leaving =
-        download?.of.kind === 'copyOfCommanded'
-          ? [downloadCopyOf(table, action.personnelId ?? '')?.id]
-          : [
-              ...(Array.isArray(action.ids) && !joining.length ? action.ids : []),
-              ...(Array.isArray(action.deckIds) ? action.deckIds : []),
-              ...taken,
-            ];
-      out = { ...out, order: shuffledIds([...table.drawDeck.filter((c) => !leaving.includes(c.id)), ...joining]) };
-    }
     // A download played aboard a ship (#1811) is a play, so it checks uniqueness (#1821).
     const card = download && action.shipId && action.ids?.length === 1 ? table.drawDeck.find((c) => c.id === action.ids![0]) : undefined;
     const warnings =

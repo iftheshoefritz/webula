@@ -34,7 +34,7 @@
 // - `shuffle`: the draw deck, or (#2152, Temporal Delineation) the dilemma pile; or the hand into the draw deck (#2148,
 //   Obrist Temporal Tactician). A "may" shuffle of the hand is a stage of its own, refused while the hand holds a card
 //   of the type `unlessHandHolds` (#2175, Briori Sector's "If you do not reveal an interrupt"). The verb of Setting Up
-//   the Game (p. 6), "Shuffle your deck" (#2356, `game/shuffle.ts`): the hand joins through the move primitive, and
+//   the Game (p. 6), "Shuffle your deck" (#2356, `game/instructions/shuffle.ts`): the hand joins through the move primitive, and
 //   each shuffle is a game event of its own, `shuffled`.
 // - `discard` (#2329): the verb of Play and Draw Cards › Important Game Terms (p. 9), "Discard means that the card comes
 //   from a player's hand or deck." The cards of a selector (`DiscardOf`) to the discard pile: the top of the draw deck,
@@ -168,7 +168,10 @@ import { missions, requiresSkill, type Condition, type ConditionAt, type TableRe
 import { unhandledKind } from './unhandledKind';
 import type { DrawCount, DrawInstruction } from './instructions/draw';
 import { isMovedInstruction, specOf, type MovedInstruction } from './instructions';
-import { coverUsers, type EventsInPlayOf, type FromHand } from './instructions/shared';
+import { coverUsers, type EventsInPlayOf, type ExamineOf, type FromHand } from './instructions/shared';
+import type { RevealInstruction } from './instructions/reveal';
+import type { ExamineDrawDeckInstruction, ExamineInstruction } from './instructions/examine';
+import type { ShuffleInstruction } from './instructions/shuffle';
 import type { DiscardInstruction } from './instructions/discard';
 import type { KillInstruction } from './instructions/kill';
 import type { DestroyInstruction } from './instructions/destroy';
@@ -204,7 +207,7 @@ export {
   drawPerPick,
   drawForSetAside,
 } from './instructions/draw';
-export { coverUsers, type EventsInPlayOf, type FromHand } from './instructions/shared';
+export { coverUsers, type EventsInPlayOf, type ExamineOf, type FromHand, type ShownCount } from './instructions/shared';
 export {
   type DiscardOf,
   type DrawDeckBottomDiscard,
@@ -255,12 +258,30 @@ export {
   removeRevealedDilemmasFromGame,
 } from './instructions/removeFromGame';
 export { type ScoreInstruction, score, losePoints, scorePerPick, scorePerUserSpecies } from './instructions/score';
+export { type RevealInstruction, revealCards } from './instructions/reveal';
+export {
+  type ExamineTakeCount,
+  type ExamineRest,
+  type ExamineDrawDeckInstruction,
+  type ExamineInPlaceInstruction,
+  type ExamineInstruction,
+  examineOf,
+  examinesDrawDeck,
+  examineCount,
+  examineReplace,
+  examineDilemmaPileReplace,
+  examineCards,
+} from './instructions/examine';
+export {
+  type ShuffleInstruction,
+  shuffle,
+  shuffleHandIntoDeck,
+  mayShuffleHandIntoDeckUnless,
+  shuffleDilemmaPile,
+} from './instructions/shuffle';
 export { type CombatInstruction, beginCombat, beginEngagement } from './instructions/combat';
 export { type JoinInstruction, joinEngagement } from './instructions/join';
 export { type PreventEngagementInstruction, preventEngagement } from './instructions/preventEngagement';
-
-/** How many cards an examine may take: a fixed number, or one for each different card of the core with a keyword. */
-export type ExamineTakeCount = { kind: 'fixed'; count: number } | { kind: 'differentCoreKeyword'; keyword: string };
 
 /** A card of the draw deck as the test of a download reads it, as the card data has it, lowercased. */
 export interface DownloadedCard {
@@ -584,135 +605,6 @@ export interface DownloadRoute {
 export type DownloadTo = DownloadOwnTo | PlaceTo;
 
 /**
- * Which cards an examine or a reveal shows (#2307), the selector of both verbs, of the instruction and of the attempt
- * ability step alike:
- * - `drawDeckTop`: the top N of the draw deck, N the instruction's `count`; an `examine` instruction with no `of` reads it. A reveal
- *   has no `count` of its own, so its selector names N (#2874, Rata Profiteer's "reveal the top card of your deck");
- * - `dilemmaStack`: the dilemma stack of the attempt in progress, the face-up top card and the face-down ones after it
- *   (#2187, Math is Just Another Language), or with `top` its top card alone (#2194, Julian Bashir Displaced Doctor), or
- *   with `bottom` its bottom card alone (#2618, Triquadric Algorithms' "the bottom dilemma in your opponent's dilemma
- *   stack");
- * - `unchosenDilemmas`: the unchosen dilemmas of the trigger's `dilemmasChosen` event, read by id from the live dilemma
- *   pile (#2177, Cold Calculations); a place of the unchosen dilemmas reads its candidates through it too;
- * - `hand`: the cards of the hand (#2175, Briori Sector);
- * - `dilemmaPileTop`: the top N of the dilemma pile (#2308, Joachim Sensible Challenger), N a number or one for each
- *   completed mission of the player of a mission type (`ShownCount`), read when the stage runs.
- */
-export type ExamineOf =
-  | { kind: 'drawDeckTop'; count?: number }
-  | { kind: 'dilemmaStack'; top?: true; bottom?: true }
-  | { kind: 'unchosenDilemmas' }
-  | { kind: 'hand' }
-  | { kind: 'dilemmaPileTop'; count: ShownCount };
-
-/**
- * How many cards of the top of a pile a selector shows: a number (Nog Eager Cadet's "the top four cards"), or one for
- * each completed mission of the player of `missionType` (#2308, Joachim's "equal to the number of your completed planet
- * missions"), or the printed cost of the card the order's cost discarded (#2604, Improved Scenery's "equal to the cost
- * of the discarded card"), or (#2841) one for each unstopped personnel the player commands that passes `test`, at most
- * `max`: Worf Principled Warrior's "equal to the number of [NA] Honor personnel you command (limit three)", or (#3051) one for each unstopped personnel
- * of the away team or crew of the ability's card that passes `test`, that card too: Kilana Dissembling Envoy's "equal to
- * the number of your Changelings present". A stopped personnel is not counted: "You cannot use the … icons, or any other
- * characteristic of any of your personnel … that are stopped" (Glossary › stopped, p. 20).
- */
-export type ShownCount =
-  | number
-  | { kind: 'completedMissions'; missionType: 'planet' }
-  | { kind: 'discardedCost' }
-  | { kind: 'personnelYouCommand'; test: DownloadTest[]; max?: number }
-  | { kind: 'personnelPresent'; test: DownloadTest[] };
-
-/**
- * "Reveal your hand" (#2175, Briori Sector, #2307): the cards of the selector, shown to all players, named in the log.
- * A reveal of one card of the top of the draw deck (#2874) makes it the stage's pick, which a draw after it reads
- * (`ifPicked`): Rata Profiteer's "you may reveal the top card of your deck. If it is an event, you may draw two cards."
- * With `may`, the lead of a "may" stage.
- */
-export interface RevealInstruction {
-  kind: 'reveal';
-  of: ExamineOf;
-  may?: boolean;
-  /**
-   * "Reveal cards from the top of your deck equal to the cost of an event in your core" (#2875, B'Etor Ambitious
-   * Renegade), with a `drawDeckTop` of no `count`: as many as the printed cost of the event of the core the player picks
-   * (`input.ids`). With no event in the core, none.
-   */
-  byCoreEventCost?: true;
-  /** "Take each Treachery personnel revealed into your hand" (#2875): each revealed card of the test goes to the hand. */
-  takeEach?: { test: DownloadTest[]; testText: string };
-  /**
-   * "Discard all interrupts revealed this way" (#3053, Edward Jellico Brusque Martinet): each revealed card of the test
-   * goes to the discard pile; the rest stay on top in the same order.
-   */
-  discardEach?: { test: DownloadTest[]; testText: string };
-}
-
-/** Where the cards not taken go; `'shuffled'` (#3089, Areel Shaw) leaves them on top for the shuffle instruction after it. */
-export type ExamineRest = 'bottomOrdered' | 'topOrdered' | 'topOrBottom' | 'shuffled';
-
-/** An examine of the top of the draw deck, the default selector: the player takes some and places the rest. */
-export interface ExamineDrawDeckInstruction {
-  kind: 'examine';
-  of?: { kind: 'drawDeckTop' };
-  /** The cards of the top of the draw deck it examines. */
-  count: number;
-  /**
-   * A count read when the stage runs (#3051), which replaces `count` (`withExamineCount`): Kilana Dissembling Envoy's
-   * "a number of cards from the top of your deck equal to the number of your Changelings present".
-   */
-  countOf?: Exclude<ShownCount, number>;
-  /**
-   * The cards of the bottom of the draw deck it examines too (#3089), Hikaru Sulu Senior Helmsman's "the top two cards of
-   * your deck and the bottom two cards of your deck". A card that is both is examined once.
-   */
-  andBottom?: number;
-  take: ExamineTakeCount;
-  /** Whether a card must be taken once the cards are examined (Requisitions Drone), or "you may" take one. */
-  mustTake: boolean;
-  /**
-   * The examined cards a later instruction of the effect places (#2439, #2497): Cardassian Protectorate's "place one of them
-   * on this event, and take the other two", `leaves: 1`. The take is then exactly `min(count, examined - leaves)`, not
-   * "up to" it: with fewer cards the effect does as much as it can, in the card's order (Glossary › actions ›
-   * Effects, p. 15: "you must perform as much as you can and ignore the rest").
-   */
-  leaves?: number;
-  /**
-   * The shared card test of a download (#2309), OR-ed across the list by `downloadTakes`: "an interrupt or a Temporal
-   * card" is two tests, `{ types: ['interrupt'] }` and `{ keywords: ['temporal'] }`.
-   */
-  test?: DownloadTest[];
-  /** The words of the test, for the panel: "an event". */
-  testText?: string;
-  /**
-   * Where the cards not taken go, in the player's order: the bottom of the draw deck (`'bottomOrdered'`), back on
-   * top (`'topOrdered'`, "Replace those cards in any order"), or each to the top or the bottom (`'topOrBottom'`,
-   * "place it on the top or bottom of your deck").
-   */
-  rest: ExamineRest;
-  /**
-   * The places of the cards not taken, one card each, in the card's order (#2619, Cryptic Revelation): "Take one card
-   * into hand, place one card on the bottom of your deck, and remove one card from the game", `['bottom', 'removed']`
-   * with `rest: 'bottomOrdered'`. The player assigns them (`input.bottom`, `input.removed`); with fewer cards the first
-   * places get them, "as much as you can" (Glossary › actions › Effects, p. 15). A card removed from the game stays in
-   * the discard pile, flagged (`removeFromGame.ts`).
-   */
-  restEach?: ('bottom' | 'removed')[];
-  /**
-   * "Reveal the top four cards of your deck" (#2619, You Could Be Invaluable): the cards are shown to all players, not
-   * the player alone (Glossary › reveal, p. 19), so the record names every one of them and the event is `cardsRevealed`.
-   */
-  reveal?: true;
-  may?: boolean;
-  /**
-   * The end of the dilemma pile it examines instead of the top of the draw deck (#2567, Tampering With Time's "examine
-   * the top three cards of an opponent's dilemma pile", or "the bottom three"): with no take, the cards go back to
-   * the top or the bottom of that pile in the player's order (`rest: 'topOrBottom'`). In a practice game the opponent's
-   * pile is the bot's, the table's dilemma pile, so the record counts the cards and names none (#1561).
-   */
-  dilemmaPile?: 'top' | 'bottom';
-}
-
-/**
  * The test of a `sameAffiliationAsDiscarded` download (#2531) with the discarded card: each test with the card's
  * affiliations, each of a "Bajoran/Federation" cell; with no card, or one with no affiliation, no test, so none passes.
  * Any other download as it is.
@@ -763,25 +655,6 @@ export function withCorrespondence<O extends { test: DownloadTest[]; corresponds
   return { ...of, test: names.length ? of.test.map((t) => ({ ...t, ...field })) : [] };
 }
 
-/**
- * An examine of another selector (#2307): the cards are shown to the player and stay where they are, "return it to where
- * it came from" (Glossary › examine, p. 17). The record counts them and names none, so neither the save nor the log
- * holds the bot's dilemmas (#1561).
- */
-export interface ExamineInPlaceInstruction {
-  kind: 'examine';
-  of: Exclude<ExamineOf, { kind: 'drawDeckTop' }>;
-  may?: boolean;
-}
-
-export type ExamineInstruction = ExamineDrawDeckInstruction | ExamineInPlaceInstruction;
-
-/** The selector of an examine: its `of`, or the top of the draw deck. */
-export const examineOf = (step: ExamineInstruction): ExamineOf => step.of ?? { kind: 'drawDeckTop' };
-
-/** Whether an examine is of the top of the draw deck, the one that takes cards into hand. */
-export const examinesDrawDeck = (step: ExamineInstruction): step is ExamineDrawDeckInstruction => examineOf(step).kind === 'drawDeckTop';
-
 export interface DownloadInstruction {
   kind: 'download';
   of: DownloadOf;
@@ -829,21 +702,6 @@ export function downloadPickAllows(pick: DownloadPick | undefined, cards: readon
   if (pick.totalCostAtMostCardsInHand && cards.reduce((sum, c) => sum + (Number(c.cost) || 0), 0) > cardsInHand) return false;
   if (pick.differentTitles && new Set(cards.map((c) => rowCardTitleOf(c))).size !== cards.length) return false;
   return !pick.differentSpecies || eachDifferentSpecies(cards);
-}
-
-export interface ShuffleInstruction {
-  kind: 'shuffle';
-  /** The dilemma pile instead of the draw deck (#2152): "shuffle your dilemma pile". */
-  pile?: 'dilemmaPile';
-  /** The hand first into the draw deck (#2148, Obrist Temporal Tactician): "shuffle your hand into your deck". */
-  withHand?: true;
-  /**
-   * A shuffle the player may skip, a stage of its own: of the hand (#2175, Briori Sector), or of the dilemma pile (#2645,
-   * And Raise You's "You may then make that opponent shuffle his or her dilemma pile").
-   */
-  may?: true;
-  /** The type of card whose presence in the hand refuses the shuffle (#2175): "If you do not reveal an interrupt". */
-  unlessHandHolds?: string;
 }
 
 /** Whether the instructions hold a discard whose count is the printed cost of the card a download took (#2603). */
@@ -2177,33 +2035,8 @@ export const download = (upTo: DownloadCount, testText: string, test: DownloadTe
   to: { kind: 'hand' },
   may: true,
 });
-/** An examine that takes no card and puts the `count` examined cards back, on top or to either end (#2017). */
-export const examineReplace = (count: number, rest: 'topOrdered' | 'topOrBottom'): ExamineDrawDeckInstruction => ({
-  kind: 'examine',
-  count,
-  take: { kind: 'fixed', count: 0 },
-  mustTake: false,
-  rest,
-});
-/** An examine of `count` cards of one end of the dilemma pile, each put back on its top or its bottom (#2567). */
-export const examineDilemmaPileReplace = (count: number, end: 'top' | 'bottom'): ExamineDrawDeckInstruction => ({
-  ...examineReplace(count, 'topOrBottom'),
-  dilemmaPile: end,
-});
-export const shuffle = (): ShuffleInstruction => ({ kind: 'shuffle' });
 export const changeDraw = (n: number): ChangeDrawInstruction => ({ kind: 'changeDraw', n });
 export const changeSpend = (n: number): ChangeSpendInstruction => ({ kind: 'changeSpend', n });
-export const shuffleHandIntoDeck = (): ShuffleInstruction => ({ kind: 'shuffle', withHand: true });
-/** An examine of a selector other than the draw deck (#2307): the cards shown to the player, none moved. */
-export const examineCards = (of: ExamineInPlaceInstruction['of']): ExamineInPlaceInstruction => ({ kind: 'examine', of });
-/** A reveal of the cards of a selector (#2307): shown to all players, none moved. */
-export const revealCards = (of: ExamineOf): RevealInstruction => ({ kind: 'reveal', of });
-export const mayShuffleHandIntoDeckUnless = (type: string): ShuffleInstruction => ({
-  kind: 'shuffle',
-  withHand: true,
-  may: true,
-  unlessHandHolds: type,
-});
 /** A download of up to `upTo` cards, each to its own route (#2320, `each`), `text` the routes' words for the panel. */
 export const downloadEach = (
   upTo: number,
@@ -2276,11 +2109,6 @@ export function unchosenTypeTakes(step: Pick<UnchosenDilemmasOf, 'dilemmaTypes'>
   const type = String(card?.dilemmatype ?? '').toLowerCase();
   return type === 'd' || step.dilemmaTypes.some((t) => type === t[0]);
 }
-export const shuffleDilemmaPile = (opts: { may?: boolean } = {}): ShuffleInstruction => ({
-  kind: 'shuffle',
-  pile: 'dilemmaPile',
-  ...(opts.may ? { may: true } : {}),
-});
 export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[]): ChangeSpendInstruction => ({
   kind: 'changeSpend',
   n,
@@ -2728,8 +2556,6 @@ export const isAutomaticInstruction = (step: Instruction): boolean => {
 /** `isAutomaticInstruction` of a kind that is not moved yet. */
 const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean => {
   switch (step.kind) {
-    case 'shuffle':
-      return !step.may;
     case 'changeDraw':
       return !step.upTo;
     case 'changeSpend':
@@ -2762,8 +2588,6 @@ const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean 
     case 'removeDamage':
     case 'nameCard':
     case 'take':
-    case 'reveal':
-    case 'examine':
     case 'download':
     case 'unrevealedDilemma':
       return false;
@@ -2839,7 +2663,10 @@ export const downloadMayTakeNone = (stage: Pick<EffectStage, 'lead' | 'steps'>):
   (stage.lead.andOr === true || stage.steps.slice(1).some((s) => s.kind !== 'shuffle'));
 
 /** The first instruction of `kind` of a list of instructions, or undefined. */
-export function instructionOf<K extends InstructionKind>(steps: Instruction[], kind: K): Extract<Instruction, { kind: K }> | undefined {
+export function instructionOf<K extends InstructionKind>(
+  steps: readonly Instruction[],
+  kind: K,
+): Extract<Instruction, { kind: K }> | undefined {
   return steps.find((s): s is Extract<Instruction, { kind: K }> => s.kind === kind);
 }
 
@@ -2881,10 +2708,6 @@ export const handHasNoneFor = <C extends { card?: DownloadedCard | null }>(lead:
 /** The discard selector of an instruction that discards cards of the hand the player picks (#2353), or undefined. */
 export const discardFromHandOf = (step: Instruction | undefined): FromHand | undefined =>
   step?.kind === 'discard' && step.of.kind === 'fromHand' ? step.of : undefined;
-
-/** The cards an examine looks at: the instruction's number, or the whole draw deck when it holds fewer. */
-export const examineCount = (step: Pick<ExamineDrawDeckInstruction, 'count'>, deck: number): number =>
-  Math.max(0, Math.min(step.count, deck));
 
 const words = (value: unknown): string[] =>
   String(value ?? '')

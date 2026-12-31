@@ -21,10 +21,13 @@ import { forbidRunner, type ForbidRecord } from './forbid';
 import { returnRunner, type ReturnRecord } from './return';
 import { removeFromGameRunner, type RemoveRecord } from './removeFromGame';
 import { scoreRunner, type ScoreRecord } from './score';
+import { revealRunner, type RevealRecord } from './reveal';
+import { examineRunner, type ExamineRecord } from './examine';
+import { shuffleRunner, type ShuffleRecord } from './shuffle';
+import type { EffectStepAction, InstructionRunner, RecordSpec, RollStage } from './stage';
 import { combatRunner, type CombatRecord } from './combat';
 import { joinRunner, type JoinRecord } from './join';
 import { preventEngagementRunner, type PreventEngagementRecord } from './preventEngagement';
-import type { EffectStepAction, InstructionRunner, RecordSpec } from './stage';
 
 /** The records of the stages each moved kind leads, by kind: a moved kind with no entry is a type error here. */
 type MovedRecordOf = {
@@ -39,6 +42,9 @@ type MovedRecordOf = {
   score: ScoreRecord;
   return: ReturnRecord;
   removeFromGame: RemoveRecord;
+  reveal: RevealRecord;
+  examine: ExamineRecord;
+  shuffle: ShuffleRecord;
   combat: CombatRecord;
   join: JoinRecord;
   preventEngagement: PreventEngagementRecord;
@@ -68,6 +74,9 @@ const runners = (): InstructionRunners => ({
   score: scoreRunner,
   return: returnRunner,
   removeFromGame: removeFromGameRunner,
+  reveal: revealRunner,
+  examine: examineRunner,
+  shuffle: shuffleRunner,
   combat: combatRunner,
   join: joinRunner,
   preventEngagement: preventEngagementRunner,
@@ -86,6 +95,9 @@ const recordSpecs = (): RecordSpecs => ({
   ...scoreRunner.records,
   ...returnRunner.records,
   ...removeFromGameRunner.records,
+  ...revealRunner.records,
+  ...examineRunner.records,
+  ...shuffleRunner.records,
   ...combatRunner.records,
   ...joinRunner.records,
   ...preventEngagementRunner.records,
@@ -96,7 +108,7 @@ export const runnerOf = <I extends MovedInstruction>(i: I): InstructionRunner<I,
   runners()[i.kind as I['kind']] as unknown as InstructionRunner<I, MovedRecord>;
 
 export { isMovedInstruction };
-export type { EffectStepAction, InstructionRunner, RecordSpec };
+export type { EffectStepAction, InstructionRunner, RecordSpec, RollStage };
 
 /**
  * Whether `name` is a record name of a moved kind. It tests the registry's own keys, so a name of a saved game that the
@@ -115,19 +127,34 @@ export const movedRecordClauses = (s: MovedRecord, event?: string): string[] =>
   (recordSpecs()[s.step] as RecordSpec<MovedRecord>).clauses(s, event);
 
 /**
- * The action with the rolls of the moved instructions of `steps` (`withShuffleOrders`), each on the action the ones before
- * it gave, or undefined when none rolls. A roll that sets the action's `order`, such as a draw of dilemmas' shuffle, ends
- * it: that order is the stage's. A roll that sets no order, such as a random discard's `roll` (#3222), goes on.
+ * The rolls of the moved instructions of `steps` (`withShuffleOrders`), each on the action the ones before it gave: the
+ * action with them, or undefined when none rolls, and whether a roll ended them. A roll whose runner says it ends them
+ * (`rollEnds`), such as a draw of dilemmas' or a shuffle of the dilemma pile's order, is the stage's: the rolls after it,
+ * and the rest of `withShuffleOrders`, do not run. Any other roll goes on, such as a random discard's `roll` (#3222) or a
+ * shuffle of the draw deck's order (#3225). `subject` is what the stage belongs to, which a shuffle's order reads.
  */
-export function movedRollOf(steps: readonly Instruction[], table: TableState, action: EffectStepAction): EffectStepAction | undefined {
+export function movedRolls(
+  steps: readonly Instruction[],
+  table: TableState,
+  action: EffectStepAction,
+  subject?: RollStage['subject'],
+): { action: EffectStepAction | undefined; ends: boolean } {
   let out: EffectStepAction | undefined;
   for (const step of steps) {
     if (!isMovedInstruction(step)) continue;
-    const before = out ?? action;
-    const rolled = runnerOf(step).roll?.(step, table, before);
+    const runner = runnerOf(step);
+    const rolled = runner.roll?.(step, table, out ?? action, { steps, subject });
     if (!rolled) continue;
     out = rolled;
-    if (rolled.order !== before.order) return out;
+    if (runner.rollEnds?.(step)) return { action: out, ends: true };
   }
-  return out;
+  return { action: out, ends: false };
 }
+
+/** The action with the rolls of the moved instructions of `steps` (`movedRolls`), or undefined when none rolls. */
+export const movedRollOf = (
+  steps: readonly Instruction[],
+  table: TableState,
+  action: EffectStepAction,
+  subject?: RollStage['subject'],
+): EffectStepAction | undefined => movedRolls(steps, table, action, subject).action;

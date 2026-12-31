@@ -1,10 +1,11 @@
 // The show primitive of the shared interpreter (#2307, #2266 › "The design"): which cards, to whom, and where they go
-// afterwards. It is internal to the interpreter: no card row names it, and no instruction kind is one. The verbs `examine` and
-// `reveal` (`game/examine.ts`) are built on it. Rulebook v4, Glossary › examine (p. 17): "When an effect says a player
-// should examine a card, that card is shown only to that player. … If you are not told where to place the card
-// afterward, return it to where it came from." Glossary › reveal (p. 19): "When an effect says to reveal a card, that
-// card is shown to all players. … If you are not told where to place the card afterward, return it to where it came
-// from." So by default nothing moves; an "afterwards" goes through the move primitive (`moveCards`).
+// afterwards. It is internal to the interpreter: no card row names it, and no instruction kind is one. The verbs
+// `examine` and `reveal` (`game/instructions/examine.ts`, `game/instructions/reveal.ts`) are built on it. Rulebook v4,
+// Glossary › examine (p. 17): "When an effect says a player should examine a card, that card is shown only to that
+// player. … If you are not told where to place the card afterward, return it to where it came from." Glossary › reveal
+// (p. 19): "When an effect says to reveal a card, that card is shown to all players. … If you are not told where to
+// place the card afterward, return it to where it came from." So by default nothing moves; an "afterwards" goes through
+// the move primitive (`moveCards`).
 
 import { downloadTakes, type ExamineOf, type ShownCount } from '../../../../lib/effectSteps';
 import { completedPlanetMissionCount, presentPersonnelCount } from '../orders';

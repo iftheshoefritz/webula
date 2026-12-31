@@ -9,7 +9,7 @@ import type { CostBound, Instruction, NameCardOf } from '../../../../../lib/effe
 import type { ResolveStep } from '../../ResolvingPanel';
 import type { EffectStepRecord, EffectStepTail, RecordEntry } from '../record/entries';
 import type { EffectStepInput, GameAction, GameState } from '../state';
-import type { PendingOrder, PendingPlayEffect, PendingTrigger, StageSubject } from '../pending';
+import type { EffectSubject, PendingOrder, PendingPlayEffect, PendingTrigger, StageSubject } from '../pending';
 
 /**
  * The state of one stage while `runStage` applies its instructions in order. Each instruction reads what the ones
@@ -91,6 +91,11 @@ export interface PromptContext {
   sourceId?: string;
   /** The pending "when you play" effect whose stage this is (#1800); none for another subject. */
   played: PendingPlayEffect | null;
+  /**
+   * The pending "when you play" effect of the page (#3225), whatever stage is shown, written by `stageView`: a reveal of
+   * the hand's prompt reads it (Spock Flirting with Danger's confirm, #3089).
+   */
+  pendingPlay: PendingPlayEffect | null;
   /** The order in progress (#1866), whatever stage is shown. */
   pendingOrder: PendingOrder | null;
   /** The trigger taken whose stages need input (#1904), whatever stage is shown: a selector reads its entry. */
@@ -109,6 +114,16 @@ export interface PromptContext {
 
 /** The action of a stage's input, which a roll fills in before the dispatch (`withShuffleOrders`). */
 export type EffectStepAction = Extract<GameAction, { type: 'effectStep' }>;
+
+/**
+ * What a roll reads of the stage besides its own instruction (#3225), written by `withShuffleOrders`: the stage's
+ * instructions, and what it belongs to (`effectSubjectOf`), none for a roll outside the page. A shuffle's order reads
+ * them, such as the cards a take or a place of the stage sends into the draw deck.
+ */
+export interface RollStage {
+  steps: readonly Instruction[];
+  subject?: EffectSubject;
+}
 
 /** What the game half of a kind answers for one of its records. */
 export interface RecordSpec<R> {
@@ -138,7 +153,12 @@ export interface InstructionRunner<I extends Instruction, R extends { step: stri
    * The random roll of the stage, carried by its action so undo, redo and a reload give the same result
    * (`withShuffleOrders`): the action with the roll, or undefined when the instruction rolls nothing here.
    */
-  roll?: (i: I, table: TableState, action: EffectStepAction) => EffectStepAction | undefined;
+  roll?: (i: I, table: TableState, action: EffectStepAction, stage: RollStage) => EffectStepAction | undefined;
+  /**
+   * Whether the order the instruction's roll gives is the stage's and ends its rolls (#3225): a draw of dilemmas' and a
+   * shuffle of the dilemma pile's. Any other roll goes on, to the rolls after it. None: it goes on.
+   */
+  rollEnds?: (i: I) => boolean;
   /** The check and the log text of each record the kind writes as a stage's lead. */
   records: { [N in R['step']]: RecordSpec<Extract<R, { step: N }>> };
 }
