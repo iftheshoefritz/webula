@@ -48,7 +48,6 @@ import {
   moveSources,
 } from './game/record/entries';
 import { effectiveRecord } from './game/record/facts';
-import { BACK_INTO_THE_DRAW_DECK } from './game/download';
 import { unhandledKind } from '../../../lib/unhandledKind';
 import { cardsCountText, cardsText, modifiedText } from './logWords';
 import { isMovedRecord, movedRecordClauses } from './game/instructions';
@@ -719,34 +718,13 @@ const SKIPPED_WORDS: Partial<Record<EffectStepRecord['step'], string>> = {
 // the resolving event whose stage it is, for the words of its entries, "Drew 4 cards (Miracle Working)".
 function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
   if ('skipped' in s) return [`skipped the ${SKIPPED_WORDS[s.step] ?? s.step}`];
-  const shuffled = s.step === 'download' ? s.shuffled !== false : s.shuffled === true;
+  const shuffled = s.shuffled === true;
   const own: string[] = (() => {
     // A moved kind's record (#3217) has its clauses in its game half (`game/instructions/`).
     if (isMovedRecord(s)) return movedRecordClauses(s, event);
     switch (s.step) {
       case 'bottom':
         return s.count > 0 ? [`put ${cardsCountText(s.count)} on the ${s.top ? 'top' : 'bottom'} of the draw deck`] : [];
-      case 'download': {
-        const what = typeof s.copyOf === 'string' && s.copyOf ? s.copyOf : s.cards.length ? cardsText(s.cards) : 'no card';
-        // Kreetassa (#2175): "placed Ritual A in the core, discarded Ritual B".
-        const discarded = typeof s.discarded === 'string' && s.discarded ? s.discarded : '';
-        const placed = typeof s.placed === 'string' && s.placed ? `placed ${discarded ? s.cards[0] : 'it'} ${s.placed}` : '';
-        // Call of the Nagus (#2538): "selected for the opponent, placed A beneath Ferenginar, placed C into the hand".
-        const each = Array.isArray(s.placeEach)
-          ? s.placeEach.flatMap((p, i) => (typeof p === 'string' && s.cards[i] ? [`placed ${s.cards[i]} ${p}`] : []))
-          : [];
-        // One-Upsmanship (#2603): "downloaded A, placed it back into the draw deck, shuffled the draw deck".
-        const placedFirst = s.placed === BACK_INTO_THE_DRAW_DECK;
-        return [
-          `downloaded ${what}${event ? ` (${event})` : ''}`,
-          ...(placed && placedFirst ? [placed] : []),
-          ...(shuffled ? ['shuffled the draw deck'] : []),
-          ...(s.forOpponent === true ? ['selected for the opponent'] : []),
-          ...(placed && !placedFirst ? [placed] : []),
-          ...(discarded ? [`discarded ${discarded}`] : []),
-          ...each,
-        ];
-      }
       case 'fromBotBrig':
         return [
           s.cards.length && s.ship
@@ -934,6 +912,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
   return [
     ...own,
     ...(isIndex(s.discardedTop) ? [`discarded ${cardsCountText(s.discardedTop)} from the top of the draw deck`] : []),
+    // A download's own clauses name its shuffle, in their order (`game/instructions/download.ts`), so the tail adds none.
     ...(s.step !== 'download' && shuffled ? ['shuffled the draw deck'] : []),
     ...(isNames(s.discardedAtRandom)
       ? [`discarded ${s.discardedAtRandom.length ? cardsText(s.discardedAtRandom) : 'no card'} at random from hand`]

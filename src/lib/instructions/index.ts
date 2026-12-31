@@ -36,6 +36,7 @@ import { removeDamageSpec, type RemoveDamageInstruction } from './removeDamage';
 import { chooseValueSpec, type ChooseValueInstruction } from './chooseValue';
 import { takeSpec, type TakeInstruction } from './take';
 import { modifySpec, type ModifyEffectInstruction } from './modify';
+import { downloadSpec, type DownloadInstruction } from './download';
 
 /** What the data half of an instruction kind answers for the questions across kinds. */
 export interface InstructionSpec<I extends Instruction> {
@@ -78,7 +79,8 @@ export type MovedInstruction =
   | RemoveDamageInstruction
   | ChooseValueInstruction
   | TakeInstruction
-  | ModifyEffectInstruction;
+  | ModifyEffectInstruction
+  | DownloadInstruction;
 
 /** The spec of each moved kind, one entry each: a moved kind with no entry is a type error here. */
 export const INSTRUCTION_SPECS: { [K in MovedInstruction['kind']]: InstructionSpec<Extract<MovedInstruction, { kind: K }>> } = {
@@ -113,6 +115,7 @@ export const INSTRUCTION_SPECS: { [K in MovedInstruction['kind']]: InstructionSp
   chooseValue: chooseValueSpec,
   take: takeSpec,
   modify: modifySpec,
+  download: downloadSpec,
 };
 
 /**

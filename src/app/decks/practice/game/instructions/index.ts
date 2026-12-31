@@ -43,6 +43,7 @@ import { removeDamageRunner, type RemoveDamageRecord } from './removeDamage';
 import { chooseValueRunner, type ChooseValueRecord } from './chooseValue';
 import { takeRunner, type FromDiscardRecord } from './take';
 import { modifyRunner, type ModifyRecord } from './modify';
+import { downloadRunner, type DownloadRecord } from './download';
 
 /** The records of the stages each moved kind leads, by kind: a moved kind with no entry is a type error here. */
 type MovedRecordOf = {
@@ -77,6 +78,7 @@ type MovedRecordOf = {
   chooseValue: ChooseValueRecord;
   take: FromDiscardRecord;
   modify: ModifyRecord;
+  download: DownloadRecord;
 };
 
 /** The record of a stage that a moved kind leads, one member for each name. */
@@ -123,6 +125,7 @@ const runners = (): InstructionRunners => ({
   chooseValue: chooseValueRunner,
   take: takeRunner,
   modify: modifyRunner,
+  download: downloadRunner,
 });
 
 // The record specs, each moved record name owned by exactly one runner: a missing name is a type error here.
@@ -158,6 +161,7 @@ const recordSpecs = (): RecordSpecs => ({
   ...chooseValueRunner.records,
   ...takeRunner.records,
   ...modifyRunner.records,
+  ...downloadRunner.records,
 });
 
 /** The game half of a moved instruction's kind. */
@@ -188,19 +192,21 @@ export const movedRecordClauses = (s: MovedRecord, event?: string): string[] =>
  * action with them, or undefined when none rolls, and whether a roll ended them. A roll whose runner says it ends them
  * (`rollEnds`), such as a draw of dilemmas' or a shuffle of the dilemma pile's order, is the stage's: the rolls after it,
  * and the rest of `withShuffleOrders`, do not run. Any other roll goes on, such as a random discard's `roll` (#3222) or a
- * shuffle of the draw deck's order (#3225). `subject` is what the stage belongs to, which a shuffle's order reads.
+ * shuffle of the draw deck's order (#3225). `subject` is what the stage belongs to, which a shuffle's order reads, and
+ * `checkRules` the setting a download's warnings read (#3229).
  */
 export function movedRolls(
   steps: readonly Instruction[],
   table: TableState,
   action: EffectStepAction,
   subject?: RollStage['subject'],
+  checkRules = false,
 ): { action: EffectStepAction | undefined; ends: boolean } {
   let out: EffectStepAction | undefined;
   for (const step of steps) {
     if (!isMovedInstruction(step)) continue;
     const runner = runnerOf(step);
-    const rolled = runner.roll?.(step, table, out ?? action, { steps, subject });
+    const rolled = runner.roll?.(step, table, out ?? action, { steps, subject, checkRules });
     if (!rolled) continue;
     out = rolled;
     if (runner.rollEnds?.(step)) return { action: out, ends: true };
@@ -214,4 +220,5 @@ export const movedRollOf = (
   table: TableState,
   action: EffectStepAction,
   subject?: RollStage['subject'],
-): EffectStepAction | undefined => movedRolls(steps, table, action, subject).action;
+  checkRules = false,
+): EffectStepAction | undefined => movedRolls(steps, table, action, subject, checkRules).action;

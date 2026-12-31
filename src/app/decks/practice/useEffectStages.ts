@@ -1,8 +1,7 @@
 import { shownCardsOf } from './game/show';
 import { searchDilemmaCandidates } from './game/searchDilemmaPile';
 import { isMovedInstruction, runnerOf } from './game/instructions';
-import { tableViewOf } from './tableView';
-import { costDiscardedIdsOf, discardedCountOf } from './game/record/entries';
+import { costDiscardedIdsOf } from './game/record/entries';
 import {
   coreExchangeCandidatesOf,
   discardExchangeCandidatesOf,
@@ -14,7 +13,6 @@ import {
 import {
   atOneMissionCandidates,
   atOneMissionShips,
-  downloadHeadquartersTakes,
   headquartersDestinationsOf,
   handPlaceCandidates,
   pickedFromSourceCandidates,
@@ -31,12 +29,10 @@ import {
   pendingTriggerOf,
   type PendingPlayEffect,
   type PendingTrigger,
-  downloadPlaceShipsOf,
   unchosenCandidatesOf,
   faceExchangeCandidatesOf,
   effectSubjectOf,
   costRecordDiscardedCost,
-  eventDownloadOf,
 } from './game/pending';
 import { useState } from 'react';
 import {
@@ -47,13 +43,6 @@ import {
   examineTakeMax,
   examineTakeMin,
   examineTakes,
-  downloadMayTakeNone,
-  downloadMost,
-  downloadNoneText,
-  downloadTakesCount,
-  downloadPickAllows,
-  downloadPlaceText,
-  downloadTakes,
   exchangeAffiliationOf,
   cardSourceText,
   beneathPickedMission,
@@ -65,9 +54,9 @@ import {
 import { costPickCount, costStepWords, stepNeedsPick } from '../../../lib/costSteps';
 import { ResolveStep } from './ResolvingPanel';
 import { type EffectStepInput, GameAction } from './game/state';
-import { personnelCandidateGroups, presentPersonnelGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
+import { personnelCandidateGroups, presentPersonnelGroups, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
 import { costFactsOf } from './costFacts';
-import { CardInstance, handLimitOf, resolvingTop } from './tableReducer';
+import { handLimitOf, resolvingTop } from './tableReducer';
 import { resolvingTopRecord } from './game/effectInProgress';
 import {
   completedMissionSlots,
@@ -162,52 +151,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
     // A moved kind (#3217) has its prompt in its game half (`game/instructions/`).
     if (isMovedInstruction(step)) return runnerOf(step).prompt(step, ctx);
     switch (step.kind) {
-      case 'download': {
-        if (step.of.kind === 'copyOfCommanded')
-          return {
-            step: 'download',
-            groups: personnelCandidateGroups(table),
-            // Second Edition (#1746): the personnel with a copy in the draw deck.
-            available: (id) => downloadCopyOf(table, id) !== null,
-            onDownload: (personnelId) => send({ personnelId }),
-          };
-        // The download of #1810: the cards of the draw deck that pass the instruction's test, in deck order. A download to
-        // a place (#1811) takes one card, and the ship it goes aboard, the played card's mission first.
-        // A download "with that skill" (#2284) reads the skills the trigger's use recorded, one "of a different species"
-        // (#2512) the played card.
-        const of = eventDownloadOf({ log: game.log, table }, pendingTrigger ?? pendingOrder, step.of);
-        const to = step.to;
-        const max = downloadTakesCount(to)
-          ? downloadMost(step.upTo, {
-              // Regency 1 Alliance Flagship, Amaros Freedom Fighter (#2877): the missions of a test, the discard's cards.
-              ...(typeof step.upTo === 'object' && step.upTo.kind === 'perMission' ? { reader: tableViewOf(table) } : {}),
-              discarded: discardedCountOf(pendingOrder?.steps ?? pendingTrigger?.steps ?? played?.steps ?? []),
-            })
-          : 1;
-        return {
-          step: 'downloadCards',
-          cards: table.drawDeck.filter((c) => downloadTakes(of, c.card) && downloadHeadquartersTakes(table, to, c)),
-          max,
-          testText: of.testText,
-          // A counted download with nothing to count (#2022): no card may be taken, and the player ends the stage.
-          ...(max === 0 ? { noneText: downloadNoneText(step.upTo) } : {}),
-          ...(to.kind === 'hand' ? {} : { placeText: downloadPlaceText(step) }),
-          ...((to.kind === 'aboardShip' || to.kind === 'aboardThis') && played ? { ships: downloadPlaceShipsOf(table, played, to) } : {}),
-          onDownload: (ids: string[], shipId?: string) => send({ ids, ...(shipId ? { shipId } : {}) }),
-          ...(downloadMayTakeNone(stage) ? { onNone: () => send({ ids: [] }) } : {}),
-          // A rule of the cards picked together (#2876): the panel refuses a pick that breaks it.
-          ...(step.pick
-            ? {
-                allows: (cards: CardInstance[]) =>
-                  downloadPickAllows(
-                    step.pick,
-                    cards.map((c) => c.card),
-                    table.hand.length,
-                  ),
-              }
-            : {}),
-        };
-      }
       case 'chooseOne': {
         // An option with a cost (#2567): the options the player can pay as chips, the first chosen at first, and the
         // pick of the chosen one's stop, or (#2865) of its reveal; the button pays it and chooses the option. A cost with

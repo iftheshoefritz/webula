@@ -204,7 +204,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
     case 'searchDilemmaPile':
     case 'chooseOne':
     case 'takeNamedDilemmas':
-    case 'download':
       return false;
     default:
       unhandledKind(step);

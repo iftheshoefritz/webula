@@ -313,8 +313,8 @@ the builders, `follows`) and its game half in `src/app/decks/practice/game/instr
 in its folder's registry, `index.ts`. Today `draw` (#3219, #3217), `discard`, `kill` and `destroy` (#3222),
 `return`, `removeFromGame` and `score` (#3223), `stop`, `unstop`, `lose` and `forbid` (#3224), `examine`,
 `reveal` and `shuffle` (#3225), `combat`, `join` and `preventEngagement` (#3226), `flipMission`, `beginSegment`,
-`flipPile`, `restoreRange`, `endAttempt`, `unrevealedDilemma`, `changeDraw` and `changeSpend` (#3227), and
-`playAsIfInHand`, `nameCard`, `removeDamage`, `chooseValue` and `take` (#3228) are moved. `take`'s half owns the record `fromDiscard` whole, its check
+`flipPile`, `restoreRange`, `endAttempt`, `unrevealedDilemma`, `changeDraw` and `changeSpend` (#3227),
+`playAsIfInHand`, `nameCard`, `removeDamage`, `chooseValue` and `take` (#3228), and `modify` and `download` (#3229) are moved. `take`'s half owns the record `fromDiscard` whole, its check
 and every clause, though `place` and `exchange` write it too. `recordsSoFar`, the effect's records before the stage,
 which `chooseValue` reads, is in `game/pending.ts`.
 Every other kind is still a case of

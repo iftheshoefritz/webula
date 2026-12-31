@@ -117,12 +117,17 @@ export type EffectStepAction = Extract<GameAction, { type: 'effectStep' }>;
 
 /**
  * What a roll reads of the stage besides its own instruction (#3225), written by `withShuffleOrders`: the stage's
- * instructions, and what it belongs to (`effectSubjectOf`), none for a roll outside the page. A shuffle's order reads
+ * instructions, what it belongs to (`effectSubjectOf`), none for a roll outside the page, and the setting of the rules. A shuffle's order reads
  * them, such as the cards a take or a place of the stage sends into the draw deck.
  */
 export interface RollStage {
   steps: readonly Instruction[];
   subject?: EffectSubject;
+  /**
+   * The setting "Check uniqueness and limits" (#1821), written by `withShuffleOrders` (its `checkRules`): a download's
+   * roll reads it for the warnings of a play aboard a ship (#3229). Every other roll ignores it.
+   */
+  checkRules?: boolean;
 }
 
 /** What the game half of a kind answers for one of its records. */

@@ -80,9 +80,7 @@ export type EffectRecordStepName =
   // The names that the moved kinds own (#3217, `game/instructions/`).
   | MovedRecordName
   | 'bottom'
-  | 'download'
   | 'exchange'
-  | 'modify'
   | 'option'
   | 'exchangeTop'
   | 'place'
@@ -164,25 +162,6 @@ export type EffectStepRecord = EffectStepTail &
     // The cards of the hand that went to the bottom of the draw deck (#1739); with `top` (#2909, William Gardner), on its
     // top.
     | { step: 'bottom'; count: number; top?: true }
-    // The download (#1810): the names of the cards it took. A download to a place (#1811) names where the card
-    // went, "aboard Attack Ship" or "on top of the draw deck"; a play aboard the played ship is a move of its own in
-    // the same entry. A copy of a commanded personnel (#1746) names that personnel, `copyOf`.
-    // Kreetassa's (#2175) names the other card, which went to the discard pile, `discarded`. Any other set of places of
-    // an `each` download names each card's, in the order of `cards` (#2538, Call of the Nagus, `placeEach`), and
-    // `forOpponent` says the player made an opponent's selection of the routes on the solo table.
-    | {
-        step: 'download';
-        cards: string[];
-        placed?: string;
-        copyOf?: string;
-        discarded?: string;
-        placeEach?: string[];
-        forOpponent?: true;
-        /** The printed cost of the cards taken (#2603), kept only where a discard of a later stage reads it. */
-        cost?: number;
-        /** The id of the ship it placed on a ship row (#2823), for a `chooseValue` of a later stage that keeps a value on it. */
-        shipId?: string;
-      }
     // Not Easily Avoided (#2152): the dilemma chosen and put on top of the shuffled dilemma pile; none from an empty pile.
     // With `toStack` (#2664, Machinations), the chosen dilemma went to the front of the dilemma stack.
     | { step: 'searchDilemmas'; card?: string; toStack?: true }
@@ -1088,7 +1067,6 @@ export const missionSpendRecords = (entry: Extract<RecordEntry, { kind: 'mission
 // The names of the kinds not moved; a moved kind's name is checked by its game half (#3217).
 const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectRecordStepName, MovedRecordName>>([
   'bottom',
-  'download',
   'exchange',
   'option',
   'exchangeTop',
@@ -1165,7 +1143,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     const f = s.flippedMission as Record<string, unknown> | null;
     if (!f || typeof f.mission !== 'string' || f.mission === '' || typeof f.flipped !== 'boolean') return false;
   }
-  if (s.step === 'download' && s.shipId !== undefined && typeof s.shipId !== 'string') return false;
   // A moved kind's record (#3217) is checked by its game half.
   if (isMovedRecordName(s.step)) return movedRecordIsValid(s.step, s);
   if (s.step === 'overcomeToPile')

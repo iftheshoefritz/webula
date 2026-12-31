@@ -2,7 +2,6 @@
 // or a mission spend to the table, with the player's input, and returns what the record keeps of it.
 
 import { findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
-import { printedCost } from '../../../../lib/playCost';
 import {
   discardPileCards,
   placeBeneathMissionsOf,
@@ -12,44 +11,26 @@ import {
   namedDilemmaCopies,
 } from '../orders';
 import {
-  downloadMayTakeNone,
-  downloadPlayCost,
   downloadTakes,
   withNamedSkill,
-  downloadMost,
-  downloadTakesCount,
   Instruction,
   examinesDrawDeck,
   handCount,
-  type DownloadRoute,
-  downloadPickAllows,
   pairedPickFits,
   coverUsers,
   placeNeedsNoPick,
   beneathPickedMission,
   type CostBound,
-  readsDownloadedCost,
 } from '../../../../lib/effectSteps';
-import { downloadCopyOf } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
-import {
-  type EffectRecordStepName,
-  type EffectStepRecord,
-  type EffectStepTail,
-  costDiscardedIdsOf,
-  discardedCountOf,
-  isIndex,
-} from './record/entries';
+import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, costDiscardedIdsOf, isIndex } from './record/entries';
 import { cardName } from './record/entryFor';
 import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
-import { setStatus } from './stop';
 import {
-  downloadHeadquartersTakes,
   handPlaceCandidates,
   pickedFromSourceCandidates,
-  placeDownloaded,
   placeRecordName,
   placeRevealedBeneath,
   placeOnDrawDeckTop,
@@ -66,25 +47,10 @@ import { removeFromGame } from './removeFromGame';
 import { runSearchDilemmaPile } from './searchDilemmaPile';
 import { isMovedInstruction, runnerOf } from './instructions';
 import type { StageRun } from './instructions/stage';
-import {
-  downloadAboard,
-  downloadIntoAwayTeam,
-  downloadIntoHand,
-  downloadOntoDrawDeck,
-  INTO_ITS_AWAY_TEAM,
-  ON_TOP_OF_THE_DRAW_DECK,
-} from './download';
+import { downloadOntoDrawDeck } from './download';
 import { removedThisWay } from './examine';
 import type { EffectStepInput, GameState } from './state';
-import {
-  type StageSubject,
-  costRecordBound,
-  recordsSoFar,
-  costRecordDiscardedCost,
-  downloadPlaceShipsOf,
-  unchosenCandidatesOf,
-  eventDownloadOf,
-} from './pending';
+import { type StageSubject, costRecordBound, recordsSoFar, costRecordDiscardedCost, unchosenCandidatesOf } from './pending';
 import { unhandledKind } from '../../../../lib/unhandledKind';
 
 /** The name a record gives the stage led by `step` (#1863). */
@@ -101,7 +67,8 @@ export const recordStepName = (step: Instruction): EffectRecordStepName =>
             ? exchangeRecordName(step)
             : step.kind === 'searchDilemmaPile'
               ? 'searchDilemmas'
-              : step.kind;
+              : // Every kind is named above (#3166); a kind the code no longer knows, from a saved game, keeps its own name.
+                (unhandledKind(step) ?? (step as { kind: EffectRecordStepName }).kind);
 
 // Applies the instructions of a stage in order (#1863), checked against the table as each per-kind reducer before it
 // checked them: null when the input does not fit the stage, so a stale dispatch changes nothing. The first instruction
@@ -364,163 +331,6 @@ export function runStage(
       run.record = ran.record;
       continue;
     }
-    if (step.kind === 'download') {
-      const shuffles = subject.stage.steps.some((s) => s.kind === 'shuffle');
-      const unshuffled = shuffles ? {} : { shuffled: false };
-      if (step.of.kind === 'copyOfCommanded') {
-        // Second Edition (#1746): a personnel the player commands with a copy in the draw deck (`downloadCopyOf`), into
-        // the hand by the verb download (#2358, `game/download.ts`).
-        const copy = input.personnelId ? downloadCopyOf(run.table, input.personnelId) : null;
-        if (!copy) return null;
-        run.picked = findInstanceAnywhere(run.table, input.personnelId!)?.instance;
-        const next = downloadIntoHand(run.table, [copy.id]);
-        if (!next) return null;
-        run.table = next;
-        run.record = { step: 'download', cards: [cardName(start, copy.id)], copyOf: cardName(start, input.personnelId!), ...unshuffled };
-        continue;
-      }
-      if (!Array.isArray(input.ids)) return null;
-      // A download of no card that the instructions after it go on from (#2403, `downloadMayTakeNone`): the deck is searched
-      // and shuffled all the same ("Then shuffle your deck", Play and Draw Cards › Important Game Terms, p. 9).
-      if (input.ids.length === 0 && lead && downloadMayTakeNone(subject.stage)) {
-        run.record = { step: 'download', cards: [], ...unshuffled };
-        continue;
-      }
-      const ids = [...new Set(input.ids)];
-      const to = step.to;
-      // Regency 1 Alliance Flagship (#2877): one for each mission that passes a test; Amaros Freedom Fighter: as many as
-      // the effect's discard took.
-      const most = downloadTakesCount(to)
-        ? downloadMost(step.upTo, {
-            ...(typeof step.upTo === 'object' && step.upTo.kind === 'perMission' ? { reader: tableViewOf(start) } : {}),
-            discarded: discardedCountOf(recordsSoFar(start, subject) ?? []),
-          })
-        : 1;
-      if (ids.length !== input.ids.length || ids.length === 0 || ids.length > most) return null;
-      const byId = new Map(run.table.drawDeck.map((c) => [c.id, c]));
-      const of = eventDownloadOf(state, subject.kind === 'trigger' || subject.kind === 'order' ? subject.pending : null, step.of);
-      if (
-        !ids.every((id) => byId.has(id) && downloadTakes(of, byId.get(id)!.card) && downloadHeadquartersTakes(run.table, to, byId.get(id)!))
-      )
-        return null;
-      // Fourth Neonatal Drone, Gint Avaricious Author (#2876), Crom Open-minded (#2875): a rule of the cards picked together.
-      if (
-        !downloadPickAllows(
-          step.pick,
-          ids.map((id) => byId.get(id)!.card),
-          run.table.hand.length,
-        )
-      )
-        return null;
-      const names = ids.map((id) => cardName(start, id));
-      run.downloaded = ids.map((id) => byId.get(id)!);
-      // The card a draw after it tests (#2512, `ifPicked`): "If neither of those personnel are Human".
-      run.picked = run.downloaded[0];
-      if (to.kind === 'hand' || to.kind === 'drawDeckTop') {
-        // The verb download (#2357, `game/download.ts`): into the hand; on top of the draw deck (#1811) after the
-        // shuffle of its stage.
-        const next = downloadIntoHand(run.table, ids);
-        if (!next) return null;
-        run.table = next;
-        if (to.kind === 'drawDeckTop') run.toTop = ids[0];
-        // Allies on the Inside (#2603): the printed cost of the cards taken, for the discard of a later stage.
-        const cost =
-          subject.kind === 'order' && readsDownloadedCost(subject.pending.model?.steps ?? [])
-            ? { cost: run.downloaded.reduce((sum, c) => sum + printedCost(c.card), 0) }
-            : {};
-        run.record = {
-          step: 'download',
-          cards: names,
-          ...(to.kind === 'drawDeckTop' ? { placed: ON_TOP_OF_THE_DRAW_DECK } : {}),
-          ...cost,
-          ...unshuffled,
-        };
-        continue;
-      }
-      if (to.kind === 'thisAwayTeam') {
-        // A mission's spend (#2098): into the away team of the mission whose spend runs, "place him or her on this planet".
-        // The verb download (#2358, `game/download.ts`).
-        if (subject.kind !== 'spend') return null;
-        const next = downloadIntoAwayTeam(run.table, ids, subject.slot);
-        if (!next) return null;
-        run.table = next;
-        run.record = { step: 'download', cards: names, placed: INTO_ITS_AWAY_TEAM, ...unshuffled };
-        continue;
-      }
-      if (to.kind !== 'aboardShip' && to.kind !== 'aboardThis') {
-        // A place destination (#2320, `placeDownloaded`), or one per card (`each`): each card in pick order to the first
-        // route an earlier card did not take whose test it passes, or to the route's `otherwise` when its destination is
-        // not there (#2538). The record names the first card's place, and a second card's only when it went to the
-        // discard pile (#2175, Kreetassa's `discarded`); any other set of places, each card's (`placeEach`, #2538).
-        const holder = subject.kind === 'trigger' ? subject.pending.instance?.id : undefined;
-        const routes: DownloadRoute[] = to.kind === 'each' ? [...to.to] : [{ to }];
-        const placed: string[] = [];
-        // A ship placed on a ship row (#2823), for a `chooseValue` of a later stage that keeps a value on it.
-        let shipId: string | undefined;
-        for (const id of ids) {
-          const route = routes.findIndex((r) => !r.test || downloadTakes({ test: r.test }, byId.get(id)!.card));
-          const at = routes[route];
-          const done = !at
-            ? null
-            : (placeDownloaded(run.table, id, at.to, holder) ??
-              (at.otherwise ? placeDownloaded(run.table, id, at.otherwise, holder) : null));
-          if (!done) return null;
-          run.table = done.table;
-          placed.push(done.placed);
-          shipId = done.shipId ?? shipId;
-          // A route of `each` takes one card; a single destination takes each card (#2878, to a headquarters mission).
-          if (to.kind === 'each') routes.splice(route, 1);
-        }
-        // "(It is stopped.)" (#2823): each card placed in play arrives stopped.
-        if (step.stopped) run.table = setStatus(run.table, ids, { stopped: true });
-        const forOpponent = to.kind === 'each' && to.forOpponent ? { forOpponent: true as const } : {};
-        run.record =
-          placed.length === 1 || to.kind !== 'each' || (placed.length === 2 && placed[1] === 'in the discard pile')
-            ? {
-                step: 'download',
-                cards: names,
-                placed: placed[0],
-                ...(placed.length === 2 && placed[1] === 'in the discard pile' ? { discarded: names[1] } : {}),
-                ...(shipId ? { shipId } : {}),
-                ...forOpponent,
-                ...unshuffled,
-              }
-            : { step: 'download', cards: names, placeEach: placed, ...forOpponent, ...unshuffled };
-        continue;
-      }
-      if (subject.kind !== 'play') return null;
-      const ship = downloadPlaceShipsOf(run.table, subject.pending, step.to).find((sh) => sh.id === input.shipId);
-      if (!ship) return null;
-      const cost = downloadPlayCost(step, printedCost(byId.get(ids[0])!.card));
-      // The verb download (#2358, `game/download.ts`): aboard through the move primitive, or with `play` (#1811) the
-      // charged move of the play, which joins the play's entry as `played`.
-      const move: Extract<TableAction, { type: 'move' }> | undefined =
-        cost === null
-          ? undefined
-          : {
-              type: 'move',
-              id: ids[0],
-              to: { zone: 'crew', shipId: ship.id },
-              ...(step.play
-                ? {
-                    cost,
-                    costSource: { title: subject.pending.model.title, reason: `played aboard this ship at cost −${step.play.discount}` },
-                  }
-                : {}),
-              ...(input.ruleWarnings?.length ? { ruleWarnings: input.ruleWarnings } : {}),
-            };
-      const boarded = downloadAboard(run.table, ids[0], ship.id, move);
-      if (!boarded) return null;
-      run.table = boarded;
-      if (move) run.played = move;
-      run.record = {
-        step: 'download',
-        cards: names,
-        ...(cost === null ? { placed: `aboard ${cardName(start, ship.id)}` } : {}),
-        ...unshuffled,
-      };
-      continue;
-    }
     if (step.kind === 'chooseOne') {
       // Two of Nine Transtator Drone (#2018), an event's resolve (#2530, Tacking Into the Wind): the choice changes no
       // card; the option's instructions are the stages after it.
@@ -635,6 +445,8 @@ export function runStage(
     run.table = topped;
   }
   if (!run.record) return null;
+  // A download writes its own `shuffled: false` when its stage does not shuffle (`game/instructions/download.ts`), and is read
+  // as shuffled otherwise, so the tail adds none to it.
   const shuffledTail = run.record.step === 'download' ? {} : run.tail.shuffled ? { shuffled: true } : {};
   return {
     table: run.table,
