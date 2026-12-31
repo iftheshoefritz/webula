@@ -197,6 +197,13 @@ export interface PileAttempt {
    */
   botCommanded?: { title: string; skills: number[] }[];
   /**
+   * The bot's side (#3189): the captives the player owns in the bot's brig, each read as an attempting personnel is, with
+   * no gain of the attempt, since they are not at the mission. They are out of the attempt until a play frees one into it
+   * (`PlayState.join`, Inequitable Exchange). Absent or empty: the brig holds none of the player's personnel, as in the
+   * dilemma lab, the pilots' scenarios and the Chula pile.
+   */
+  botBrig?: PilePersonnel[];
+  /**
    * The equipment of the attempt, each with its keywords lowercased, for example `['hand weapon']`
    * (Center of Attention, Rogue Borg Ambush). Absent: none.
    */
@@ -436,6 +443,11 @@ export type PlayEffect = {
     | { op: PersonnelOp; ks: number[]; prevented?: number[]; cannotBeStopped?: number[] }
     /** Every personnel aboard, stopped ones too, and the count of `PileResult` it filled. */
     | { op: 'loseShip'; ks: number[]; count: 'shipLost' | 'moved' }
+    /**
+     * The captives of `PileAttempt.botBrig` freed into the attempt (#3189, Inequitable Exchange's "he or she joins this
+     * mission attempt"): `ks` index the play's group, the captives after `attempt.personnel`.
+     */
+    | { op: 'join'; ks: number[] }
     | { op: 'returnsToPile' }
     /** `to`: where it goes (#2191), the core when absent. */
     | { op: 'notPlacedUnder'; where: string; to?: DilemmaPlacement }

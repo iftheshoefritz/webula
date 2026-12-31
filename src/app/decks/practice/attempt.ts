@@ -150,6 +150,7 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
             }),
             ...live.cards.filter((c) => c.card?.type !== 'personnel'),
           ],
+          ...captivesAtReveal(table, snapshot, live),
         }
       : live;
   const { attempt: pile, personnelIds } = pileAttemptOf(input);
@@ -191,6 +192,21 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
   };
 }
 
+// The bot's captives as the reveal of the snapshot's dilemma found them (#3189): a captive its Resolve already freed into
+// the row (an applied `join`) is still one, first, as the brig held it then, and a personnel of the snapshot is none, so
+// a press of a part of the list replays the dilemma as it was revealed.
+function captivesAtReveal(table: TableState, snapshot: RevealSnapshot, live: PileTableInput): Pick<PileTableInput, 'botBrig'> {
+  const facing = new Set(snapshot.personnel.map((p) => p.id));
+  const freed = (snapshot.applied ?? [])
+    .flatMap((a) => (a.op === 'join' ? a.ids : []))
+    .flatMap((id) => {
+      const found = findInstanceAnywhere(table, id)?.instance;
+      return found ? [{ card: found.card, id }] : [];
+    });
+  const botBrig = [...freed, ...(live.botBrig ?? []).filter((c) => !c.id || (!facing.has(c.id) && !freed.some((f) => f.id === c.id)))];
+  return { botBrig };
+}
+
 // The standing changes of the selections of the faced dilemma `card` (#2827, `FacedSelection`), from each unstopped
 // personnel facing it: the personnel left out of its random selections, as indexes of the play, the source itself and each
 // with the skill named, and whether each random selection is the player's choice. The rows are those of the reveal's
@@ -206,6 +222,8 @@ function standingSelectionsOf(
   const excluded = new Set<number>();
   const changes = new Set<SelectionChange>();
   personnelIds.forEach((id, k) => {
+    // A captive of the bot's brig (#3189) does not face the dilemma.
+    if (k >= pile.personnel.length) return;
     const found = id === undefined ? undefined : findInstanceAnywhere(table, id)?.instance;
     if (!found) return;
     for (const row of facedSelectionsOf(view, modifierCardOf(found))) {
@@ -1074,6 +1092,8 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
   const shipInstance = ship ? table.missions[missionIndex]?.ships.find((s) => s.id === ship.id) : undefined;
   const attempting = attemptingViewCards(mission, shipId).filter((c) => c.type === 'personnel' && !c.stopped);
   const botCommanded = (table.botCommanded ?? []).filter((c) => ownerOf(c) !== 'bot').map((c) => c.card);
+  // The bot's captives (#3189): the player's personnel in the bot's brig. A card the bot owns there is no captive of its.
+  const botBrig = (table.botBrig ?? []).filter((c) => ownerOf(c) === 'player').map((c) => ({ card: c.card, id: c.id }));
   return {
     cards: attemptingViewCards(mission, shipId).map((c) => ({
       id: c.id,
@@ -1123,6 +1143,7 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
     ...(view.botPile?.songCards ? { botSongCards: view.botPile.songCards } : {}),
     // The cards the bot commands but does not own (#2460), read beside the view, which does not show the bot's hidden zone.
     ...(botCommanded.length ? { botCommanded } : {}),
+    ...(botBrig.length ? { botBrig } : {}),
   };
 }
 

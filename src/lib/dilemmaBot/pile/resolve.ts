@@ -10,8 +10,11 @@ import { attemptModifiersOf, attemptRowsOf } from '../../modifiers/attempt';
 // `label.ts`, this file imports nothing from the practice table: the page hands it the attempt, the card
 // ids of its personnel, and where each card is now.
 
-/** The ops a Resolve applies to a card. A `move` has no destination on the table yet (#1578). */
-export type PileResolveOp = Exclude<PersonnelOp, 'move'>;
+/**
+ * The ops a Resolve applies to a card. A `move` has no destination on the table yet (#1578). A `join` frees a captive of
+ * the bot's brig into the attempting group (#3189).
+ */
+export type PileResolveOp = Exclude<PersonnelOp, 'move'> | 'join';
 
 const RESOLVE_OPS: ReadonlyArray<PileResolveOp> = [
   'stop',
@@ -22,6 +25,7 @@ const RESOLVE_OPS: ReadonlyArray<PileResolveOp> = [
   'holdInCore',
   'returnToHand',
   'topOfDeck',
+  'join',
 ];
 
 /** Where a card of the snapshot is now: still in the attempting row, in a zone of the table, or nowhere. */
@@ -99,14 +103,26 @@ export interface PreventedAction {
  * - `place`: personnel removed from the game, held in the core, returned to the hand, put on top of
  *   the draw deck or taken command of by the bot (#2450) (`op`); a dilemma fetched on top of the stack (`fetched`); the dilemma itself to a place
  *   that is not beneath the mission (`to`);
+ * - `join`: a captive of the bot's brig into the attempting group (#3189), Inequitable Exchange's "he or she joins this
+ *   mission attempt";
  * - `return`: the dilemma to the dilemma pile, with the rest of the stack when it ends it (`endsStack`);
  * - `overcome`: the dilemma beneath the mission (Glossary › attempting missions, 4.a, p. 16), always last.
  * The modifiers are not actions: "Continuous effects are simply in effect and are not actions" (3.i), so
  * they apply at the start of the dilemma and have no place in the list.
  */
-export type PileActionKind = 'select' | 'check' | 'stop' | 'kill' | 'brig' | 'place' | 'return' | 'overcome';
+export type PileActionKind = 'select' | 'check' | 'stop' | 'kill' | 'brig' | 'join' | 'place' | 'return' | 'overcome';
 
-export const PILE_ACTION_KINDS: ReadonlyArray<PileActionKind> = ['select', 'check', 'stop', 'kill', 'brig', 'place', 'return', 'overcome'];
+export const PILE_ACTION_KINDS: ReadonlyArray<PileActionKind> = [
+  'select',
+  'check',
+  'stop',
+  'kill',
+  'brig',
+  'join',
+  'place',
+  'return',
+  'overcome',
+];
 
 /** One action of a dilemma (#2059), with the card ids it involves; for a check, `met` holds the ones who met it. */
 export interface PileAction {
@@ -357,6 +373,7 @@ const VERBS: Record<PileResolveOp, [string, string]> = {
   holdInCore: ['Holds', ' in the core'],
   returnToHand: ['Returns', ' to the hand'],
   topOfDeck: ['Places', ' on top of the draw deck'],
+  join: ['Frees', " from the bot's brig into the attempt"],
 };
 
 const PAST: Record<PileResolveOp, string> = {
@@ -368,6 +385,7 @@ const PAST: Record<PileResolveOp, string> = {
   holdInCore: 'held in the core',
   returnToHand: 'returned to the hand',
   topOfDeck: 'placed on top of the draw deck',
+  join: "freed from the bot's brig",
 };
 
 type PersonnelEffect = { op: PileResolveOp; ks: number[] };
@@ -375,9 +393,13 @@ type SelectEffect = Extract<PlayEffect, { op: 'select' }>;
 
 const isResolveOp = (e: PlayEffect): e is PlayEffect & PersonnelEffect => (RESOLVE_OPS as ReadonlyArray<string>).includes(e.op);
 
-/** Is the card already where `op` puts it? A stop is done for a stopped card, and for one out of the row. */
+/**
+ * Is the card already where `op` puts it? A stop is done for a stopped card, and for one out of the row. A join is done
+ * once the captive is in the row (#3189).
+ */
 function isDone(op: PileResolveOp, where: PileResolveWhere): boolean {
   if (op === 'stop') return where.at !== 'row' || where.stopped;
+  if (op === 'join') return where.at === 'row';
   if (where.at !== 'zone') return false;
   if (op === 'kill') return where.zone === 'discard';
   if (op === 'remove') return where.zone === 'discard' && !!where.removedFromGame;
@@ -467,7 +489,8 @@ export function reconcile(actions: ReadonlyArray<PileAction>, input: Pick<PileRe
       tally.of++;
       const where = input.where(id);
       if (isDone(e.op, where)) tally.done++;
-      else if (where.at === 'row') {
+      // A join takes its captive from the bot's brig (#3189); every other op, a card of the row.
+      else if (e.op === 'join' ? where.at === 'zone' && where.zone === 'botBrig' : where.at === 'row') {
         let change = changes.find((c) => c.op === e.op);
         if (!change) changes.push((change = { op: e.op, ids: [] }));
         change.ids.push(id);
@@ -503,8 +526,11 @@ function previewOf(
   done: { op: PileResolveOp; done: number; of: number }[],
   rolled: boolean,
 ): string {
-  const nameAll = (ks: number[]) => (rolled ? String(ks.length) : ks.map((k) => attempt.personnel[k].name).join(', '));
+  // The play's group (#3189): the attempting personnel, then the captives of the bot's brig.
+  const group = [...attempt.personnel, ...(attempt.botBrig ?? [])];
+  const nameAll = (ks: number[]) => (rolled ? String(ks.length) : ks.map((k) => group[k].name).join(', '));
   const hit = new Set<number>();
+  let joined = 0;
   const clauses: string[] = [];
   let effects = 0;
   // A check waits for the clause of its effect, "Worf has …: stops Worf", or ends in "no effect".
@@ -536,7 +562,8 @@ function previewOf(
     if (!isResolveOp(e)) continue;
     // An action a response prevented whole (#2076) has no clause.
     if (!e.ks.length) continue;
-    const alive = attempt.personnel.length - hit.size;
+    const alive = attempt.personnel.length + joined - hit.size;
+    if (e.op === 'join') joined += e.ks.length;
     if (!e.why) {
       const [verb, tail] = VERBS[e.op];
       if (e.op === 'stop' && e.ks.length > 1 && e.ks.length === alive) push(`${verbOf('Stops')} all`);
@@ -544,7 +571,8 @@ function previewOf(
     } else if (e.modifier) {
       push(`${verbOf('Stops')} ${nameAll(e.ks)} (${e.why})`);
     }
-    e.ks.forEach((k) => hit.add(k));
+    // A freed captive joins the group (#3189); every other op takes its personnel out of it.
+    if (e.op !== 'join') e.ks.forEach((k) => hit.add(k));
   }
   flush();
   if (!rolled && !clauses.length) return 'No effect';
@@ -655,6 +683,7 @@ function actionsOf(
         ...(e.subject ? { subject: e.subject } : {}),
       });
     } else if (e.op === 'stop' || e.op === 'kill' || e.op === 'brig') to.push({ kind: e.op, op: e.op, ids: ids(e.ks), ...preventedOf(e) });
+    else if (e.op === 'join') to.push({ kind: 'join', op: 'join', ids: ids(e.ks) });
     else if (PLACE_OPS[e.op] && isResolveOp(e)) to.push({ kind: 'place', op: e.op, ids: ids(e.ks), ...preventedOf(e) });
   }
   if (change.fetched) actions.push({ kind: 'place', ids: [], fetched: change.fetched.title });
@@ -1054,7 +1083,8 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
   const effects = previewOf(played, preview.own, previewResult.done, rolled);
   const previewModifiers = changedModifiers(played, preview.modifiers, input.personnelIds);
   const before = pileModifiersOf(played.modifiers ?? {}, input.personnelIds);
-  const nameOf = (id: string) => played.personnel[input.personnelIds.indexOf(id)]?.name ?? 'a personnel';
+  const group = [...played.personnel, ...(played.botBrig ?? [])];
+  const nameOf = (id: string) => group[input.personnelIds.indexOf(id)]?.name ?? 'a personnel';
   // A Resolve that changes the modifiers names them (#1598), in place of "No effect".
   const previewClause = modifiersClause(before, previewModifiers, nameOf);
   const withClause = !previewClause ? effects : effects === 'No effect' ? capitalize(previewClause) : `${effects}; ${previewClause}`;

@@ -607,7 +607,13 @@ export function aboutToEventOf(table: TableState, prevented: string | null = nul
   const top = table.dilemmaStack[0];
   if (!attempt || !top) return null;
   const pending = pendingDilemmaActionOf(table, prevented);
-  if (!pending?.action.op || attempt.revealSnapshot?.preventedActions?.some((p) => p.index === pending.index)) return null;
+  // A captive freed into the attempt (#3189) is no action a personnel is about to suffer.
+  if (
+    !pending?.action.op ||
+    pending.action.op === 'join' ||
+    attempt.revealSnapshot?.preventedActions?.some((p) => p.index === pending.index)
+  )
+    return null;
   let requires: boolean | undefined;
   return {
     kind: 'aboutTo',

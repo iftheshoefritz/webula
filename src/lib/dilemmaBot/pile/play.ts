@@ -40,6 +40,7 @@ export const ATTR_NAMES = ['Integrity', 'Cunning', 'Strength'] as const;
 const PROFILES = new WeakMap<
   PileAttempt,
   {
+    group: PilePersonnel[];
     requirement: RequirementPersonnel[];
     printed: RequirementPersonnel[];
     meets: GroupAttributeMeet[] | null;
@@ -54,7 +55,7 @@ interface GroupImmunity {
 }
 
 /** The protections of each personnel of `attempt` (#2824) the attempting ship lets hold, or null when none has one. */
-function groupImmunitiesOf({ personnel, ship }: PileAttempt): GroupImmunity[][] | null {
+function groupImmunitiesOf(personnel: PilePersonnel[], { ship }: PileAttempt): GroupImmunity[][] | null {
   if (!personnel.some((p) => p.immunities)) return null;
   return personnel.map((p, k) =>
     (p.immunities ?? [])
@@ -63,14 +64,23 @@ function groupImmunitiesOf({ personnel, ship }: PileAttempt): GroupImmunity[][] 
   );
 }
 
+/**
+ * The group of a play (#3189): the attempting personnel, then the captives of the bot's brig, who are out of the attempt
+ * until a play frees one into it (`PlayState.join`). With no captive it is `attempt.personnel` itself.
+ */
+const groupOf = (attempt: PileAttempt): PilePersonnel[] =>
+  attempt.botBrig?.length ? [...attempt.personnel, ...attempt.botBrig] : attempt.personnel;
+
 function profilesOf(attempt: PileAttempt) {
   let profiles = PROFILES.get(attempt);
   if (!profiles) {
+    const group = groupOf(attempt);
     profiles = {
-      requirement: attempt.personnel.map(requirementProfileOf),
-      printed: attempt.personnel.map((p) => p.printed),
-      meets: groupAttributeMeetsOf(attempt.personnel),
-      immunities: groupImmunitiesOf(attempt),
+      group,
+      requirement: group.map(requirementProfileOf),
+      printed: group.map((p) => p.printed),
+      meets: groupAttributeMeetsOf(group),
+      immunities: groupImmunitiesOf(group, attempt),
     };
     PROFILES.set(attempt, profiles);
   }
@@ -127,6 +137,11 @@ export class PlayState {
   readonly reportModifiers?: (modifiers: PlayModifiers) => void;
   /** 1 while the personnel is unstopped and still in the attempt. */
   readonly alive: Uint8Array;
+  /**
+   * 1 for a captive of the bot's brig not freed into the attempt yet (#3189), or null with no captive: it is neither alive
+   * nor present, and no read of the group counts it until `join`.
+   */
+  private readonly outside: Uint8Array | null = null;
   /**
    * 1 while the personnel is still at the mission, stopped or not: a stop clears `alive` only, every
    * other result both. A lost ship takes every personnel aboard, the stopped ones too.
@@ -252,7 +267,8 @@ export class PlayState {
       return;
     }
     this.attempt = context.attempt;
-    this.group = context.attempt.personnel;
+    const profiles = profilesOf(context.attempt);
+    this.group = profiles.group;
     this.rand = context.rand;
     this.trace = context.trace;
     this.effects = context.effects;
@@ -273,11 +289,18 @@ export class PlayState {
     this.alive = new Uint8Array(this.group.length).fill(1);
     this.present = new Uint8Array(this.group.length).fill(1);
     this.live = this.group.length;
+    // The captives of the bot's brig follow the attempting personnel, out of the attempt (#3189).
+    const attempting = context.attempt.personnel.length;
+    if (this.group.length > attempting) {
+      this.outside = new Uint8Array(this.group.length).fill(1, attempting);
+      this.alive.fill(0, attempting);
+      this.present.fill(0, attempting);
+      this.live = attempting;
+    }
     this.requirements = context.attempt.requirements;
     this.notInStack = notInStack;
     this.placed = placedOf(context.attempt);
     this.spent = context.attempt.revealedCost ?? 0;
-    const profiles = profilesOf(context.attempt);
     this.printedProfiles = profiles.printed;
     this.attributeMeets = profiles.meets;
     this.immunities = profiles.immunities;
@@ -455,8 +478,9 @@ export class PlayState {
   private facingMeets(branches: RequirementBranch[]): boolean {
     const skills: number[] = new Array(BOT_SKILLS.length).fill(0);
     const attrs = [0, 0, 0];
-    this.group.forEach((_, k) => this.addProfile(k, skills, attrs, false));
-    return this.branchMetBy(branches, skills, attrs, () => this.group.map((_, k) => k)) !== undefined;
+    const facing = this.group.flatMap((_, k) => (this.outside?.[k] ? [] : [k]));
+    for (const k of facing) this.addProfile(k, skills, attrs, false);
+    return this.branchMetBy(branches, skills, attrs, () => facing) !== undefined;
   }
 
   /**
@@ -912,6 +936,28 @@ export class PlayState {
   returnToHand(ks: number[], why?: string, quiet = false) {
     this.remove(ks, 'returned', 'returnToHand', 'returns to the hand', why, quiet);
   }
+  /** The captives of the bot's brig still out of the attempt (#3189), as indexes of the group, in brig order. */
+  captives(): number[] {
+    const out: number[] = [];
+    if (this.outside) for (let k = 0; k < this.group.length; k++) if (this.outside[k]) out.push(k);
+    return out;
+  }
+
+  /**
+   * Free the captive `k` into the attempt (#3189, Inequitable Exchange's "he or she joins this mission attempt"): from
+   * this action on it is an unstopped personnel of the group, whom every later check and dilemma of the play reads.
+   */
+  join(k: number) {
+    if (!this.outside?.[k]) return;
+    this.outside[k] = 0;
+    this.alive[k] = 1;
+    this.present[k] = 1;
+    this.live++;
+    this.dirty = true;
+    if (this.effects) this.record({ op: 'join', ks: [k] });
+    this.trace?.(`  frees ${this.name(k)} from the bot's brig into the attempt`);
+  }
+
   /** Put `ks` on top of their owner's draw deck (#1846, Jailbreak): it counts as a kill in `PileResult`. */
   topOfDeck(ks: number[]) {
     this.remove(ks, 'killed', 'topOfDeck', "places on top of its owner's draw deck");
@@ -976,6 +1022,7 @@ export class PlayState {
     const own = f as unknown as Record<string, unknown>;
     own.alive = this.alive.slice();
     own.present = this.present.slice();
+    if (this.outside) own.outside = this.outside.slice();
     own.result = { ...this.result, labels: this.result.labels.slice() };
     own.blockedSkills = new Set(this.blockedSkills);
     own.faced = this.faced.slice();
