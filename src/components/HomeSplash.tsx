@@ -120,6 +120,9 @@ export default function HomeSplash({
       {remembered !== null && (
         <p className="mt-1 text-center text-3xs text-text-muted">Turn this off and make a choice to forget your start page.</p>
       )}
+      <Link href="/settings" data-testid="home-settings-link" className="mt-3 text-3xs text-text-muted underline hover:text-accent">
+        All settings
+      </Link>
     </div>
   );
 }

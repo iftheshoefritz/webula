@@ -408,7 +408,7 @@ export const CONTROL_ROWS: ControlRow[] = [
     section: 'Buttons',
     action: 'Settings & help',
     ...both(
-      'In the game menu: Controls, Resolve events automatically, Check uniqueness and limits, Choose cards in a carousel, Lean in on a mission, Offline and About.',
+      'In the game menu: Controls, Resolve events automatically, Check uniqueness and limits, Choose cards in a carousel, Lean in on a mission, Offline, All settings and About.',
     ),
   },
 ];
