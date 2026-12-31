@@ -636,7 +636,7 @@ export const requirementRaiseOf = (raises: readonly RequirementRaise[], points: 
 /** The steps of `TimingEvent` a placed dilemma acts at (#2102). */
 export type PlacedStep = Extract<
   TimingEvent,
-  'dilemma.aboutToFace' | 'dilemma.revealed' | 'dilemma.action' | 'dilemma.overcome' | 'attempt.failed' | 'turn.end'
+  'attempt.begins' | 'dilemma.aboutToFace' | 'dilemma.revealed' | 'dilemma.action' | 'dilemma.overcome' | 'attempt.failed' | 'turn.end'
 >;
 
 /**
@@ -660,6 +660,22 @@ export interface PlacedFail {
 }
 
 /**
+ * The start of a mission attempt by the player (#3191, 1.b), as the `attempt.begins` hook of a bot's dilemma in the
+ * player's core acts on it. The table begins the attempt outside any play of the pile, so the hook gets the bot's draw
+ * and spend as they stand, with the changes of the copies before it, and the size of the bot's dilemma pile.
+ */
+export interface PlacedAttemptBegins {
+  draw: number;
+  spend: number;
+  /** The cards in the bot's dilemma pile: the bot reads its size, never the order of its face-down cards. */
+  pileSize: number;
+  /** Adds `draw` to the bot's draw and `spend` to its spend for this attempt. */
+  change(draw: number, spend: number): void;
+  /** This copy is removed from the game. */
+  removeFromGame(): void;
+}
+
+/**
  * The hooks of a placed dilemma (#2102), keyed by a step of `TimingEvent`. `copies` is the number of copies
  * of the placed dilemma on the mission. The engine calls `dilemma.aboutToFace`, `dilemma.revealed` and
  * `dilemma.overcome`; the table's fail calls `attempt.failed` (#2198, `placedFailOf`); `dilemma.action` is the slot of a
@@ -671,6 +687,11 @@ export interface PlacedFail {
  * player's turn (`PlacedTurnEndHook`).
  */
 export interface PlacedHooks {
+  /**
+   * 1.b, the player begins a mission attempt (#3191): a bot's dilemma in the player's core, once per copy, in core
+   * order, each copy its own ability (`attemptBeginsOf`). The table reads it as the attempt popup opens.
+   */
+  'attempt.begins'?: (begins: PlacedAttemptBegins) => void;
   /** 3.g, before `faced` is faced here (Chula: The Game stops one personnel per copy before a Chula dilemma). */
   'dilemma.aboutToFace'?: (state: import('./play').PlayState, faced: DilemmaModel, copies: number) => void;
   /**
