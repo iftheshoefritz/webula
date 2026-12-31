@@ -883,29 +883,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       // A join (#2726): "I.K.S. Hegh'ta joined the engagement at Moab IV, with Kurn and Worf aboard".
       case 'join':
         return [`${s.ship} joined the engagement at ${s.mission}${s.cards.length ? `, with ${cardsText(s.cards)} aboard` : ''}`];
-      case 'stopUsers':
-        return [s.cards.length ? `stopped ${cardsText(s.cards)}` : 'stopped no one'];
-      case 'lose':
-        if ('subtract' in s) return [`subtracted ${s.subtract} from the requirements of ${s.mission}`];
-        return [
-          s.cards.length
-            ? `${cardsText(s.cards)} cannot use abilities, attributes and skills until the end of the turn`
-            : 'named no personnel in play',
-        ];
-      case 'forbid':
-        if ('mission' in s) return [`${s.mission} cannot be attempted again this turn`];
-        if (s.beginCombat) return ['no other combat or engagement can begin this turn'];
-        if (s.randomSelection)
-          return [
-            s.cards.length
-              ? `${cardsText(s.cards)} excluded from random selections until the end of the mission attempt`
-              : 'named no personnel in play',
-          ];
-        return [
-          s.cards.length
-            ? `${cardsText(s.cards)} cannot be ${s.kill ? 'killed or stopped' : 'stopped'}${s.byAnything ? '' : ' by dilemmas'} until the end of the turn`
-            : 'named no personnel in play',
-        ];
       case 'fromBotBrig':
         return [
           s.cards.length && s.ship
@@ -961,8 +938,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [s.ship ? `found no Damage card on ${s.ship}` : 'removed no Damage card (not aboard a ship)'];
       case 'name':
         return [`named ${s.named}`];
-      case 'unstop':
-        return [`unstopped ${s.cards.length ? cardsText(s.cards) : 'no one'}`];
       case 'fromDiscard':
         if (s.fromDeck)
           return [

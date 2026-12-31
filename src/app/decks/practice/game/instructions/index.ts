@@ -14,6 +14,10 @@ import { destroyRunner, type DestroyRecord } from './destroy';
 import { discardRunner, type DiscardRecord } from './discard';
 import { drawRunner, type DrawRecord } from './draw';
 import { killRunner, type KillRecord } from './kill';
+import { stopRunner, type StopRecord } from './stop';
+import { unstopRunner, type UnstopRecord } from './unstop';
+import { loseRunner, type LoseRecord } from './lose';
+import { forbidRunner, type ForbidRecord } from './forbid';
 import { returnRunner, type ReturnRecord } from './return';
 import { removeFromGameRunner, type RemoveRecord } from './removeFromGame';
 import { scoreRunner, type ScoreRecord } from './score';
@@ -25,6 +29,10 @@ type MovedRecordOf = {
   discard: DiscardRecord;
   kill: KillRecord;
   destroy: DestroyRecord;
+  stop: StopRecord;
+  unstop: UnstopRecord;
+  lose: LoseRecord;
+  forbid: ForbidRecord;
   score: ScoreRecord;
   return: ReturnRecord;
   removeFromGame: RemoveRecord;
@@ -47,6 +55,10 @@ const runners = (): InstructionRunners => ({
   discard: discardRunner,
   kill: killRunner,
   destroy: destroyRunner,
+  stop: stopRunner,
+  unstop: unstopRunner,
+  lose: loseRunner,
+  forbid: forbidRunner,
   score: scoreRunner,
   return: returnRunner,
   removeFromGame: removeFromGameRunner,
@@ -58,6 +70,10 @@ const recordSpecs = (): RecordSpecs => ({
   ...discardRunner.records,
   ...killRunner.records,
   ...destroyRunner.records,
+  ...stopRunner.records,
+  ...unstopRunner.records,
+  ...loseRunner.records,
+  ...forbidRunner.records,
   ...scoreRunner.records,
   ...returnRunner.records,
   ...removeFromGameRunner.records,

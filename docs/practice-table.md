@@ -310,15 +310,16 @@ pile, lives beside the cards' models. A literal that only happens to equal a tit
 A kind of instruction is moved (#3167) when it has two files: its data half in `src/lib/instructions/` (the types,
 the builders, `follows`) and its game half in `src/app/decks/practice/game/instructions/` (the run, the prompt,
 `leadsWithoutInput`, its records with their check and their log text, and its random roll), each with an entry
-in its folder's registry, `index.ts`. Today `draw` (#3219, #3217), `discard`, `kill` and `destroy` (#3222), and
-`return`, `removeFromGame` and `score` (#3223) are moved.
+in its folder's registry, `index.ts`. Today `draw` (#3219, #3217), `discard`, `kill` and `destroy` (#3222),
+`return`, `removeFromGame` and `score` (#3223), and `stop`, `unstop`, `lose` and `forbid` (#3224) are moved.
 Every other kind is still a case of
 the old `switch` at each site (`isAutomaticInstruction`, `runStage`, `stageNeedsNoInput`, `stageView`,
 `recordStepName`, `effectStageClauses`, `isEffectStepRecord`, `withShuffleOrders`), which asks the registry first
 and runs over the kinds not moved. What crosses kinds is in the contracts of `game/instructions/stage.ts`:
 `StageRun` for `runStage`'s loop, with the game and the subject as the stage started, and `PromptContext` for
 `stageView`. The verbs discard, kill and destroy share the move primitive of `game/toDiscardPile.ts`; the move
-primitive of remove from the game, `game/removeFromGame.ts`, serves other modules too. `src/tests/instructionBoundary.test.ts` keeps
+primitive of remove from the game, `game/removeFromGame.ts`, serves other modules too; stop, unstop, lose and forbid
+share the set primitive of `game/stop.ts`. `src/tests/instructionBoundary.test.ts` keeps
 each half to its imports.
 
 #### Verbs, not one card's wording
@@ -372,7 +373,7 @@ selector `coverUsers` (`game/select.ts`) gives the users of a completion's cover
 a Bridge's `perUser` draw counts those that pass a test, each a reader of the one selector. The record
 keeps the name of the kind it replaced, `stopUsers`, so a saved game reads as before.
 
-`lose` (#2483, `runLose` of `game/stop.ts`) is the verb lose for a time on a selector, the shape of the
+`lose` (#2483, `runLose` of `game/instructions/lose.ts`) is the verb lose for a time on a selector, the shape of the
 attempt abilities' `lose`: each personnel of its `target` gets a `TimedChange` until its `until`, on the
 characteristic `setUntil` primitive. Deal With the Count Man's `useOfAbilitiesAttributesSkills` until the
 turn's end, with the selector `namedPersonnel` (the personnel of the title its source named, stopped too),
@@ -380,7 +381,7 @@ sets `cannotUse`: `canUseAbilities` drops the card's modifier rows, `attributeOf
 holds, and `cannotUseOnTable` (`game/select.ts`) takes it out of the orders, the attempt abilities and the
 trigger sources. Only the mark: a stopped card's orders and triggers are still offered.
 
-`forbid` (#2685, `runForbid` of `game/stop.ts`) is a verb forbidden for a time on a selector: each personnel of
+`forbid` (#2685, `runForbid` of `game/instructions/forbid.ts`) is a verb forbidden for a time on a selector: each personnel of
 `of` gets a `TimedChange` with `cannotBeStoppedByDilemmas` on `turnTimed`, so the next turn clears it. Leap of
 Faith's "he or she cannot be stopped by dilemmas until the end of this turn", with the selector `eventSubject`: the
 personnel of the dilemma's random selections (`picks`) its use named (`preventableSubjectsOf`). The dilemma bot reads
@@ -389,7 +390,7 @@ Resolve of the dilemma already revealed and every later dilemma of the turn igno
 him to be stopped (7. Execute Orders, p. 11); `stoppableFacingDilemma` reads it too. A stop by the failed attempt is
 not by a dilemma.
 
-Its requirement form (#2672, `runSubtractRequirement`) loses one level of a skill from the attempted mission's
+Its requirement form (#2672, `runSubtractRequirement` of `game/instructions/lose.ts`) loses one level of a skill from the attempted mission's
 requirements, Outlining the Stakes's "subtract a skill from those requirements": the player picks a skill those
 requirements name (`requirementSubtractOptionsOf`), and a `TimedChange` keyed to the mission card, with a `subtract`
 `requirement`, lasts to the end of the attempt. `coverChoiceOf` takes one level of it from every branch that names

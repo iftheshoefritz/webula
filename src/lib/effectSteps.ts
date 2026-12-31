@@ -172,6 +172,10 @@ import { coverUsers, type EventsInPlayOf, type FromHand } from './instructions/s
 import type { DiscardInstruction } from './instructions/discard';
 import type { KillInstruction } from './instructions/kill';
 import type { DestroyInstruction } from './instructions/destroy';
+import type { StopInstruction } from './instructions/stop';
+import type { UnstopInstruction } from './instructions/unstop';
+import type { LoseInstruction } from './instructions/lose';
+import type { ForbidInstruction } from './instructions/forbid';
 import type { ReturnInstruction } from './instructions/return';
 import type { RemoveFromGameInstruction } from './instructions/removeFromGame';
 import type { ScoreInstruction } from './instructions/score';
@@ -216,6 +220,25 @@ export {
   destroyThis,
   destroyNeedsNoPick,
 } from './instructions/destroy';
+export { type StopInstruction, stopEachUser, stopEventSubject, stopThis, stopRandomPresent } from './instructions/stop';
+export { type UnstopInstruction, unstop } from './instructions/unstop';
+export {
+  type LoseInstruction,
+  type LoseCharacteristicInstruction,
+  type LoseRequirementSkillInstruction,
+  namedCannotUseUntilTurnEnd,
+  subtractRequirementSkill,
+} from './instructions/lose';
+export {
+  type ForbidInstruction,
+  type ForbidStopInstruction,
+  type PickedPersonnelOf,
+  type ForbidRandomSelectionInstruction,
+  type ForbidAttemptInstruction,
+  type ForbidCombatInstruction,
+  cannotAttemptEventMissionThisTurn,
+  cannotBeginCombatThisTurn,
+} from './instructions/forbid';
 export { type ReturnOf, type ReturnInstruction, returnEvent, returnRandomPresent } from './instructions/return';
 export {
   type RemoveOf,
@@ -303,7 +326,7 @@ export interface DownloadTest {
 
 /**
  * A selector of cards that a row names (#2315), read by the interpreter when the stage runs (`selectedCardsOf`,
- * `game/stop.ts`):
+ * `game/instructions/stop.ts`):
  * - `coverUsers`: the users of a completion's cover, the personnel who used a skill to complete the mission, as the
  *   trigger's use recorded them (`eventUsers`). None for another subject, and for an entry from before the cover (#2262).
  * - `commanded` (#2403): the cards in play the player commands, read from the table when the stage runs
@@ -852,53 +875,6 @@ export interface UnrevealedDilemmaInstruction {
 }
 
 /**
- * "Unstop up to two stopped Bajoran Resistance personnel present." (#2020): the player picks from 0 to `upTo` of their
- * stopped personnel, never the brig, that pass a test of the download's fields; with `present`, only those of the
- * ability's own away team or crew, as the cost step `stop` of `yourPersonnel` reads it (#1960). Each picked one is unstopped. A pick
- * of none is a use: "you may take that action even if it will have no effect." (Glossary › actions › Effects, p. 15).
- * The test reads the stopped personnel's keywords: the order's own text names them, so it uses no characteristic of
- * a stopped card (Glossary › stopped, p. 20).
- */
-export interface UnstopInstruction {
-  kind: 'unstop';
-  upTo: number;
-  test: DownloadTest[];
-  /** The words of the test, for the panel: "stopped Bajoran Resistance personnel present". */
-  testText: string;
-  present?: true;
-  /**
-   * A trigger's unstop at the mission of its event (#2197, Fel Hands-on's "at that mission"): the stopped personnel of
-   * the away team and of the crews there, as the use recorded them (`unstopScope`). `'eventSubjectsPresent'` (#2643, The
-   * First of Many's "one of your other stopped Borg present"): the personnel of the away team or the crew of each card
-   * the event names, less those cards. `'eventStoppedDuringAttempt'` (#2671, Indomitable's "each of your personnel who
-   * became stopped during that mission attempt"): the personnel the attempt-end event names as stopped during the
-   * attempt (`stoppedDuring`), wherever they are now. `'eventInvolved'` (#3070, Maleth's "each of your personnel and
-   * ships involved"): the personnel and the ships the event of a combat or an engagement names as involved.
-   */
-  at?: 'eventMission' | 'eventSubjectsPresent' | 'eventStoppedDuringAttempt' | 'eventInvolved';
-  /** "Unstop each of …" (#2197, Savar Alien Pawn): every candidate, with no pick. */
-  each?: true;
-  /**
-   * Only the personnel at the player's missions of this quadrant letter and type, in their away teams and crews (#2402,
-   * Homeward Bound's "each of your stopped personnel at a [DQ] space mission").
-   */
-  atMissions?: ShipRowTo['at'];
-  /**
-   * "Up to two stopped Breen and an equal number of stopped [Dom] personnel" (#2197, Fel Hands-on): the pick is two
-   * groups of the same size, up to `upTo` each, the first of `test` and the second of this test, no card in both.
-   */
-  pairedWith?: { test: DownloadTest[]; testText: string };
-  /** "Any number of …" (#2507, Respect in Diversity): a pick of any of the candidates, with no `upTo`. */
-  anyNumber?: true;
-  /**
-   * "They must each be a different species." (#2507, Respect in Diversity): no two cards of the pick share a species, each
-   * personnel's whole `species` value, as `score`'s `perSpeciesOf` counts it. A card with no species shares none.
-   */
-  differentSpecies?: true;
-  may?: boolean;
-}
-
-/**
  * A place of an exchange (#2302), one side of it. `eventDilemma`: the dilemma the trigger's event names, the one about to
  * be faced (the entry's `dilemmaId`, while on top of the stack) or about to be overcome (its `eventDilemma`, while in the
  * stack). `beneathMission`: a dilemma beneath the attempted mission. `dilemmaPileTop`, `drawDeckTop`: the top card, no
@@ -1145,127 +1121,6 @@ export interface RestoreRangeInstruction {
 export interface EndAttemptInstruction {
   kind: 'endAttempt';
   returnStack: true;
-}
-
-/**
- * The verb stop (#2315, Glossary › stopped, p. 19): the cards of the selector `of` that are still on the table and
- * unstopped, stopped. "Stop each personnel that used a skill to complete that mission." (#2263, Hostile Takeover) names
- * the users of the cover. It needs no input, so a take runs it at once.
- *
- * `randomPresent` (#2960, Tolian Soran Renegade Scientist's "randomly stop one of your personnel present"): one
- * unstopped personnel of the player's in the away team or crew of the ability's own card, that card among them, on the roll the page made at the take (`withShuffleOrders`), with no pick. With none
- * left, no one is stopped.
- */
-export interface StopInstruction {
-  kind: 'stop';
-  of: CardSelector | { kind: 'randomPresent' };
-}
-
-/**
- * The verb lose for a time (#2483), the shape of the attempt abilities' `lose` (#2399) on a selector: each personnel of
- * `target` loses `of` until `until`. `useOfAbilitiesAttributesSkills`: it cannot use its abilities, attributes and skills
- * ("each personnel who has that card title cannot use abilities, attributes, and skills until the end of each turn",
- * Deal With the Count Man), a `TimedChange` with `cannotUse`. `turn`: on the table's `turnTimed`, which the next turn
- * clears. It needs no input, so a take runs it at once.
- */
-export type LoseInstruction = LoseCharacteristicInstruction | LoseRequirementSkillInstruction;
-
-/** The verb lose for a time on the cards of a selector (#2483). */
-export interface LoseCharacteristicInstruction {
-  kind: 'lose';
-  target: CardSelector;
-  of: 'useOfAbilitiesAttributesSkills';
-  until: 'turn';
-}
-
-/**
- * The verb lose on a requirement (#2672): "subtract a skill from those requirements", one level of one skill the player
- * picks among those the attempted mission's requirements name (`requirementSubtractOptionsOf`): "When a skill is lost
- * (subtracted), only one level of that skill is lost." (Glossary › skills, p. 19). A `TimedChange` with a `subtract`
- * `requirement`, keyed to the mission card, on the attempt, which ends with it. The shape of the attempt abilities'
- * `replace` of a `dilemmaRequirementSkill` (#2400) on the mission's requirements. It waits for the player's pick.
- */
-export interface LoseRequirementSkillInstruction {
-  kind: 'lose';
-  of: 'requirementSkill';
-  from: 'attemptedMission';
-  until: 'attempt';
-}
-
-/**
- * The verb stop, forbidden for a time (#2685): each personnel of `of` cannot be stopped `by` dilemmas until the end of the
- * turn, a `TimedChange` with `cannotBeStoppedByDilemmas` on the table's `turnTimed`, which the next turn clears. Leap of
- * Faith's "he or she cannot be stopped by dilemmas until the end of this turn". With `kill` (#2869), it cannot be killed
- * by dilemmas either, a `TimedChange` with `cannotBeKilledByDilemmas` too: George Primmin Starfleet Security's "That
- * personnel cannot be killed or stopped by dilemmas until the end of turn", Janice Rand Captain's Yeoman's. The shape of the
- * modifier rows' `stop: 'forbid'` (Lore The One), for a time. "When a card is selected to perform an action and that card
- * cannot perform that action, that action is ignored." (7. Execute Orders, p. 11) It needs no input, so a take runs it
- * at once, but for a `pickedPersonnel` (#3090), whose pick the player makes in the panel.
- */
-export type ForbidInstruction =
-  ForbidStopInstruction | ForbidAttemptInstruction | ForbidRandomSelectionInstruction | ForbidCombatInstruction;
-
-export interface ForbidStopInstruction {
-  kind: 'forbid';
-  verb: 'stop';
-  /** The verb kill too (#2869): "cannot be killed or stopped by dilemmas". */
-  kill?: true;
-  of: CardSelector | PickedPersonnelOf;
-  /** `anything` (#3090): "cannot be stopped until the end of this turn", by no dilemma, effect, combat, fail or cost. */
-  by: 'dilemmas' | 'anything';
-  until: 'turn';
-}
-
-/**
- * One unstopped personnel the player commands, picked when the stage runs (#3090), herself or himself too when the test
- * passes: Janice Rand Captain's Yeoman's "name a unique [TOS] personnel"; with `present`, of the away team or crew of the
- * effect's card, Jeffrey Pierce On The Edge's "choose a [SF] personnel present". With no candidate the instruction marks no one.
- */
-export interface PickedPersonnelOf {
-  kind: 'pickedPersonnel';
-  present?: true;
-  test: DownloadTest[];
-  text: string;
-}
-
-/**
- * A random selection, forbidden for a time (#2950): each personnel of `of` is excluded from random selections until the
- * end of the attempt, Fennim Incisive Physician's "you may exclude a personnel present from random selections until the
- * end of the mission attempt". "When a card is to be chosen by random selection, shuffle together all eligible cards"
- * (Glossary › selections, p. 19): an excluded personnel is no eligible card. A `TimedChange` with the selection
- * `excludeChosen` keyed to the personnel itself, on the attempt, which ends with it; the bot's play of each dilemma of
- * the attempt reads it (`faceExcludedOf`), as it reads Shrouded in Light's for one dilemma. It needs no input.
- */
-export interface ForbidRandomSelectionInstruction {
-  kind: 'forbid';
-  verb: 'randomSelection';
-  of: CardSelector;
-  until: 'attempt';
-}
-
-/**
- * The verb attempt, forbidden for a time (#2671): the mission of the trigger's event cannot be attempted until the end
- * of the turn, a `TimedChange` with `cannotBeAttempted` keyed to that mission card on the table's `turnTimed`, which the
- * next turn clears. Indomitable's "You cannot attempt that same mission again this turn." The use's entry records the
- * event's mission (`eventMission`). Like every attempt rule it only warns (`attemptWarningsOf`).
- */
-export interface ForbidAttemptInstruction {
-  kind: 'forbid';
-  verb: 'attempt';
-  of: { kind: 'eventMission' };
-  until: 'turn';
-}
-
-/**
- * The verb begin combat, forbidden for a time (#3070): the player cannot begin a combat or an engagement until the end
- * of the turn, a `TimedChange` with `cannotBeginCombat` on the table's `turnTimed`, which the next turn clears. Maleth's
- * "You cannot begin another combat or engagement this turn." No group may begin one then (`beginGroupsOf`), so no order
- * that begins one is offered.
- */
-export interface ForbidCombatInstruction {
-  kind: 'forbid';
-  verb: 'beginCombat';
-  until: 'turn';
 }
 
 /**
@@ -2541,15 +2396,6 @@ export const searchDilemmaPile = (): SearchDilemmaPileInstruction => ({ kind: 's
 /** The k of an `upTo` change of the draw (#2152): the player's pick, clamped to `0..upTo` and to the attempt's draw. */
 export const drawToSpendCount = (upTo: number, wanted: number, draw: number): number =>
   Math.max(0, Math.min(Math.floor(wanted), upTo, draw));
-/** "You cannot attempt that same mission again this turn." (#2671): the event's mission, until the end of the turn. */
-export const cannotAttemptEventMissionThisTurn = (): ForbidAttemptInstruction => ({
-  kind: 'forbid',
-  verb: 'attempt',
-  of: { kind: 'eventMission' },
-  until: 'turn',
-});
-/** "You cannot begin another combat or engagement this turn." (#3070, Maleth). */
-export const cannotBeginCombatThisTurn = (): ForbidCombatInstruction => ({ kind: 'forbid', verb: 'beginCombat', until: 'turn' });
 /** "place each personnel and equipment on this planet into their owner's discard pile" (#2857, Genesis Planet). */
 export const discardAwayTeamHere = (): PlaceInstruction => ({
   kind: 'place',
@@ -2569,28 +2415,6 @@ export const playFromDiscardAsIfInHand = (upTo: number, testText: string, test: 
 });
 export const flipDilemmaPile = (): FlipPileInstruction => ({ kind: 'flipPile', pile: 'dilemmaPile' });
 export const endAttemptReturningStack = (): EndAttemptInstruction => ({ kind: 'endAttempt', returnStack: true });
-/** "stop each personnel that used a skill to complete that mission" (#2263). */
-export const stopEachUser = (): StopInstruction => ({ kind: 'stop', of: coverUsers() });
-/** "stop that personnel" (#2600): the personnel of the trigger's event the use names (`eventSubject`). */
-export const stopEventSubject = (): StopInstruction => ({ kind: 'stop', of: { kind: 'eventSubject' } });
-/** "Stop this personnel." (#2784, Larson Security Team Member): the verb stop on the ability's own card. */
-export const stopThis = (): StopInstruction => ({ kind: 'stop', of: { kind: 'thisCard' } });
-/** "randomly stop one of your personnel present" (#2960): the verb stop on one personnel present, rolled by the page. */
-export const stopRandomPresent = (): StopInstruction => ({ kind: 'stop', of: { kind: 'randomPresent' } });
-/** "each personnel who has that card title cannot use abilities, attributes, and skills until the end of each turn" (#2483). */
-export const namedCannotUseUntilTurnEnd = (): LoseCharacteristicInstruction => ({
-  kind: 'lose',
-  target: { kind: 'namedPersonnel' },
-  of: 'useOfAbilitiesAttributesSkills',
-  until: 'turn',
-});
-/** "subtract a skill from those requirements" (#2672): one level of a skill of the attempted mission's requirements. */
-export const subtractRequirementSkill = (): LoseRequirementSkillInstruction => ({
-  kind: 'lose',
-  of: 'requirementSkill',
-  from: 'attemptedMission',
-  until: 'attempt',
-});
 /**
  * "for each personnel that used a skill to complete this mission, take one of your personnel from your opponent's brig
  * and place him or her aboard your ship here." (#2283, #2318, Akritirian Detention Facility): the verb place.
@@ -2946,25 +2770,6 @@ export const placeShip = (atText: string, at?: ShipRowTo['at']): PlaceInstructio
 export const preventAndOvercomeUnrevealed = (): UnrevealedDilemmaInstruction => ({ kind: 'unrevealedDilemma', to: 'overcome' });
 export const unrevealedToStackBottom = (): UnrevealedDilemmaInstruction => ({ kind: 'unrevealedDilemma', to: 'stackBottom' });
 export const shuffleAndReplaceStack = (): UnrevealedDilemmaInstruction => ({ kind: 'unrevealedDilemma', to: 'shuffleStack' });
-export const unstop = (
-  upTo: number,
-  testText: string,
-  test: DownloadTest[],
-  opts: Partial<Pick<UnstopInstruction, 'present' | 'at' | 'each' | 'pairedWith' | 'atMissions' | 'anyNumber' | 'differentSpecies'>> = {},
-): UnstopInstruction => ({
-  kind: 'unstop',
-  upTo,
-  test,
-  testText,
-  ...(opts.present ? { present: true as const } : {}),
-  ...(opts.at ? { at: opts.at } : {}),
-  ...(opts.each ? { each: true as const } : {}),
-  ...(opts.pairedWith ? { pairedWith: opts.pairedWith } : {}),
-  ...(opts.atMissions ? { atMissions: opts.atMissions } : {}),
-  ...(opts.anyNumber ? { anyNumber: true as const } : {}),
-  ...(opts.differentSpecies ? { differentSpecies: true as const } : {}),
-  may: true,
-});
 
 /** Whether the player's pick of an unstop fits the instruction: Fel Hands-on's two groups, and each a different species. */
 export function unstopPickFits(
@@ -3079,10 +2884,7 @@ const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean 
     case 'flipPile':
     case 'restoreRange':
     case 'endAttempt':
-    case 'stop':
       return true;
-    case 'lose':
-      return step.of !== 'requirementSkill';
     case 'modify':
       return (
         // A modify of the picked card's cost (#2689) runs with the instruction that picked it; one of a ship the player picks
@@ -3104,12 +2906,10 @@ const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean 
     case 'removeDamage':
     case 'nameCard':
     case 'take':
-    case 'forbid':
     case 'reveal':
     case 'examine':
     case 'download':
     case 'unrevealedDilemma':
-    case 'unstop':
       return false;
     default:
       unhandledKind(step);

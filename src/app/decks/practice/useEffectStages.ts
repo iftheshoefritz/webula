@@ -40,8 +40,6 @@ import {
   unchosenCandidatesOf,
   faceExchangeCandidatesOf,
   effectSubjectOf,
-  triggerUnstopCandidatesOf,
-  orderLeftPresent,
   costRecordDiscardedCost,
   eventDownloadOf,
 } from './game/pending';
@@ -62,7 +60,6 @@ import {
   downloadPlaceText,
   downloadTakes,
   exchangeAffiliationOf,
-  unstopPickFits,
   cardSourceText,
   beneathPickedMission,
   isAutomaticInstruction,
@@ -78,7 +75,6 @@ import { personnelCandidateGroups, presentPersonnelGroups, downloadCopyOf, excha
 import { costFactsOf } from './costFacts';
 import { CardInstance, findInstanceAnywhere, handLimitOf, resolvingTop } from './tableReducer';
 import { resolvingTopRecord } from './game/effectInProgress';
-import { pickedPersonnelCandidates } from './game/stop';
 import {
   beginGroupsOf,
   beginTotalOf,
@@ -101,7 +97,6 @@ import {
   placeBeneathMissionsOf,
   placeShipMissionsOf,
   yourShipCandidates,
-  unstopCandidates,
   chooseOnePayable,
   costCandidates,
 } from './orders';
@@ -109,7 +104,6 @@ import { nameableDilemmaTitles } from './dilemmaTitles';
 import { commandsPersonnel } from './game/runStage';
 import { resolveModelOn, type ResolveModel } from '../../../lib/resolveModels';
 import { cardDisplayName } from '../../../lib/cardCount';
-import { requirementSubtractOptionsOf } from './attempt';
 import { presentationOf, type HandPromptStep, type PromptStep } from './ResolvePrompt';
 import type { Dispatch, SetStateAction } from 'react';
 import type { TableState } from './tableReducer';
@@ -1278,51 +1272,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             : {}),
         };
       }
-      case 'unstop': {
-        // Furel Resistance Scout (#2020): the stopped personnel that pass the test, from none to `upTo` of them. A
-        // trigger's (#2197) reads the place its use recorded; Fel Hands-on's two groups must be of one size.
-        const cards = sourceId
-          ? unstopCandidates(table, step, sourceId, pendingOrder ? orderLeftPresent(game.log[pendingOrder.entry]) : [])
-          : pendingTrigger
-            ? triggerUnstopCandidatesOf(game, pendingTrigger, step)
-            : null;
-        if (!cards) return undefined;
-        const byId = new Map(cards.map((c) => [c.id, c]));
-        // "Unstop each of …" (#2402, Homeward Bound's order): every candidate, shown, with no pick.
-        if (step.each)
-          return {
-            step: 'orderCost',
-            task: `Unstop each ${step.testText}`,
-            action: 'Unstop',
-            count: cards.length,
-            upTo: true,
-            each: true,
-            cards,
-            onPay: () => send({}),
-          };
-        return {
-          step: 'orderCost',
-          task: step.pairedWith
-            ? `Unstop up to ${step.upTo} ${step.testText} and as many ${step.pairedWith.testText}`
-            : step.anyNumber
-              ? `Unstop any number of ${step.testText}${step.differentSpecies ? ', each a different species' : ''}`
-              : `Unstop up to ${step.upTo} ${step.testText}`,
-          action: 'Unstop',
-          count: step.pairedWith ? step.upTo * 2 : step.anyNumber ? cards.length : step.upTo,
-          upTo: true,
-          cards,
-          ...(step.pairedWith || step.differentSpecies
-            ? {
-                accepts: (ids: string[]) =>
-                  unstopPickFits(
-                    step,
-                    ids.map((id) => byId.get(id)?.card),
-                  ),
-              }
-            : {}),
-          onPay: (ids) => send({ ids }),
-        };
-      }
       case 'searchDilemmaPile': {
         // Not Easily Avoided (#2152): a dilemma of the pile to its top, the rest shuffled. Machinations (#2664): only a
         // dilemma that costs no more than the drawn dilemmas the effect removed, to the front of the dilemma stack.
@@ -1440,34 +1389,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const inPlace = !stage.steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile');
         return { step: 'revealDilemmas', revealed, removed, ...(inPlace ? { inPlace: true as const } : {}), onContinue: () => send({}) };
       }
-      case 'forbid': {
-        // Janice Rand Captain's Yeoman, Jeffrey Pierce On The Edge (#3090): the personnel the player picks; with none, a
-        // confirm that marks no one.
-        if (step.verb !== 'stop' || step.of.kind !== 'pickedPersonnel') return undefined;
-        const cards = pickedPersonnelCandidates(table, step.of, played?.id);
-        return {
-          step: 'orderCost',
-          task: `Choose ${step.of.text}: it cannot be ${step.kill ? 'stopped or killed' : 'stopped'}${step.by === 'dilemmas' ? ' by dilemmas' : ''} until the end of this turn`,
-          action: 'Choose',
-          count: Math.min(1, cards.length),
-          cards,
-          ...(cards.length ? {} : { noPick: true as const }),
-          onPay: (ids) => send({ ids }),
-        };
-      }
-      case 'lose': {
-        // "subtract a skill from those requirements" (#2672, Outlining the Stakes): a skill the attempted mission's
-        // requirements name now. The lose of a characteristic (#2483) runs with no input.
-        if (step.of !== 'requirementSkill') return undefined;
-        const slot = table.attempt ? table.missions[table.attempt.missionIndex] : undefined;
-        const mission = slot?.mission ? cardDisplayName(slot.mission.card) : 'the mission';
-        return {
-          step: 'chooseSkill',
-          prompt: `Subtract a skill from the requirements of ${mission}`,
-          skills: requirementSubtractOptionsOf(table),
-          onChoose: (skill) => send({ skill }),
-        };
-      }
       case 'changeDraw':
         // I Don't Like to Lose (#2152, #2333): k off the attempt's draw, and the stage's spend change adds as many.
         if (!step.upTo) return undefined;
@@ -1479,7 +1400,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       case 'flipPile':
       case 'restoreRange':
       case 'endAttempt':
-      case 'stop':
       case 'unrevealedDilemma':
         return undefined;
       default:

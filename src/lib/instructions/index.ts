@@ -9,6 +9,10 @@ import { destroySpec, type DestroyInstruction } from './destroy';
 import { discardSpec, type DiscardInstruction } from './discard';
 import { drawSpec, type DrawInstruction } from './draw';
 import { killSpec, type KillInstruction } from './kill';
+import { stopSpec, type StopInstruction } from './stop';
+import { unstopSpec, type UnstopInstruction } from './unstop';
+import { loseSpec, type LoseInstruction } from './lose';
+import { forbidSpec, type ForbidInstruction } from './forbid';
 import { returnSpec, type ReturnInstruction } from './return';
 import { removeFromGameSpec, type RemoveFromGameInstruction } from './removeFromGame';
 import { scoreSpec, type ScoreInstruction } from './score';
@@ -28,6 +32,10 @@ export type MovedInstruction =
   | DiscardInstruction
   | KillInstruction
   | DestroyInstruction
+  | StopInstruction
+  | UnstopInstruction
+  | LoseInstruction
+  | ForbidInstruction
   | ScoreInstruction
   | ReturnInstruction
   | RemoveFromGameInstruction;
@@ -38,6 +46,10 @@ export const INSTRUCTION_SPECS: { [K in MovedInstruction['kind']]: InstructionSp
   discard: discardSpec,
   kill: killSpec,
   destroy: destroySpec,
+  stop: stopSpec,
+  unstop: unstopSpec,
+  lose: loseSpec,
+  forbid: forbidSpec,
   score: scoreSpec,
   return: returnSpec,
   removeFromGame: removeFromGameSpec,

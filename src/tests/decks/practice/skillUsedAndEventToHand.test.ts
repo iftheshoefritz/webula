@@ -12,7 +12,7 @@ import { turnCounters } from '../../../app/decks/practice/game/record/facts';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { finishResolving } from '../../../app/decks/practice/game/resolve';
 import { stopRandomPresent } from '../../../lib/effectSteps';
-import { runStop } from '../../../app/decks/practice/game/stop';
+import { runStop } from '../../../app/decks/practice/game/instructions/stop';
 import {
   initialTableState,
   MISSION_SLOTS,

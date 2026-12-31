@@ -888,7 +888,7 @@ export function shownEventsOf(table: TableState, effect: PlayEffectRecord | null
 
 /**
  * The stops and unstops of an effect's records (#2315, #2347): one `stopped` for each record of the verb stop
- * (`game/stop.ts`), not by a dilemma, as a player's stop gives it (`stoppedByPlayer`); one `unstopped` for each record
+ * (`game/instructions/stop.ts`), not by a dilemma, as a player's stop gives it (`stoppedByPlayer`); one `unstopped` for each record
  * of the verb unstop, each personnel found on the table. A record that stopped or unstopped no one, or skipped, gives
  * none.
  */
