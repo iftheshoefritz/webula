@@ -106,6 +106,11 @@ export interface PromptContext {
   steps: readonly Instruction[];
   /** The titles a `nameCard` offers, and what it names (#2135). */
   nameCardOptionsOf: (of: NameCardOf, sourceId?: string) => { what: string; titles: string[] };
+  /**
+   * The dilemma titles a `takeNamedDilemmas` offers (#2026, `nameableDilemmaTitles`), which read the page's card data.
+   * Written by `stageView`; read by the prompt of `takeNamedDilemmas`.
+   */
+  nameableDilemmaTitles: () => string[];
   /** The option a `chooseOne` with costs has chosen and not yet paid (#2567). Page state, cleared with the payment. */
   optionPick: number | undefined;
   /** Sets `optionPick`. */

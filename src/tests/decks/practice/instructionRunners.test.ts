@@ -25,7 +25,10 @@ import {
   unrevealedToStackBottom,
   type RestoreRangeInstruction,
   chooseAffiliation,
+  chooseOne,
   chooseSkill,
+  searchDilemmaPile,
+  takeNamedDilemmas,
   fromDiscardToHand,
   nameCard,
   playFromDiscardAsIfInHand,
@@ -739,6 +742,126 @@ describe('the records of a moved playAsIfInHand, nameCard, removeDamage, chooseV
     expect(run([step])).not.toBeNull();
     expect(run([draw(1)])).not.toBeNull();
     expect(run([draw(1), step])).toBeNull();
+  });
+});
+
+describe('the records of a moved chooseOne, searchDilemmaPile and takeNamedDilemmas (#3239)', () => {
+  it.each<[EffectStepRecord, string]>([
+    [{ step: 'option', option: 1, text: 'draw three cards' }, 'chose to draw three cards'],
+    [
+      { step: 'option', option: 0, text: 'examine the dilemma pile', stopped: ['Invented Officer'] },
+      'chose to examine the dilemma pile, stopped Invented Officer',
+    ],
+    [
+      { step: 'option', option: 0, text: 'keep this personnel', revealed: ['Invented A', 'Invented B'] },
+      'chose to keep this personnel, revealed Invented A and Invented B from the hand',
+    ],
+    [{ step: 'option', option: 1, text: 'kill this personnel', killed: ['Invented C'] }, 'chose to kill this personnel, killed Invented C'],
+    [
+      { step: 'option', option: 0, text: 'remove a ship', removed: ['Invented Ship'] },
+      'chose to remove a ship, removed Invented Ship from the game',
+    ],
+    [
+      { step: 'searchDilemmas', card: 'Invented Dilemma' },
+      'chose Invented Dilemma, shuffled the dilemma pile, placed Invented Dilemma on top',
+    ],
+    [
+      { step: 'searchDilemmas', card: 'Invented Dilemma', toStack: true },
+      'chose Invented Dilemma, shuffled the dilemma pile, placed Invented Dilemma on top of the dilemma stack',
+    ],
+    [{ step: 'searchDilemmas' }, 'found no dilemma, shuffled the dilemma pile'],
+    [
+      { step: 'takeDilemmas', named: 'Invented Dilemma', cards: ['Invented Dilemma'], mission: 'Invented Mission' },
+      "named Invented Dilemma, placed Invented Dilemma beneath Invented Mission, shuffled the bot's dilemma pile",
+    ],
+    [
+      { step: 'takeDilemmas', named: 'Invented Dilemma', cards: [] },
+      "named Invented Dilemma, took no copy, shuffled the bot's dilemma pile",
+    ],
+    [
+      { step: 'takeDilemmas', named: 'Invented Dilemma', cards: ['Invented Dilemma'], removed: true },
+      "named Invented Dilemma, removed Invented Dilemma from the game, shuffled the bot's dilemma pile",
+    ],
+    [
+      {
+        step: 'takeDilemmas',
+        named: 'Invented Dilemma',
+        cards: ['Invented Dilemma', 'Invented Dilemma'],
+        removed: true,
+        revealed: 2,
+        points: -5,
+      },
+      "named Invented Dilemma, revealed 2 copies in the bot's dilemma pile, removed Invented Dilemma and Invented Dilemma from the game, lost 5 points, shuffled the bot's dilemma pile",
+    ],
+    [
+      { step: 'takeDilemmas', named: 'Invented Dilemma', cards: [], removed: true, revealed: 1 },
+      "named Invented Dilemma, revealed 1 copy in the bot's dilemma pile, removed no copy, shuffled the bot's dilemma pile",
+    ],
+  ])('loads %j and reads it as before', (record, expected) => {
+    expect(isEffectStepRecord(JSON.parse(JSON.stringify(record)))).toBe(true);
+    expect(text(record)).toBe(expected);
+  });
+
+  it.each([
+    { step: 'option', option: -1, text: 'draw three cards' },
+    { step: 'option', option: 0, text: '' },
+    { step: 'option', option: 0, text: 'stop one', stopped: 'Invented Officer' },
+    { step: 'searchDilemmas', card: '' },
+    { step: 'searchDilemmas', toStack: false },
+    { step: 'takeDilemmas', named: '', cards: [] },
+    { step: 'takeDilemmas', named: 'Invented Dilemma', cards: ['Invented Dilemma'] },
+    { step: 'takeDilemmas', named: 'Invented Dilemma', cards: ['A', 'B'], removed: true },
+    { step: 'takeDilemmas', named: 'Invented Dilemma', cards: [], removed: true, revealed: 1, points: 2 },
+  ])('refuses %j', (record) => {
+    expect(isEffectStepRecord(record)).toBe(false);
+  });
+
+  it('names the stage of each kind as before', () => {
+    expect(recordStepName(chooseOne({ text: 'draw a card', steps: [draw(1)] }))).toBe('option');
+    expect(recordStepName(searchDilemmaPile())).toBe('searchDilemmas');
+    expect(recordStepName(takeNamedDilemmas())).toBe('takeDilemmas');
+  });
+
+  // Each of the three leads its stage, as it did below the guard of `runStage` before the move.
+  it.each<[string, Instruction, 'order' | 'trigger', Record<string, unknown>]>([
+    ['chooseOne', chooseOne({ text: 'draw a card', steps: [draw(1)] }), 'order', { option: 0 }],
+    ['searchDilemmaPile', searchDilemmaPile(), 'order', { ids: [] }],
+    ['takeNamedDilemmas', takeNamedDilemmas({ removeOne: true }), 'trigger', { name: 'Invented Dilemma' }],
+  ])('refuses a %s that does not lead its stage', (_, step, kind, input) => {
+    const run = (steps: Instruction[]) => {
+      const stage = { index: 0, lead: steps[0], steps, may: false };
+      const pending =
+        kind === 'order'
+          ? { entry: 0, id: 'src', name: 'src', stage, steps: [] }
+          : { entry: 0, name: 'src', target: { source: 'src', index: 0 }, stage };
+      const subject = { kind, pending, stage };
+      return runStage(initialGameState(initialTableState), subject as unknown as Parameters<typeof runStage>[1], input);
+    };
+    expect(run([step])).not.toBeNull();
+    expect(run([draw(1), step])).toBeNull();
+  });
+
+  describe('the rolls', () => {
+    const card = (id: string, name = id): CardInstance => ({ id, card: { name } as CardInstance['card'] }) as CardInstance;
+    const table: TableState = { ...initialTableState, dilemmaPile: [card('p1'), card('p2', 'Invented Dilemma'), card('p3')] };
+    const action = { type: 'effectStep' as const };
+
+    it('rolls the dilemma pile less the chosen dilemma of a search, which ends the rolls', () => {
+      const rolled = movedRolls([searchDilemmaPile()], table, { ...action, ids: ['p2'] });
+      expect(rolled.ends).toBe(true);
+      expect([...rolled.action!.order!].sort()).toEqual(['p1', 'p3']);
+    });
+
+    it('rolls the dilemma pile less the copy a take of a name removes, which ends the rolls', () => {
+      const rolled = movedRolls([takeNamedDilemmas({ removeOne: true })], table, { ...action, name: 'Invented Dilemma' });
+      expect(rolled.ends).toBe(true);
+      expect([...rolled.action!.order!].sort()).toEqual(['p1', 'p3']);
+    });
+
+    it('keeps the order an action holds', () => {
+      expect(movedRollOf([searchDilemmaPile()], table, { ...action, order: ['p3', 'p1', 'p2'] })).toBeUndefined();
+      expect(movedRollOf([takeNamedDilemmas()], table, { ...action, name: 'Invented Dilemma', order: ['p3', 'p1', 'p2'] })).toBeUndefined();
+    });
   });
 });
 

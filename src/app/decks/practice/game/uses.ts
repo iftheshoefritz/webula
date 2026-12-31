@@ -200,10 +200,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean => {
       return placeNeedsNoPick(step);
     case 'exchange':
       return exchangeNeedsNoPick(step);
-    // Input: each of these waits for a pick or a choice of the player.
-    case 'searchDilemmaPile':
-    case 'chooseOne':
-    case 'takeNamedDilemmas':
+      // Input: each of these waits for a pick or a choice of the player.
       return false;
     default:
       unhandledKind(step);

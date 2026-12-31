@@ -162,9 +162,8 @@ import { rowCardTitleOf } from './cardTitle';
 import { stripVersionSuffix } from './cardCount';
 import { isCommanderOf } from './commander';
 import type { CostCoreCard } from './costModels/model';
-import type { CostStep } from './costSteps';
 import type { AmountQuantity } from './modifiers/model';
-import { missions, requiresSkill, type Condition, type ConditionAt, type TableReader } from './tableView';
+import { missions, requiresSkill, type TableReader } from './tableView';
 import { unhandledKind } from './unhandledKind';
 import type { DrawCount, DrawInstruction } from './instructions/draw';
 import { isMovedInstruction, specOf, type MovedInstruction } from './instructions';
@@ -216,6 +215,9 @@ export {
   downloadToDiscard,
 } from './instructions/download';
 import type { DownloadInstruction, DownloadPick } from './instructions/download';
+import type { ChooseOneInstruction } from './instructions/chooseOne';
+import type { SearchDilemmaPileInstruction } from './instructions/searchDilemmaPile';
+import type { TakeNamedDilemmasInstruction } from './instructions/takeNamedDilemmas';
 
 // The data half of the moved instruction kinds (#3219), re-exported so that no file that imports from here changes.
 export {
@@ -346,6 +348,9 @@ export {
   fromDiscardOrBotBrigToHand,
 } from './instructions/take';
 export { type ModifyOf, type ModifyEffectInstruction, pickedAttributeChangesOf, addToCombatTotal } from './instructions/modify';
+export { type ChooseOneOption, type StopOneCost, type OptionCost, type ChooseOneInstruction, chooseOne } from './instructions/chooseOne';
+export { type SearchDilemmaPileInstruction, searchDilemmaPile } from './instructions/searchDilemmaPile';
+export { type TakeNamedDilemmasInstruction, takeNamedDilemmas } from './instructions/takeNamedDilemmas';
 
 /** A card of the draw deck as the test of a download reads it, as the card data has it, lowercased. */
 export interface DownloadedCard {
@@ -853,112 +858,6 @@ export function eventsInPlayTest(of: EventsInPlayOf, bound: number): DownloadTes
   if (!eventsCostBoundOf(of)) return of.exactly?.test;
   const costBelow = of.costLessThan ? bound : bound + 1;
   return (of.exactly?.test ?? [{}]).map((t) => ({ ...t, costBelow }));
-}
-
-/** One option of a `chooseOne` instruction (#2018): its words, for the panel and the log, and its instructions. */
-export interface ChooseOneOption {
-  /** The option as the card writes it, "draw three cards". */
-  text: string;
-  steps: Exclude<Instruction, ChooseOneInstruction>[];
-  /**
-   * "if you command {Khan Noonien Singh}, you may shuffle this event into your deck. Otherwise, destroy this event." (#3072,
-   * Waken Superior Sleeper): the option is offered only while this holds as the choice comes up (`chooseOnePayable`).
-   */
-  condition?: Condition;
-  /**
-   * The cost of the option (#2567), paid when it is chosen, before its instructions: "stop one of your [Fut] personnel to
-   * examine …" is a cost and its effect (Glossary › actions › Costs, p. 15). The stop of one of your personnel
-   * (`CostStopOf`'s `yourPersonnel`), a reveal of cards of the hand, or (#2865) the kill of the ability's own card. An
-   * option is offered only while its cost is payable (`chooseOnePayable`), and a trigger row that leads with such an instruction
-   * only while one option is.
-   */
-  cost?: OptionCost[];
-}
-
-/** The cost step an option of a `chooseOne` pays (#2567): stop one of your personnel that passes the test. */
-export type StopOneCost = Extract<CostStep, { kind: 'stop' }> & { of: { kind: 'yourPersonnel' } };
-
-/**
- * The cost steps an option of a `chooseOne` may pay: a `StopOneCost`; or (#2865) a reveal of cards of the hand and the
- * kill of the ability's own card, the two branches of Alice 471's "you may reveal three Androids from hand. If you do
- * not, kill this personnel.", one option each, so a hand that cannot pay the reveal leaves the kill alone; or (#2822) a
- * removal of a card of the discard pile from the game, Sha Ka Ree's "unless you remove a ship in your discard pile".
- */
-export type OptionCost =
-  | StopOneCost
-  | (Extract<CostStep, { kind: 'reveal' }> & { of: { kind: 'fromHand' } })
-  | (Extract<CostStep, { kind: 'kill' }> & { of: { kind: 'thisCard' } })
-  | (Extract<CostStep, { kind: 'remove' }> & { of: { kind: 'fromDiscardPile' } });
-
-/** "choose one: …" (#2018): the player picks one of `options`, and only its instructions run. */
-export interface ChooseOneInstruction {
-  kind: 'chooseOne';
-  options: ChooseOneOption[];
-  /** "you may choose one" (#2878, Leonardo da Vinci Renaissance Man): the choice has a Skip, which runs no option. */
-  may?: true;
-}
-
-/**
- * Krim Thoughtful Tactician (#2026): "name a dilemma. Choose an opponent to take each copy of that dilemma from his or
- * her dilemma pile, place them beneath your completed mission, then shuffle and replace his or her dilemma pile face
- * down." The opponent is the bot, whose pile is the table's dilemma pile (an order with `needsOpponentDilemmaPile`).
- * "When you name a card, you do so by card title only, not subtitle" (Glossary › naming cards, p. 18). With more than
- * one completed mission the player picks the one; with none the copies stay, and the pile is still shuffled: "you may
- * take that action even if it will have no effect" (Glossary › actions › Effects, p. 15). It stays one instruction (#2332):
- * the name, the take and the shuffle are one stage and one `takeDilemmas` record, which a save replays.
- */
-export interface TakeNamedDilemmasInstruction {
-  kind: 'takeNamedDilemmas';
-  /**
-   * "Choose an opponent to take a copy of that dilemma from his or her dilemma pile and remove it from the game. That
-   * opponent shuffles and replaces his or her dilemma pile face down." (#2513, Ohhhh! Nothing Happened!): the first copy
-   * found in the bot's dilemma pile, the player cannot see the pile, removed from the game (Glossary › remove from the
-   * game, p. 19) in place of beneath a completed mission. With no copy nothing is removed, and the pile is still
-   * shuffled. It runs in an order or in a trigger's use.
-   */
-  removeOne?: true;
-  /**
-   * "Choose an opponent to reveal all copies of that dilemma from his or her dilemma pile. You may remove a copy of that
-   * dilemma from the game (or lose 5 points to remove each copy of that dilemma from the game). That opponent shuffles
-   * and replaces his or her dilemma pile." (#2620, My Patience Has Limits): every copy in the bot's pile revealed, then
-   * the player's choice, none, one copy, or each copy for `losePoints` more points, lost once for every copy. Each copy
-   * removed goes out of the game (Glossary › remove from the game, p. 19), and the pile is shuffled. The choice of each
-   * copy is refused at a score of 0: "If the cost … requires the player to lose points and that player does not have any
-   * points, … that action cannot be taken." (Glossary › lose points, p. 17)
-   */
-  removeChosen?: { losePoints: number };
-}
-
-/**
- * "search your dilemma pile, choose a dilemma, and place it aside. Then shuffle and replace your dilemma pile and place
- * that dilemma on top of your dilemma pile." (#2152, Not Easily Avoided): the player picks one dilemma of the dilemma
- * pile; the rest are shuffled in the order the action carries, and the chosen one goes on top. With an empty pile the
- * instruction takes no pick and has no effect.
- */
-export interface SearchDilemmaPileInstruction {
-  kind: 'searchDilemmaPile';
-  /**
-   * Only a dilemma that costs no more than a number read from the instructions before it (#2664, Machinations' "choose a dilemma
-   * that costs no more than the number of dilemmas you removed"): `removedDilemmas`, the drawn dilemmas an earlier stage
-   * of the effect removed from the game. With no dilemma that qualifies the pile is shown, none is picked, and it is still
-   * shuffled ("perform as much as you can", Glossary › actions › Effects, p. 15).
-   */
-  costAtMost?: 'removedDilemmas' | number;
-  /**
-   * Only a dilemma that costs at least this (#2911, Ajur Temporal Thief's "a dilemma that costs 3 or more"); a fixed
-   * `costAtMost` is Boratus Temporal Thief's "3 or less". With none that qualifies the pile is still shuffled, as above.
-   */
-  costAtLeast?: number;
-  /**
-   * A search the player may skip (#2911, the Temporal Thieves' "you may search your dilemma pile"): its Skip searches
-   * nothing and shuffles nothing.
-   */
-  may?: true;
-  /**
-   * Where the chosen dilemma goes: the top of the dilemma pile when absent, or with `dilemmaStackTop` (#2664) the front of
-   * the dilemma stack, "Place the chosen dilemma on the top of your dilemma stack.".
-   */
-  to?: 'dilemmaStackTop';
 }
 
 /**
@@ -1628,7 +1527,6 @@ export const drawToSpend = (upTo: number): [ChangeDrawInstruction, ChangeSpendIn
   { kind: 'changeDraw', n: -upTo, upTo: true },
   { kind: 'changeSpend', n: 1, perDrawLost: true },
 ];
-export const searchDilemmaPile = (): SearchDilemmaPileInstruction => ({ kind: 'searchDilemmaPile' });
 /** The k of an `upTo` change of the draw (#2152): the player's pick, clamped to `0..upTo` and to the attempt's draw. */
 export const drawToSpendCount = (upTo: number, wanted: number, draw: number): number =>
   Math.max(0, Math.min(Math.floor(wanted), upTo, draw));
@@ -1736,7 +1634,6 @@ export const fromDiscardToDeckBottom = (testText: string, test: DownloadTest[], 
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, test, testText },
   to: { kind: 'drawDeckBottom' },
 });
-export const chooseOne = (...options: ChooseOneOption[]): ChooseOneInstruction => ({ kind: 'chooseOne', options });
 /** "Exchange a card in hand with the top card of your deck." (#2023, #2302). */
 export const exchangeWithTop = (): ExchangeInstruction => ({
   kind: 'exchange',
@@ -1861,12 +1758,6 @@ export const exchangeKeywordTakes = (step: ExchangeInstruction, card: Downloaded
   (step.filter ?? []).every((f) => f.kind !== 'keyword' || words(card?.keywords).includes(f.keyword));
 /** Whether an exchange has a pick on neither side, so it runs with no input (#2302, The Trial Never Ended). */
 export const exchangeNeedsNoPick = (step: ExchangeInstruction): boolean => !step.original.pick && !step.replacement.pick;
-export const takeNamedDilemmas = (
-  options: Pick<TakeNamedDilemmasInstruction, 'removeOne' | 'removeChosen'> = {},
-): TakeNamedDilemmasInstruction => ({
-  kind: 'takeNamedDilemmas',
-  ...options,
-});
 /** "place that ship at your mission" (#2021, #2347): the verb place, the cost's ship to a mission's ship row. */
 export const placeShip = (atText: string, at?: ShipRowTo['at']): PlaceInstruction => ({
   kind: 'place',
@@ -1976,10 +1867,7 @@ const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean 
       return placeNeedsNoPick(step);
     case 'exchange':
       return exchangeNeedsNoPick(step);
-    // Not automatic: each of these leads a stage of its own.
-    case 'searchDilemmaPile':
-    case 'chooseOne':
-    case 'takeNamedDilemmas':
+      // Not automatic: each of these leads a stage of its own.
       return false;
     default:
       unhandledKind(step);

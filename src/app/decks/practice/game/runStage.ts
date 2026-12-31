@@ -2,32 +2,19 @@
 // or a mission spend to the table, with the player's input, and returns what the record keeps of it.
 
 import { findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
-import {
-  discardPileCards,
-  placeBeneathMissionsOf,
-  placeShipMissionsOf,
-  yourShipCandidates,
-  completedMissionSlots,
-  namedDilemmaCopies,
-} from '../orders';
+import { placeBeneathMissionsOf, placeShipMissionsOf, yourShipCandidates } from '../orders';
 import {
   downloadTakes,
   withNamedSkill,
   Instruction,
-  examinesDrawDeck,
-  handCount,
-  pairedPickFits,
-  coverUsers,
   placeNeedsNoPick,
   beneathPickedMission,
   type CostBound,
 } from '../../../../lib/effectSteps';
-import { costFactsOf } from '../costFacts';
-import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, costDiscardedIdsOf, isIndex } from './record/entries';
+import { type EffectRecordStepName, type EffectStepRecord, costDiscardedIdsOf } from './record/entries';
 import { cardName } from './record/entryFor';
 import { moveCards } from './move';
 import { exchangeRecordName, runExchange } from './exchange';
-import { shownCardsOf } from './show';
 import {
   handPlaceCandidates,
   pickedFromSourceCandidates,
@@ -40,35 +27,24 @@ import {
   type PlacePick,
   withDrawnCount,
 } from './place';
-import { beginGroupsOf } from './combat';
-import { tableViewOf } from '../tableView';
-import { costStepsPaid } from './costs';
 import { removeFromGame } from './removeFromGame';
-import { runSearchDilemmaPile } from './searchDilemmaPile';
 import { isMovedInstruction, runnerOf } from './instructions';
 import type { StageRun } from './instructions/stage';
 import { downloadOntoDrawDeck } from './download';
-import { removedThisWay } from './examine';
 import type { EffectStepInput, GameState } from './state';
-import { type StageSubject, costRecordBound, recordsSoFar, costRecordDiscardedCost, unchosenCandidatesOf } from './pending';
+import { type StageSubject, costRecordBound, recordsSoFar, unchosenCandidatesOf } from './pending';
 import { unhandledKind } from '../../../../lib/unhandledKind';
 
 /** The name a record gives the stage led by `step` (#1863). */
 export const recordStepName = (step: Instruction): EffectRecordStepName =>
   isMovedInstruction(step)
     ? runnerOf(step).recordName(step)
-    : step.kind === 'takeNamedDilemmas'
-      ? 'takeDilemmas'
-      : step.kind === 'chooseOne'
-        ? 'option'
-        : step.kind === 'place'
-          ? placeRecordName(step)
-          : step.kind === 'exchange'
-            ? exchangeRecordName(step)
-            : step.kind === 'searchDilemmaPile'
-              ? 'searchDilemmas'
-              : // Every kind is named above (#3166); a kind the code no longer knows, from a saved game, keeps its own name.
-                (unhandledKind(step) ?? (step as { kind: EffectRecordStepName }).kind);
+    : step.kind === 'place'
+      ? placeRecordName(step)
+      : step.kind === 'exchange'
+        ? exchangeRecordName(step)
+        : // Every kind is named above (#3166); a kind the code no longer knows, from a saved game, keeps its own name.
+          (unhandledKind(step) ?? (step as { kind: EffectRecordStepName }).kind);
 
 // Applies the instructions of a stage in order (#1863), checked against the table as each per-kind reducer before it
 // checked them: null when the input does not fit the stage, so a stale dispatch changes nothing. The first instruction
@@ -315,126 +291,6 @@ export function runStage(
     }
     // Every instruction below leads its stage.
     if (!lead) return null;
-    if (step.kind === 'searchDilemmaPile') {
-      // Not Easily Avoided (#2152): one dilemma of the pile aside, the rest shuffled in the order the action carries,
-      // then the chosen one on top; Machinations (#2664) of a cost read from the effect's records, to the dilemma stack.
-      // An empty pile, or one with no dilemma that qualifies, takes no pick.
-      const ran = runSearchDilemmaPile(
-        run.table,
-        step,
-        Array.isArray(input.ids) ? input.ids : [],
-        input.order,
-        recordsSoFar(start, subject),
-      );
-      if (!ran) return null;
-      run.table = ran.table;
-      run.record = ran.record;
-      continue;
-    }
-    if (step.kind === 'chooseOne') {
-      // Two of Nine Transtator Drone (#2018), an event's resolve (#2530, Tacking Into the Wind): the choice changes no
-      // card; the option's instructions are the stages after it.
-      // A trigger's (#2567): an option with a cost is paid when chosen, the pick in `input.ids`, all or nothing.
-      // A play's (#2849, The Doctor Emergency Command Hologram): its options have no cost.
-      if (subject.kind === 'spend' || subject.kind === 'state' || !isIndex(input.option)) return null;
-      const option = step.options[input.option];
-      if (!option) return null;
-      // An option that begins combat (#2652, All-Out War) only while a group may begin it.
-      if (option.steps.some((s) => s.kind === 'combat' && beginGroupsOf(run.table, s).length === 0)) return null;
-      // An option with a condition (#3072, Waken Superior Sleeper) only while it holds.
-      if (option.condition && !option.condition.holds(tableViewOf(run.table))) return null;
-      let paidNames: Partial<Record<'stopped' | 'revealed' | 'killed' | 'removed', string[]>> = {};
-      if (option.cost?.length) {
-        const sourceId =
-          subject.kind === 'trigger'
-            ? subject.pending.target.source
-            : subject.kind === 'order' || subject.kind === 'play'
-              ? subject.pending.id
-              : subject.event.id;
-        const paid = costStepsPaid(run.table, option.cost, sourceId, cardName(run.table, sourceId), () => undefined, {
-          ...(input.ids !== undefined ? { ids: input.ids } : {}),
-        });
-        if (!paid) return null;
-        run.table = paid.table;
-        // The cards each step took, by its verb (#2865): Alice 471's reveal of the hand or kill of herself,
-        // or Sha Ka Ree's removal of a ship from the game (#2822).
-        for (const p of paid.paid) {
-          const key =
-            p.step.kind === 'reveal' ? 'revealed' : p.step.kind === 'kill' ? 'killed' : p.step.kind === 'remove' ? 'removed' : 'stopped';
-          paidNames = { ...paidNames, [key]: [...(paidNames[key] ?? []), ...p.names] };
-        }
-      }
-      run.record = { step: 'option', option: input.option, text: option.text, ...paidNames };
-      continue;
-    }
-    if (step.kind === 'takeNamedDilemmas') {
-      // Krim Thoughtful Tactician (#2026): a dilemma title, each copy of it in the bot's dilemma pile
-      // beneath a completed mission (the player's pick when more than one), then the pile shuffled face down in the
-      // order the action carries. With no completed mission no copy moves, and the pile is still shuffled.
-      if (typeof input.name !== 'string') return null;
-      const named = input.name.trim();
-      // Any title is a name, as for `nameCard`'s dilemma: one with no copy in the pile takes none.
-      if (!named) return null;
-      if (step.removeChosen) {
-        // My Patience Has Limits (#2620): every copy revealed, then none, one or each removed from the game; each for
-        // `losePoints` more points, lost once, refused with no points to lose.
-        if (subject.kind !== 'order' || input.missionIndex !== undefined) return null;
-        const choice = input.remove;
-        if (choice !== 'none' && choice !== 'one' && choice !== 'each') return null;
-        if (choice === 'each' && run.table.score <= 0) return null;
-        const copies = namedDilemmaCopies(run.table, named);
-        const leaving = choice === 'each' ? copies : choice === 'one' ? copies.slice(0, 1) : [];
-        const removed = removeFromGame(
-          run.table,
-          leaving.map((c) => c.id),
-        );
-        if (!removed) return null;
-        const scored = choice === 'each' ? tableReducer(removed, { type: 'adjustScore', delta: -step.removeChosen.losePoints }) : removed;
-        const points = scored.score - removed.score;
-        run.table = tableReducer(scored, { type: 'shuffle', location: 'dilemmaPile', ...(input.order ? { order: input.order } : {}) });
-        run.record = {
-          step: 'takeDilemmas',
-          named,
-          cards: leaving.map((c) => cardName(start, c.id)),
-          removed: true,
-          revealed: copies.length,
-          ...(choice === 'each' ? { points } : {}),
-        };
-        continue;
-      }
-      if (step.removeOne) {
-        // Ohhhh! Nothing Happened! (#2513): the first copy found leaves the pile, removed from the game, with no mission.
-        if (subject.kind !== 'order' && subject.kind !== 'trigger') return null;
-        if (input.missionIndex !== undefined) return null;
-        const copy = namedDilemmaCopies(run.table, named).slice(0, 1);
-        const removed = removeFromGame(
-          run.table,
-          copy.map((c) => c.id),
-        );
-        if (!removed) return null;
-        run.table = tableReducer(removed, { type: 'shuffle', location: 'dilemmaPile', ...(input.order ? { order: input.order } : {}) });
-        run.record = { step: 'takeDilemmas', named, cards: copy.map((c) => cardName(start, c.id)), removed: true };
-        continue;
-      }
-      if (subject.kind !== 'order') return null;
-      const missions = completedMissionSlots(run.table);
-      const missionIndex = missions.length === 1 && input.missionIndex === undefined ? missions[0] : input.missionIndex;
-      if (missions.length ? missionIndex === undefined || !missions.includes(missionIndex) : input.missionIndex !== undefined) return null;
-      const copies = missionIndex === undefined ? [] : namedDilemmaCopies(run.table, named);
-      run.table = copies.reduce<TableState>(
-        (t, c) =>
-          tableReducer(t, { type: 'move', id: c.id, to: { zone: 'missionPile', missionIndex: missionIndex!, pile: 'underMission' } }),
-        run.table,
-      );
-      run.table = tableReducer(run.table, { type: 'shuffle', location: 'dilemmaPile', ...(input.order ? { order: input.order } : {}) });
-      run.record = {
-        step: 'takeDilemmas',
-        named,
-        cards: copies.map((c) => cardName(start, c.id)),
-        ...(copies.length ? { mission: cardName(start, run.table.missions[missionIndex!].mission!.id) } : {}),
-      };
-      continue;
-    }
     // Every kind is narrowed away by now (#3166): a new kind with no block above fails the type check here. At run time
     // a kind the code no longer knows, from a saved game, falls off the loop as before.
     unhandledKind(step);

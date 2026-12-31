@@ -44,6 +44,9 @@ import { chooseValueRunner, type ChooseValueRecord } from './chooseValue';
 import { takeRunner, type FromDiscardRecord } from './take';
 import { modifyRunner, type ModifyRecord } from './modify';
 import { downloadRunner, type DownloadRecord } from './download';
+import { chooseOneRunner, type OptionRecord } from './chooseOne';
+import { searchDilemmaPileRunner, type SearchDilemmasRecord } from './searchDilemmaPile';
+import { takeNamedDilemmasRunner, type TakeDilemmasRecord } from './takeNamedDilemmas';
 
 /** The records of the stages each moved kind leads, by kind: a moved kind with no entry is a type error here. */
 type MovedRecordOf = {
@@ -79,6 +82,9 @@ type MovedRecordOf = {
   take: FromDiscardRecord;
   modify: ModifyRecord;
   download: DownloadRecord;
+  chooseOne: OptionRecord;
+  searchDilemmaPile: SearchDilemmasRecord;
+  takeNamedDilemmas: TakeDilemmasRecord;
 };
 
 /** The record of a stage that a moved kind leads, one member for each name. */
@@ -126,6 +132,9 @@ const runners = (): InstructionRunners => ({
   take: takeRunner,
   modify: modifyRunner,
   download: downloadRunner,
+  chooseOne: chooseOneRunner,
+  searchDilemmaPile: searchDilemmaPileRunner,
+  takeNamedDilemmas: takeNamedDilemmasRunner,
 });
 
 // The record specs, each moved record name owned by exactly one runner: a missing name is a type error here.
@@ -162,6 +171,9 @@ const recordSpecs = (): RecordSpecs => ({
   ...takeRunner.records,
   ...modifyRunner.records,
   ...downloadRunner.records,
+  ...chooseOneRunner.records,
+  ...searchDilemmaPileRunner.records,
+  ...takeNamedDilemmasRunner.records,
 });
 
 /** The game half of a moved instruction's kind. */
