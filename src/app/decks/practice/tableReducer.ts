@@ -14,7 +14,7 @@ import { placedFailOf } from '../../../lib/dilemmaBot/pile/placedFail';
 import type { PileAction, PileSteps, PreventedAction } from '../../../lib/dilemmaBot/pile/resolve';
 import { moveSpanOnceUsed, moveSpanTotal, printedRange, printedSpan } from './shipRange';
 import { drawSpend } from './drawSpend';
-import { commanderInPlayOf, inPlayCards, mayLoseCommandTo, type RuleWarning } from './playRules';
+import { commanderInPlayOf, inPlayCards, mayLoseCommandTo, ownerOf, type RuleWarning } from './playRules';
 import { cardTitleOf } from '../../../lib/cardTitle';
 import {
   replacePickOf,
@@ -579,7 +579,7 @@ export interface FaceHookStop {
 // `setRemovedFromGame`, `brig` a `move` to the bot's brig, `takeCommand` a `move` to the bot's commanded cards with
 // `commander: 'bot'` (#2450), `holdInCore` a `move` to the core, and
 // `returnToHand` a `move` to the hand, and `topOfDeck` a `move` to the top of the draw deck (#1846).
-export type ResolveOp = 'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'holdInCore' | 'returnToHand' | 'topOfDeck';
+export type ResolveOp = 'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'holdInCore' | 'returnToHand' | 'topOfDeck' | 'join';
 
 export interface ResolveChange {
   op: ResolveOp;
@@ -779,7 +779,7 @@ export type TableAction =
   | { type: 'failAttempt' }
   // Applies the effects of the revealed top card of a bot game's stack (#1587), in order, to the
   // cards still in the attempting row, and marks the reveal snapshot resolved. It never unstops a
-  // card and never moves one back. It does nothing unless the snapshot names `dilemmaId`, the face-up
+  // card and never moves one back, but for a `join` (#3189), which frees a captive of the bot's brig into the row. It does nothing unless the snapshot names `dilemmaId`, the face-up
   // top card of the stack in `'face'`, and is not resolved yet. `dilemma` and `notes` are for the log.
   // `modifiers`: the attempt's whole modifiers after the dilemma (#1597), when it changed them.
   // `modifiersClause`: the log's words for what the dilemma added to them (#1598). `move`: where the
@@ -1409,7 +1409,7 @@ export function replacePickOptionsOf(table: TableState): { cardId: string; from:
   });
 }
 
-const RESOLVE_MOVES: Record<Exclude<ResolveOp, 'stop'>, Zone> = {
+const RESOLVE_MOVES: Record<Exclude<ResolveOp, 'stop' | 'join'>, Zone> = {
   kill: 'discard',
   remove: 'discard',
   brig: 'botBrig',
@@ -1423,6 +1423,7 @@ const RESOLVE_MOVES: Record<Exclude<ResolveOp, 'stop'>, Zone> = {
 // the attempting row, or is already stopped for a `stop`.
 export function applyResolveChange(state: TableState, op: ResolveOp, id: string): TableState {
   const { attempt } = state;
+  if (op === 'join') return joinAttemptOf(state, id);
   const card = attempt && attemptingCards(state, attempt.missionIndex, attempt.shipId)?.find((c) => c.id === id);
   if (!card) return state;
   if (op === 'stop') return card.stopped ? state : tableReducer(state, { type: 'setStopped', ids: [id], stopped: true });
@@ -1435,6 +1436,23 @@ export function applyResolveChange(state: TableState, op: ResolveOp, id: string)
     ...(op === 'topOfDeck' ? { position: 'top' as const } : {}),
   });
   return op === 'remove' ? tableReducer(moved, { type: 'setRemovedFromGame', ids: [id], removedFromGame: true }) : moved;
+}
+
+/**
+ * A `join` of a Resolve (#3189, Inequitable Exchange's "Take a personnel you own from an opponent's brig (he or she joins
+ * this mission attempt)"): the player's card `id` leaves the bot's brig for the attempting group, aboard the attempting
+ * ship at a space attempt, in the away team at the mission otherwise, unstopped. The same state for a card that is not
+ * the player's in the bot's brig, or with no attempt.
+ */
+function joinAttemptOf(state: TableState, id: string): TableState {
+  const { attempt } = state;
+  const card = state.botBrig.find((c) => c.id === id);
+  if (!attempt || !card || ownerOf(card) !== 'player') return state;
+  const to: MoveTarget = attempt.shipId
+    ? { zone: 'crew', shipId: attempt.shipId }
+    : { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'awayTeam' };
+  const moved = tableReducer(state, { type: 'move', id, to });
+  return card.stopped ? tableReducer(moved, { type: 'setStopped', ids: [id], stopped: false }) : moved;
 }
 
 /**

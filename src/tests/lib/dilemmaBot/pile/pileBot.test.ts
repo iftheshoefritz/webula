@@ -134,7 +134,7 @@ describe('the assumptions of #1320', () => {
       expect(costOf(REGISTRY.get(t)!, attempt)).toBe(2);
   });
 
-  it("costs Inequitable Exchange 6 (the bot's brig is empty) and Shaken Confidence 4 (no Paranoia event)", () => {
+  it("costs Inequitable Exchange 6 (no captive in the bot's brig, #3189) and Shaken Confidence 4 (no Paranoia event)", () => {
     expect(costOf(REGISTRY.get('Inequitable Exchange')!, attempt)).toBe(6);
     expect(costOf(REGISTRY.get('Shaken Confidence')!, attempt)).toBe(4);
   });

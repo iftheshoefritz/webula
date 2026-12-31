@@ -214,10 +214,36 @@ dilemma(
   { cost: (a) => Math.max(0, 6 - a.table.headquarters) },
 );
 
-dilemma('Inequitable Exchange', D, 6, 'bot-chooses', botChooses(1, 'brig'), {
-  category: '7',
-  assumption: "the bot's brig is empty, so the cost stays 6 and nothing is freed",
-});
+// "If your opponent has a captive in his or her brig, this dilemma is cost -3. Take a personnel you own from an opponent's
+// brig (he or she joins this mission attempt). Then your opponent chooses a different personnel to be placed in his or
+// her brig." (#3189). The bot's captives are the player's personnel in its brig (`PileAttempt.botBrig`): "your captive"
+// is an opponent's personnel in your brig (Rulebook v4, Brig and Captives, p. 14). The "Take" is the player's, who
+// faces the dilemma, as the player facing Command Decisions makes its "Choose" (Execute Orders › Facing Dilemmas,
+// p. 12); the model takes the most valuable captive for the player (the gap). The freed personnel joins before the bot
+// chooses, and the bot never chooses it. With an empty brig it costs 6, and the bot only chooses.
+dilemma(
+  'Inequitable Exchange',
+  D,
+  6,
+  'bot-chooses',
+  (s) => {
+    const captives = s.captives();
+    if (!captives.length) return botChooses(1, 'brig')(s);
+    const freed = captives.reduce((best, k) => (s.value(k) > s.value(best) ? k : best));
+    s.join(freed);
+    s.brig(
+      s.botChoice(
+        s.unstopped().filter((k) => k !== freed),
+        1,
+      ),
+    );
+  },
+  {
+    cost: (a) => (a.botBrig?.length ? 3 : 6),
+    category: '7',
+    gap: "the player's choice among several captives: the model takes the most valuable one",
+  },
+);
 
 // goesUnder: false, never beneath this mission: it is placed in your core.
 dilemma('Inferiority', D, 3, 'no-effect', noEffect, {
