@@ -142,6 +142,21 @@ describe('the removal of damage at a headquarters (#2188)', () => {
     }
   });
 
+  it('takes off a Hazardous Materials or a Macrovirus that the bot placed on the ship (#3192)', () => {
+    for (const title of ['Hazardous Materials', 'Macrovirus']) {
+      const t = table({ bot: true });
+      const placed = {
+        ...t,
+        missions: t.missions.map((m, i) => (i === 0 ? { ...m, ships: [ship('earth-ship', [instance('placed', title)])] } : m)),
+      };
+      const discard = dispatch(initialGameState(placed), advance);
+      expect(offersOf(discard)).toEqual([[ENVOY, 'earth-ship']]);
+      const done = take(discard, 'earth-ship', 'placed');
+      expect(placedOn(done, 0)).toEqual([]);
+      expect(done.table.dilemmaPile.map((c) => c.id)).toEqual(['pile', 'placed']);
+    }
+  });
+
   it('is skipped like any optional offer, and the turn ends with it unused', () => {
     const discard = dispatch(initialGameState(table()), advance);
     const skipped = dispatch(discard, { type: 'skipTrigger', target: offerFor(discard, 'earth-ship').target });

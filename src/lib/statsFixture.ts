@@ -48,6 +48,24 @@ function models(scale: number): NonNullable<RunRecord['claude']>['models'] {
   };
 }
 
+// The tool calls of a run (#3162): mostly Bash, a stopped run (`error_max_turns`) with more calls,
+// more reads and a later first edit, and one stopped run that never edits.
+function toolCalls(i: number, stopped: boolean): NonNullable<RunRecord['claude']>['tool_calls'] {
+  const bash = stopped ? 76 + i : 40 + i * 2;
+  return {
+    total: bash + 6,
+    by_tool: { Bash: bash, Edit: 3, Read: 2, Write: 1 },
+    per_message: { '1': bash + 2, '2': 2 },
+    bash_kinds: stopped
+      ? { browser: 4, check: 6, edit: 8, gh: 3, git: 4, other: 3, read: bash - 28 }
+      : { browser: 3, check: 8, edit: 5, gh: 4, git: 6, other: 2, read: bash - 28 },
+    folders: stopped
+      ? { 'AGENTS.md': 2, 'docs/rulebook': 9, other: 3, public: 4, 'src/app/decks': 30, 'src/lib': 14, 'src/lib/cards': 22 }
+      : { 'AGENTS.md': 2, docs: 3, other: 2, 'src/app/decks': 14, 'src/components': 6, 'src/lib': 8, 'src/tests/lib': 7 },
+    first_edit: stopped ? (i === 5 ? null : 30 + i) : 14 + i,
+  };
+}
+
 const runs: RunRecord[] = [];
 const days = ['2026-10-12', '2026-10-15', '2026-10-20', '2026-10-23', '2026-10-27', '2026-10-30'];
 days.forEach((day, i) => {
@@ -59,8 +77,11 @@ days.forEach((day, i) => {
     runs.push(
       run('Claude Issue Implementation', t(11), 12 + i * 3 + hour / 3, i === 4 && !hour ? 'failure' : 'success', {
         num_turns: 30 + i * 4,
+        // A third of the runs hit the turn limit (#3162).
+        subtype: i % 3 === 2 || (i === 5 && !hour) ? 'error_max_turns' : 'success',
         total_cost_usd_estimate: 2 + i * 0.3,
         models: models(2 + i * 0.3 + hour / 12),
+        tool_calls: toolCalls(i, i % 3 === 2 || (i === 5 && !hour)),
       }),
     );
     runs.push(
@@ -73,8 +94,10 @@ days.forEach((day, i) => {
     runs.push(
       run('Claude Visual Check', t(12), 8 + i, i === 1 && !hour ? 'cancelled' : 'success', {
         num_turns: 40 + i,
+        subtype: 'success',
         total_cost_usd_estimate: 1.5,
         models: models(1.2 + (i % 3) * 0.2),
+        tool_calls: toolCalls(i, false),
       }),
     );
     // Claude Issue Outcome before #2116: a short result record, so null token counts. These runs are

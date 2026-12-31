@@ -56,6 +56,25 @@ run over the same window changes no byte.
   first error subtype. `result_records` counts the records combined. A record from before the
   cutoff without that key is read again while its log exists (`needsSessionTotals`); when its log
   has expired, its `num_turns`, `duration_ms` and `result_records` become null and the rest stays.
+  `claude.tool_calls` (#3162), `{total, by_tool, per_message, bash_kinds, folders, first_edit}`,
+  says what the run's tool calls did. It counts the `tool_use` items of the assistant messages of the
+  main thread (`parent_tool_use_id` null, so no subagent) of the session the result records combine,
+  in log order. `by_tool` counts the calls per tool; `per_message` counts the messages by the calls
+  they hold (`{"1": n, "2": n}`), a message with none left out and the records of
+  one `message.id` taken as one message; `bash_kinds` gives each `Bash` call
+  one kind of `edit`, `check`, `git`, `gh`, `browser`, `read` and `other`, the first rule that
+  matches in that order, so a compound command that reads and writes is an edit; `folders` counts a
+  call once under each folder it names, two levels below `src/` (`src/lib/cards`, `src/app/decks`)
+  and two elsewhere (`docs/rulebook`), a file in a shallower folder under that folder
+  (`src/lib/effectSteps.ts` → `src/lib`) and a top-level file under its name (`AGENTS.md`); a path
+  outside the checkout, or not under a tracked top-level folder (`TOP_FOLDERS`), is ignored, and the folders under 1% of the run's calls sum under `other`.
+  `first_edit` is the 1-based index of the first call that edits (an `Edit`, `MultiEdit`, `Write`
+  or `NotebookEdit`, or a `Bash` call of kind `edit`), null when none does. The rules are in
+  `scripts/stats/toolCalls.mjs`. A run whose log holds no main-thread assistant message, such as a
+  workflow without `show_full_output` or an expired log, has no `tool_calls`. A record filed
+  without the key, with a model that has all four token counts, is read again while its log exists
+  (`needsToolCalls`): a full record whose log holds no assistant message is so read again every day
+  until its log expires; a short result record is never read again.
 - `stats/issues/<YYYY-MM>.jsonl`: one snapshot per UTC date, `{repository, date, counts, open_prs:
   {draft, ready}}`. An open issue counts once, under the status label added last
   (`STATUS_LABELS` and `agent-error:*` in `scripts/stats/issueStatus.mjs`), or as `open-with-pr` or
@@ -75,7 +94,8 @@ percentile of the duration, the share of runs that did not succeed, and the turn
 where Claude ran; per CI job the median and 90th percentile; the median duration by ISO week; the
 issue counts per status of the latest snapshot and over time; a histogram of the cycle time of the
 completed issues; the median cycle time of the issues completed in each ISO week; the median
-tokens per run and per turn of each Claude workflow by day; and the 20
+tokens per run and per turn of each Claude workflow by day; the tool calls of each Claude workflow;
+and the 20
 completed issues slowest from the first label to the close.
 
 The cycle time of an issue runs from `first_label_at` to `closed_at`, for a `kind: 'issue'` with
@@ -128,6 +148,15 @@ point is the median of those ratios of the day (`dailyTokensPerTurn`), not the d
 day's turns, so a long run weighs as one run, as on the per-run chart. A run with no tokens, or with
 `num_turns` null (its log had expired) or 0, is left out and counted in the caption. The y axis is in
 thousands. The window of the trend lines is one for both charts: a pick above either moves both.
+
+The tool-call section (#3162, `toolCallStats`) has one block per Claude workflow with
+`WEEKLY_MIN_RUNS` runs that carry `tool_calls`, its runs split in two groups: those whose `subtype` is
+`error_max_turns` and the rest. Per group: a table of the runs, the median calls, the median first
+edit of the runs that edit, the runs with no edit and the share of messages with one call; a
+horizontal bar stacked to 100% of the calls by tool, and one of the `Bash` calls by kind, with a
+colour per tool or kind across workflows; and the `TOOL_CALL_FOLDERS` (8) folders with the most
+calls, the rest as `other`, as a share of the group's calls. A call can name several folders, so a
+column need not sum to 100%.
 
 It reads `/api/stats`. The page and the route are public, with no sign-in (#1990): the records are
 on the public branch `stats/update`, every figure but the cost estimate comes from GitHub's public
