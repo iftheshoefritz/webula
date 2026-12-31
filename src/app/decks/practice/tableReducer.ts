@@ -525,6 +525,9 @@ export interface AttemptStartExtras {
   // The rules the attempt breaks as it begins (#1917, `attemptWarningsOf`), which `withShuffleOrders` stamps while
   // "Check uniqueness and limits" is on. The reducer ignores them and the log keeps them.
   ruleWarnings?: RuleWarning[];
+  // The bot's dilemmas in the player's core that it used as the attempt begins (#3191, Inferiority's "remove this
+  // dilemma from the game"): the start removes them, in a bot game only, and refuses an id that is no dilemma of the core.
+  removedDilemmas?: string[];
 }
 
 export interface RevealSnapshot {
@@ -1938,6 +1941,16 @@ function reduceTable(state: TableState, action: TableAction): TableState {
 
     case 'startAttempt': {
       if (state.attempt || !state.missions[action.missionIndex]?.mission) return state;
+      if (action.removedDilemmas?.length) {
+        if (state.opponent !== 'bot') return tableReducer(state, { ...action, removedDilemmas: undefined });
+        const ids = action.removedDilemmas;
+        if (!ids.every((id) => state.core.some((c) => c.id === id && c.card?.type === 'dilemma'))) return state;
+        // Removed from the game (#3191): to the discard pile, flagged, as `removeFromGame` (`game/removeFromGame.ts`) does.
+        const removed = ids.reduce((s, id) => tableReducer(s, { type: 'move', id, to: 'discard' }), state);
+        const flagged = tableReducer(removed, { type: 'setRemovedFromGame', ids: [...ids], removedFromGame: true });
+        const started = tableReducer(flagged, { ...action, removedDilemmas: undefined });
+        return started === flagged ? state : started;
+      }
       const { missionIndex, shipId, personnel, subtract, botDraw, botSpend } = action;
       const n = drawSpend(personnel, subtract);
       // A free draw as the attempt begins (#1759), as `drawOpeningHand` draws: it leaves `openingHand` alone.
@@ -1998,7 +2011,19 @@ function reduceTable(state: TableState, action: TableAction): TableState {
     }
 
     case 'botAttempt': {
-      const { missionIndex, shipId, personnel, subtract, botDraw, botSpend, drawCards, downloadId, downloadOrder, completions } = action;
+      const {
+        missionIndex,
+        shipId,
+        personnel,
+        subtract,
+        botDraw,
+        botSpend,
+        drawCards,
+        downloadId,
+        downloadOrder,
+        completions,
+        removedDilemmas,
+      } = action;
       const started = tableReducer(state, {
         type: 'startAttempt',
         missionIndex,
@@ -2011,6 +2036,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         downloadId,
         downloadOrder,
         completions,
+        removedDilemmas,
       });
       if (started === state) return state;
       const drawnState = botDrawInto(started, action);

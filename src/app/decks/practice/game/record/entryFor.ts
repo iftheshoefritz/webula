@@ -33,14 +33,21 @@ const attemptStartFields = (
   before: TableState,
   after: TableState,
   downloadId?: string,
-): { draw?: number; spend?: number; drewCards?: number; downloaded?: string } => {
+  removedDilemmas?: readonly string[],
+): { draw?: number; spend?: number; drewCards?: number; downloaded?: string; removed?: string[] } => {
   const downloaded = downloadId ? before.drawDeck.find((c) => c.id === downloadId) : undefined;
   const got = downloaded && after.hand.some((c) => c.id === downloadId) ? downloaded : undefined;
   const drewCards = after.hand.length - before.hand.length - (got ? 1 : 0);
+  // The bot's dilemmas of the core it removed from the game as the attempt began (#3191), by name.
+  const removed = (removedDilemmas ?? []).flatMap((id) => {
+    const card = before.core.find((c) => c.id === id);
+    return card && after.discard.some((c) => c.id === id && c.removedFromGame) ? [cardDisplayName(card.card)] : [];
+  });
   return {
     ...(after.attempt ? { draw: after.attempt.draw, spend: after.attempt.spend } : {}),
     ...(drewCards > 0 ? { drewCards } : {}),
     ...(got ? { downloaded: cardDisplayName(got.card) } : {}),
+    ...(removed.length ? { removed } : {}),
   };
 };
 
@@ -298,7 +305,7 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         ...(action.shipId ? { ship: cardName(before, action.shipId) } : {}),
         personnel: action.personnel,
         subtract: action.subtract,
-        ...attemptStartFields(before, after, action.downloadId),
+        ...attemptStartFields(before, after, action.downloadId, action.removedDilemmas),
         ...(action.changes?.length ? { changes: [...action.changes] } : {}),
         ...(action.ruleWarnings?.length ? { warnings: [...action.ruleWarnings] } : {}),
         ...(action.botSpend !== undefined && action.botSplit ? { bot: true as const } : {}),
@@ -378,7 +385,7 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         ...(action.shipId ? { ship: cardName(before, action.shipId) } : {}),
         personnel: action.personnel,
         subtract: action.subtract,
-        ...attemptStartFields(before, after, action.downloadId),
+        ...attemptStartFields(before, after, action.downloadId, action.removedDilemmas),
         ...(action.changes?.length ? { changes: [...action.changes] } : {}),
         drew: action.drawn.length,
         stacked: stacked.size,

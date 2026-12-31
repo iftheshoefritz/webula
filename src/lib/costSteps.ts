@@ -75,6 +75,7 @@
 // It imports no React and no reducer.
 
 import type { CardSource, DestroyOf, DownloadTest, HandPick, PlaceOf, PlaceTo } from './effectSteps';
+import { unhandledKind } from './unhandledKind';
 
 export type { HandPick };
 
@@ -358,18 +359,34 @@ export const stepIsRandom = (step: CostStep): boolean =>
   (step.kind === 'kill' && step.of.kind === 'randomAboutToFace');
 
 /** Whether the step asks the player for cards: a discard from hand, a personnel to stop, a card to place. */
-export const stepNeedsPick = (step: CostStep): boolean =>
-  (step.kind === 'reveal' && step.of.kind === 'fromHand') ||
-  step.kind === 'choose' ||
-  ((step.kind === 'discard' || step.kind === 'place') &&
-    step.of.kind !== 'thisCard' &&
-    step.of.kind !== 'drawDeckTop' &&
-    !stepIsRandom(step)) ||
-  (step.kind === 'remove' && step.of.kind !== 'thisCard') ||
-  (step.kind === 'destroy' && step.of.kind === 'commanded') ||
-  (step.kind === 'kill' && (step.of.kind === 'captive' || step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel')) ||
-  (step.kind === 'stop' && step.of.kind === 'yourPersonnel') ||
-  (step.kind === 'return' && step.of.kind === 'yourPersonnel');
+export const stepNeedsPick = (step: CostStep): boolean => {
+  switch (step.kind) {
+    case 'reveal':
+      return step.of.kind === 'fromHand';
+    case 'choose':
+      return true;
+    case 'discard':
+    case 'place':
+      return step.of.kind !== 'thisCard' && step.of.kind !== 'drawDeckTop' && !stepIsRandom(step);
+    case 'remove':
+      return step.of.kind !== 'thisCard';
+    case 'destroy':
+      return step.of.kind === 'commanded';
+    case 'kill':
+      return step.of.kind === 'captive' || step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel';
+    case 'stop':
+      return step.of.kind === 'yourPersonnel';
+    case 'return':
+      return step.of.kind === 'yourPersonnel';
+    // No pick: a counter change and a loss of skill levels on the ability's own card.
+    case 'score':
+    case 'lose':
+      return false;
+    default:
+      unhandledKind(step);
+      return false;
+  }
+};
 
 /** The steps of a cost that ask the player for cards, in the order they are paid. */
 export const pickStepsOf = (cost: Cost): CostStep[] => cost.filter(stepNeedsPick);
@@ -384,14 +401,32 @@ export const costOptionsOf = (step: CostStep): DiscardOption[] =>
 /** How many cards the step's pick takes; for a step with options, the option `option`'s count, 0 with none chosen. */
 export function costPickCount(step: CostStep, option?: number): number {
   if (!stepNeedsPick(step)) return 0;
-  if ((step.kind === 'discard' || step.kind === 'place' || step.kind === 'reveal') && step.of.kind === 'fromHand') return step.of.count;
-  if (step.kind === 'discard' && step.of.kind === 'fromHandChoice')
-    return (option === undefined ? undefined : step.of.options[option])?.count ?? 0;
-  if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return step.of.count ?? 1;
-  if (step.kind === 'remove' && step.of.kind !== 'thisCard') return step.of.count ?? 1;
-  if (step.kind === 'choose') return step.of.count;
-  if (step.kind === 'kill' && (step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel')) return step.of.count ?? 1;
-  return 1;
+  switch (step.kind) {
+    case 'discard':
+      if (step.of.kind === 'fromHand') return step.of.count;
+      if (step.of.kind === 'fromHandChoice') return (option === undefined ? undefined : step.of.options[option])?.count ?? 0;
+      return 1;
+    case 'place':
+    case 'reveal':
+      return step.of.kind === 'fromHand' ? step.of.count : 1;
+    case 'stop':
+      return step.of.kind === 'yourPersonnel' ? (step.of.count ?? 1) : 1;
+    case 'remove':
+      return step.of.kind !== 'thisCard' ? (step.of.count ?? 1) : 1;
+    case 'choose':
+      return step.of.count;
+    case 'kill':
+      return step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel' ? (step.of.count ?? 1) : 1;
+    // One card. A `score` and a `lose` take no pick, so the guard above returns 0 for them first.
+    case 'destroy':
+    case 'return':
+    case 'score':
+    case 'lose':
+      return 1;
+    default:
+      unhandledKind(step);
+      return 1;
+  }
 }
 
 // `count` cards in the words of `text`: "2 × a card", or the text itself when it says the number, "three Androids" (#2865).
@@ -403,46 +438,69 @@ const countedText = (count: number, text: string): string =>
  * option, or every option while none is chosen.
  */
 export function costStepWords(step: CostStep, option?: number): { task: string; action: string } {
-  if (step.kind === 'discard' && step.of.kind === 'fromHand') {
-    const { count, text } = step.of;
-    return { task: `Discard ${countedText(count, text)} from your hand`, action: 'Discard' };
+  switch (step.kind) {
+    case 'discard':
+      if (step.of.kind === 'fromHand') {
+        const { count, text } = step.of;
+        return { task: `Discard ${countedText(count, text)} from your hand`, action: 'Discard' };
+      }
+      if (step.of.kind === 'fromHandChoice') {
+        const chosen = option === undefined ? undefined : step.of.options[option];
+        const named = (o: DiscardOption) => (o.drawDeckTop ? o.text : `${o.text} from your hand`);
+        return { task: `Discard ${chosen ? named(chosen) : step.of.options.map(named).join(' or ')}`, action: 'Discard' };
+      }
+      if (step.of.kind === 'beneathMission') return { task: `Discard ${step.of.text}`, action: 'Discard' };
+      break;
+    case 'reveal':
+      if (step.of.kind === 'fromHand') {
+        const { count, text } = step.of;
+        return { task: `Reveal ${countedText(count, text)} from your hand`, action: 'Reveal' };
+      }
+      break;
+    case 'choose':
+      return { task: `Choose ${countedText(step.of.count, step.of.text)}`, action: 'Choose' };
+    case 'stop':
+      if (step.of.kind === 'yourPersonnel') return { task: `Stop ${step.of.text}`, action: 'Stop' };
+      break;
+    case 'return':
+      if (step.of.kind === 'yourPersonnel') return { task: `Return ${step.of.text} to its owner's hand`, action: 'Return' };
+      break;
+    case 'kill':
+      if (step.of.kind === 'captive') return { task: 'Kill your captive', action: 'Kill' };
+      if (step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel')
+        return { task: `Kill ${step.of.text}`, action: 'Kill' };
+      break;
+    case 'place':
+      if (step.of.kind !== 'thisCard' && step.of.kind !== 'randomInvolved') {
+        if (step.to.kind === 'onThis') return { task: `Place ${step.of.text} on this card`, action: 'Place' };
+        if (step.to.kind === 'drawDeckTop') return { task: `Place ${step.of.text} on top of your draw deck`, action: 'Place on top' };
+        if (step.to.kind === 'beneathMission') return { task: `Place ${step.of.text} beneath your ${step.to.title}`, action: 'Place' };
+        if (step.to.kind === 'discardPile') return { task: `Place ${step.of.text} in its owner's discard pile`, action: 'Place' };
+        const from = step.of.kind === 'fromHand' ? ' from your hand' : '';
+        return { task: `Place ${step.of.text}${from} on the bottom of your draw deck`, action: 'Place on bottom' };
+      }
+      break;
+    case 'remove':
+      if (step.of.kind === 'fromDiscardPile')
+        return {
+          task: `Remove ${countedText(step.of.count ?? 1, step.of.text)} in your discard pile from the game`,
+          action: 'Remove',
+        };
+      if (step.of.kind === 'beneathMission')
+        return {
+          task: `Remove ${countedText(step.of.count ?? 1, step.of.text)} from beneath your ${step.of.title} from the game`,
+          action: 'Remove',
+        };
+      break;
+    case 'destroy':
+      if (step.of.kind === 'commanded') return { task: `Destroy ${step.of.text}`, action: 'Destroy' };
+      return { task: 'Destroy this card', action: 'Destroy' };
+    // No pick, so no words: a counter change and a loss of skill levels on the ability's own card.
+    case 'score':
+    case 'lose':
+      break;
+    default:
+      unhandledKind(step);
   }
-  if (step.kind === 'discard' && step.of.kind === 'fromHandChoice') {
-    const chosen = option === undefined ? undefined : step.of.options[option];
-    const named = (o: DiscardOption) => (o.drawDeckTop ? o.text : `${o.text} from your hand`);
-    return { task: `Discard ${chosen ? named(chosen) : step.of.options.map(named).join(' or ')}`, action: 'Discard' };
-  }
-  if (step.kind === 'reveal' && step.of.kind === 'fromHand') {
-    const { count, text } = step.of;
-    return { task: `Reveal ${countedText(count, text)} from your hand`, action: 'Reveal' };
-  }
-  if (step.kind === 'choose') return { task: `Choose ${countedText(step.of.count, step.of.text)}`, action: 'Choose' };
-  if (step.kind === 'discard' && step.of.kind === 'beneathMission') return { task: `Discard ${step.of.text}`, action: 'Discard' };
-  if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return { task: `Stop ${step.of.text}`, action: 'Stop' };
-  if (step.kind === 'return' && step.of.kind === 'yourPersonnel')
-    return { task: `Return ${step.of.text} to its owner's hand`, action: 'Return' };
-  if (step.kind === 'kill' && step.of.kind === 'captive') return { task: 'Kill your captive', action: 'Kill' };
-  if (step.kind === 'kill' && (step.of.kind === 'yourPersonnelAboard' || step.of.kind === 'yourPersonnel'))
-    return { task: `Kill ${step.of.text}`, action: 'Kill' };
-  if (step.kind === 'place' && step.of.kind !== 'thisCard' && step.of.kind !== 'randomInvolved') {
-    if (step.to.kind === 'onThis') return { task: `Place ${step.of.text} on this card`, action: 'Place' };
-    if (step.to.kind === 'drawDeckTop') return { task: `Place ${step.of.text} on top of your draw deck`, action: 'Place on top' };
-    if (step.to.kind === 'beneathMission') return { task: `Place ${step.of.text} beneath your ${step.to.title}`, action: 'Place' };
-    if (step.to.kind === 'discardPile') return { task: `Place ${step.of.text} in its owner's discard pile`, action: 'Place' };
-    const from = step.of.kind === 'fromHand' ? ' from your hand' : '';
-    return { task: `Place ${step.of.text}${from} on the bottom of your draw deck`, action: 'Place on bottom' };
-  }
-  if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile')
-    return {
-      task: `Remove ${countedText(step.of.count ?? 1, step.of.text)} in your discard pile from the game`,
-      action: 'Remove',
-    };
-  if (step.kind === 'remove' && step.of.kind === 'beneathMission')
-    return {
-      task: `Remove ${countedText(step.of.count ?? 1, step.of.text)} from beneath your ${step.of.title} from the game`,
-      action: 'Remove',
-    };
-  if (step.kind === 'destroy' && step.of.kind === 'commanded') return { task: `Destroy ${step.of.text}`, action: 'Destroy' };
-  if (step.kind === 'destroy') return { task: 'Destroy this card', action: 'Destroy' };
   return { task: '', action: 'Use' };
 }

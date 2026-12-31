@@ -15,7 +15,7 @@ export type BotAttemptAction = Extract<TableAction, { type: 'botAttempt' }>;
 export type BotDrawAction = Extract<TableAction, { type: 'botDrawDilemmas' }>;
 export type BotStartFields = Pick<
   BotAttemptAction,
-  'missionIndex' | 'shipId' | 'personnel' | 'subtract' | 'botDraw' | 'botSpend' | 'drawCards' | 'changes' | 'downloadId'
+  'missionIndex' | 'shipId' | 'personnel' | 'subtract' | 'botDraw' | 'botSpend' | 'drawCards' | 'changes' | 'downloadId' | 'removedDilemmas'
 >;
 
 // A new seed for each bot attempt, so two attempts at the same table need not choose alike.

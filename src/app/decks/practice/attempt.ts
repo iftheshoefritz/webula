@@ -1356,12 +1356,18 @@ export function attemptMissionRulesOf(table: TableState, panel: AttemptPanel): A
   const found = attemptCards(table, panel);
   if (!found) return { offers: [] };
   const slot = table.missions[found.missionIndex];
-  return attemptMissionRules(slot.mission?.card, found.cards, {
+  const rules = attemptMissionRules(slot.mission?.card, found.cards, {
     underMission: slot.underMission,
     drawDeck: table.drawDeck,
     missions: table.missions.map((s) => s.mission?.card),
     core: table.core,
   });
+  // Every dilemma on the table of a bot game is the bot's (#3191), so the core's dilemmas are the bot's.
+  if (table.opponent !== 'bot') return rules;
+  const dilemmas = table.core.flatMap((c) =>
+    c.card?.type === 'dilemma' && c.card.originalName ? [{ id: c.id, name: c.card.originalName }] : [],
+  );
+  return dilemmas.length ? { ...rules, botCore: { dilemmas, pileSize: table.dilemmaPile.length } } : rules;
 }
 
 // The attempt of `/decks/practice?fixture=attempt` (#1169): the `startAttempt` that Start in the
