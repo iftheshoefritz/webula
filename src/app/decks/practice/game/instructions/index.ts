@@ -21,6 +21,9 @@ import { forbidRunner, type ForbidRecord } from './forbid';
 import { returnRunner, type ReturnRecord } from './return';
 import { removeFromGameRunner, type RemoveRecord } from './removeFromGame';
 import { scoreRunner, type ScoreRecord } from './score';
+import { combatRunner, type CombatRecord } from './combat';
+import { joinRunner, type JoinRecord } from './join';
+import { preventEngagementRunner, type PreventEngagementRecord } from './preventEngagement';
 import type { EffectStepAction, InstructionRunner, RecordSpec } from './stage';
 
 /** The records of the stages each moved kind leads, by kind: a moved kind with no entry is a type error here. */
@@ -36,6 +39,9 @@ type MovedRecordOf = {
   score: ScoreRecord;
   return: ReturnRecord;
   removeFromGame: RemoveRecord;
+  combat: CombatRecord;
+  join: JoinRecord;
+  preventEngagement: PreventEngagementRecord;
 };
 
 /** The record of a stage that a moved kind leads, one member for each name. */
@@ -62,6 +68,9 @@ const runners = (): InstructionRunners => ({
   score: scoreRunner,
   return: returnRunner,
   removeFromGame: removeFromGameRunner,
+  combat: combatRunner,
+  join: joinRunner,
+  preventEngagement: preventEngagementRunner,
 });
 
 // The record specs, each moved record name owned by exactly one runner: a missing name is a type error here.
@@ -77,6 +86,9 @@ const recordSpecs = (): RecordSpecs => ({
   ...scoreRunner.records,
   ...returnRunner.records,
   ...removeFromGameRunner.records,
+  ...combatRunner.records,
+  ...joinRunner.records,
+  ...preventEngagementRunner.records,
 });
 
 /** The game half of a moved instruction's kind. */

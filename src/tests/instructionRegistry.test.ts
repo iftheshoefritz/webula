@@ -11,7 +11,11 @@ import {
   drawPerPick,
   drawUpTo,
   draw,
+  beginCombat,
+  beginEngagement,
   isAutomaticInstruction,
+  joinEngagement,
+  preventEngagement,
   kill,
   killRandom,
   killThis,
@@ -37,6 +41,14 @@ describe('isAutomaticInstruction with the registry (#3219)', () => {
     expect(isAutomaticInstruction(kill(2, 'personnel', []))).toBe(false);
     expect(isAutomaticInstruction(destroyThis())).toBe(true);
     expect(isAutomaticInstruction(destroyEvent())).toBe(false);
+  });
+
+  it('answers a combat, a join and a prevent of an engagement from their modules, as the switch did (#3226)', () => {
+    expect(isAutomaticInstruction(beginCombat('personnel', [], []))).toBe(false);
+    expect(isAutomaticInstruction(beginEngagement('ship', [], []))).toBe(false);
+    expect(isAutomaticInstruction(joinEngagement('another'))).toBe(false);
+    expect(isAutomaticInstruction(joinEngagement('aboard'))).toBe(false);
+    expect(isAutomaticInstruction(preventEngagement())).toBe(false);
   });
 
   it.each(['noSuchKind', 'toString', 'constructor', '__proto__'])('gives false for the unknown kind %s', (kind) => {

@@ -123,12 +123,7 @@ export type EffectRecordStepName =
   | 'exchangeBeneath'
   | 'exchangeDiscard'
   | 'fromBotBrig'
-  | 'atHeadquarters'
-  | 'combat'
-  | 'combatResult'
-  | 'combatEnd'
-  | 'join'
-  | 'preventEngagement';
+  | 'atHeadquarters';
 
 // What the instructions of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -404,55 +399,6 @@ export type EffectStepRecord = EffectStepTail &
     // dilemma's name, face up beneath `mission` once overcome. No name otherwise: the player has not seen it. With no
     // `to`, the dilemma was no longer face down on top of the stack.
     | { step: 'unrevealedDilemma'; to?: 'overcome' | 'stackBottom' | 'shuffleStack'; card?: string; mission?: string }
-    // The begin of combat (#2649): the mission by slot and by name, the ship whose crew is the group (none for the away
-    // team), and the personnel involved, fixed at the begin, by instance id and by name.
-    // An engagement's begin (#2650) lists its ships by instance id in `ships`, the begun one first (a later join adds
-    // one), `ship` names the begun one, the personnel are those aboard, and `weapons` is the begun ship's change for
-    // the engagement only. `compare` (#2736): the attribute the combat totals, cost instead of Strength.
-    | {
-        step: 'combat';
-        missionIndex: number;
-        mission: string;
-        ship?: string;
-        involved: string[];
-        cards: string[];
-        ships?: string[];
-        weapons?: number;
-        compare?: 'cost';
-      }
-    // The result of combat (#2649): its mission slot, the player's total, the opponent's, and who won; a tie has no
-    // winner. A result and an end name the slot, so a stage in an entry of its own (`orderEffect`) gives its event.
-    // `byHand`: the part of "If you win, …" the player does by hand, on a win (#2676), or of "Otherwise, …", on a loss or a
-    // tie (#3070).
-    // `added` (#2655): the additions to the player's total, which `total` holds, Vision of Violence's Strength.
-    // `engagement`: of an engagement (#2650), the Weapons of the player's ships against the opponent's Shields.
-    // `involved`, `cards` and `ships` (#2651): the begin's, which "When you win combat … involving …" reads; a save
-    // from before #2651 records none.
-    // `returned` (#2736), of a prevented combat: the involved personnel it returned to the hand, by name.
-    // `by` (#3069): the player's own card that prevented the engagement; no totals were compared, so `opponent` is 0.
-    | {
-        step: 'combatResult';
-        engagement?: true;
-        missionIndex: number;
-        total: number;
-        opponent: number;
-        result: CombatResult;
-        involved?: string[];
-        cards?: string[];
-        ships?: string[];
-        byHand?: string;
-        added?: number;
-        returned?: string[];
-        by?: string;
-      }
-    // The end of combat (#2649): its mission slot, and the involved personnel it stopped, by name; none left: empty.
-    // `engagement`: of an engagement (#2650), whose end stops the involved ships too.
-    | { step: 'combatEnd'; engagement?: true; missionIndex: number; cards: string[] }
-    // A ship that joined the engagement in progress (#2726): the mission by slot and by name, the ship, and the personnel
-    // aboard it, by name. The begin's `ships` and `involved` take its ids, so every reader of the engagement sees it.
-    | { step: 'join'; missionIndex: number; mission: string; ship: string; cards: string[] }
-    // An engagement in progress of another effect prevented (#3069): the mission by slot and by name.
-    | { step: 'preventEngagement'; missionIndex: number; mission: string }
     | { step: EffectRecordStepName; skipped: true }
   );
 
@@ -1326,11 +1272,6 @@ const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<Exclude<EffectReco
   'exchangeDiscard',
   'fromBotBrig',
   'atHeadquarters',
-  'combat',
-  'combatResult',
-  'combatEnd',
-  'join',
-  'preventEngagement',
 ]);
 
 export const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
@@ -1389,36 +1330,6 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   // A moved kind's record (#3217) is checked by its game half.
   if (isMovedRecordName(s.step)) return movedRecordIsValid(s.step, s);
   if (s.step === 'attemptChange') return true;
-  if (s.step === 'combat')
-    return (
-      isIndex(s.missionIndex) &&
-      typeof s.mission === 'string' &&
-      (s.ship === undefined || typeof s.ship === 'string') &&
-      isNames(s.involved) &&
-      isNames(s.cards) &&
-      (s.ships === undefined || isNames(s.ships)) &&
-      (s.weapons === undefined || (typeof s.weapons === 'number' && Number.isFinite(s.weapons))) &&
-      (s.compare === undefined || s.compare === 'cost')
-    );
-  if (s.step === 'preventEngagement') return isIndex(s.missionIndex) && typeof s.mission === 'string';
-  if (s.step === 'join') return isIndex(s.missionIndex) && typeof s.mission === 'string' && typeof s.ship === 'string' && isNames(s.cards);
-  if (s.step === 'combatEnd') return (s.engagement === undefined || s.engagement === true) && isIndex(s.missionIndex) && isNames(s.cards);
-  if (s.step === 'combatResult')
-    return (
-      (s.engagement === undefined || s.engagement === true) &&
-      isIndex(s.missionIndex) &&
-      isIndex(s.total) &&
-      typeof s.opponent === 'number' &&
-      Number.isFinite(s.opponent) &&
-      (s.result === 'won' || s.result === 'lost' || s.result === 'tied' || s.result === 'prevented') &&
-      (s.returned === undefined || isNames(s.returned)) &&
-      (s.by === undefined || typeof s.by === 'string') &&
-      (s.involved === undefined || isNames(s.involved)) &&
-      (s.cards === undefined || isNames(s.cards)) &&
-      (s.ships === undefined || isNames(s.ships)) &&
-      (s.byHand === undefined || typeof s.byHand === 'string') &&
-      (s.added === undefined || (typeof s.added === 'number' && Number.isFinite(s.added)))
-    );
   if (s.step === 'overcomeToPile')
     return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
   if (s.step === 'exchangeDiscard' && s.into !== undefined) {

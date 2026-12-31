@@ -179,6 +179,9 @@ import type { ForbidInstruction } from './instructions/forbid';
 import type { ReturnInstruction } from './instructions/return';
 import type { RemoveFromGameInstruction } from './instructions/removeFromGame';
 import type { ScoreInstruction } from './instructions/score';
+import type { CombatInstruction } from './instructions/combat';
+import type { JoinInstruction } from './instructions/join';
+import type { PreventEngagementInstruction } from './instructions/preventEngagement';
 
 // The data half of the moved instruction kinds (#3219), re-exported so that no file that imports from here changes.
 export {
@@ -252,6 +255,9 @@ export {
   removeRevealedDilemmasFromGame,
 } from './instructions/removeFromGame';
 export { type ScoreInstruction, score, losePoints, scorePerPick, scorePerUserSpecies } from './instructions/score';
+export { type CombatInstruction, beginCombat, beginEngagement } from './instructions/combat';
+export { type JoinInstruction, joinEngagement } from './instructions/join';
+export { type PreventEngagementInstruction, preventEngagement } from './instructions/preventEngagement';
 
 /** How many cards an examine may take: a fixed number, or one for each different card of the core with a keyword. */
 export type ExamineTakeCount = { kind: 'fixed'; count: number } | { kind: 'differentCoreKeyword'; keyword: string };
@@ -1256,105 +1262,6 @@ export interface ChooseOneInstruction {
   may?: true;
 }
 
-/**
- * The verb begin combat (#2649, Rulebook › Other Important Rules › Combat, pp. 13–14), the effect of an order such as
- * "Destroy this event to begin combat involving your Bajoran Resistance personnel. If you win, score 15 points.". It runs
- * as the stages `stagesOf` gives it, each led by this instruction with its `stage`:
- * - the begin (no `stage`): the player picks a group, an away team or one ship's crew, at a mission that is not a
- *   headquarters mission ("You cannot begin combat at a headquarters mission.", p. 14), where at least `involving.count`
- *   of its unstopped personnel pass `involving.test`. "The combat involves all of your unstopped personnel there"
- *   (p. 13): every unstopped personnel of the group, fixed at the begin. The opponent's personnel are not on the table,
- *   so the player confirms they are there by going on;
- * - `result`: the opponent's total, typed or later supplied by a modelled opponent (#2242), through the one input
- *   `opponentTotal`. "The player with the higher total is the winner. If the totals are tied, there is no winner."
- *   (p. 14). The player's total is the Strength of the involved personnel, every change in effect;
- * - the stages of `ifWin`, only on a win. A part of "If you win, …" with nothing on the table to act on, such as Brutal
- *   Struggle's "randomly kill an opponent's personnel involved" (#2676), is `ifWinByHand`: on a win the result's record
- *   keeps it, and the log and the panel tell the player to do it by hand;
- * - the stages of `otherwise`, only on a loss or a tie (#2653), "If you win, … Otherwise, destroy this event.": "If the
- *   totals are tied, there is no winner." (Other Important Rules › Engagements, p. 14), so a tie runs them too;
- * - `end`: "When combat ends, all your personnel who were involved are stopped." (p. 14), on a win, a loss and a tie.
- *
- * With `engagement` it begins an engagement between ships instead (#2650, Other Important Rules › Engagements, p. 14),
- * on the same stages: "The engagement involves one of your ships (which must be staffed)", at a mission that is not a
- * headquarters mission, picked among those where `involving.test` passes the ship itself ("your [Kli] ship") or at
- * least `involving.count` of its unstopped personnel aboard ("your [Kli] Officer personnel": "You must have at least one
- * [Kli] personnel who has Treachery aboard a ship involved in the engagement."). The player's total is "the Weapons of
- * all your ships involved", the opponent's their Shields, and "When an engagement ends, all your ships and all your
- * personnel that were involved are stopped."
- */
-export interface CombatInstruction {
-  kind: 'combat';
-  /**
-   * The cards the text requires among those involved, "your Bajoran Resistance personnel", and how many. In an
-   * engagement the test reads the ship and its unstopped personnel aboard.
-   */
-  involving: { testText: string; test: DownloadTest[]; count: number };
-  /**
-   * An engagement between ships (#2650), not a combat. `weapons`: the begun ship's change for the engagement only,
-   * "That ship is Weapons +1", from the begin until the end. `costShip` (#2737, The Killers Are Here's "Kill your [TOS]
-   * Assassin aboard your [TOS] ship to begin an engagement involving that ship"): only the ship the order's cost
-   * recorded (`aboard`) may begin it. `placedShip` (#2738, Silent Strike's "place it at a non-headquarters mission … and
-   * begin an engagement involving your personnel aboard that ship"): only the ship an earlier place of the same effect
-   * put on a ship row (`yourShip`, its record's `shipId`); none with no ship placed.
-   */
-  engagement?: { weapons?: number; costShip?: true; placedShip?: true };
-  /**
-   * The begin's tie to the ability's own card (#3068): `atMission`, Metreon Cloud's "Begin an engagement at this
-   * mission", only a group at the mission of the source mission card; `involved`, Limara'Son's "Begin combat involving
-   * this personnel", only a group whose involved personnel hold the source.
-   */
-  source?: 'atMission' | 'involved';
-  /** The instructions of "If you win, …". */
-  ifWin: Exclude<Instruction, CombatInstruction | ChooseOneInstruction>[];
-  /** The words of a part of "If you win, …" the player does by hand, "randomly kill an opponent's personnel involved". */
-  ifWinByHand?: string;
-  /** The words of a part of "Otherwise, …" the player does by hand, on a loss or a tie (#3070), "you lose the game". */
-  otherwiseByHand?: string;
-  /** The instructions of "Otherwise, …" after "If you win, …" (#2653): on a loss or a tie, never on a win. */
-  otherwise?: Exclude<Instruction, CombatInstruction | ChooseOneInstruction>[];
-  /**
-   * The attribute each side totals (#2736): Strength when absent, or `'cost'`, Bar Brawl's "comparing total cost instead
-   * of Strength", the printed cost of each personnel involved.
-   */
-  compare?: 'cost';
-  /**
-   * "When you are about to win, your opponent may prevent this combat and return each personnel involved to their
-   * owners' hands." (#2736, Bar Brawl): `text` its words. When the player's total is higher, the result also asks whether
-   * the opponent prevents it, a second input beside the opponent's total (`opponentPrevents`), so a modelled opponent
-   * (#2242) can supply it later. A prevented combat has no winner and runs neither `ifWin` nor `otherwise`; each involved
-   * personnel still in play returns to the hand, and the end has no one left to stop.
-   */
-  preventable?: { text: string };
-  /** The stage the instruction leads, set by `stagesOf` only: none for the begin. */
-  stage?: 'result' | 'end';
-}
-
-/**
- * The verb join (#2726): one ship of the player's joins the engagement in progress, with the personnel aboard it. "Only
- * staffed ships may join an engagement." (Other Important Rules › Engagements, p. 14) The ship is staffed, at the
- * engagement's mission, and not involved yet. It answers `engagement.begins`, before the result, so the total, the stop
- * at the end and the `inEngagement` span read it among the involved ships (`game/combat.ts`, `runJoin`). Which ship:
- * - `another`: "another one of your ships at that mission joins the engagement." (Render Assistance): the player picks;
- * - `aboard`: "if this personnel is aboard a ship, that ship may join that engagement." (Kurn Squadron Commander): the
- *   ship the trigger's card is aboard, with no input.
- */
-export interface JoinInstruction {
-  kind: 'join';
-  ship: 'another' | 'aboard';
-}
-
-/**
- * "prevent that engagement and stop each personnel and ship involved" (#3069, Malcolm Reed Damaged Security Officer,
- * Rachel Garrett Restoring the Past): the engagement in progress of another effect, before its result, gets the result
- * `prevented`, so no totals are compared, no one wins and neither `ifWin` nor `otherwise` runs, and its end stops each
- * involved ship and personnel. "Any costs of the prevented action remain paid." (Glossary › actions › Response actions,
- * p. 15) It needs no input (`game/combat.ts`, `runPreventEngagement`).
- */
-export interface PreventEngagementInstruction {
-  kind: 'preventEngagement';
-}
-
 /** A card type a `cardTitle` selector of `nameCard` filters on (#2321). */
 export type NameableCardType = 'dilemma' | 'event' | 'personnel';
 
@@ -2246,10 +2153,6 @@ export const addToCombatTotal = (
   ...('own' in by ? { byOwnAttribute: by.own } : { byPickedAttributeOf: by }),
   text,
 });
-/** The verb join (#2726): a ship of the player's joins the engagement in progress. */
-export const joinEngagement = (ship: JoinInstruction['ship']): JoinInstruction => ({ kind: 'join', ship });
-/** "prevent that engagement and stop each personnel and ship involved" (#3069). */
-export const preventEngagement = (): PreventEngagementInstruction => ({ kind: 'preventEngagement' });
 /** The verb place of `count` cards of the hand the player picks, to the bottom of the draw deck in pick order (#2354). */
 export const bottomFromHand = (count: number): PlaceInstruction => ({
   kind: 'place',
@@ -2556,50 +2459,6 @@ export const fromDiscardToDeckBottom = (testText: string, test: DownloadTest[], 
   to: { kind: 'drawDeckBottom' },
 });
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneInstruction => ({ kind: 'chooseOne', options });
-export const beginCombat = (
-  testText: string,
-  test: DownloadTest[],
-  ifWin: CombatInstruction['ifWin'],
-  opts: {
-    count?: number;
-    byHand?: string;
-    otherwise?: CombatInstruction['otherwise'];
-    otherwiseByHand?: string;
-    compare?: CombatInstruction['compare'];
-    preventable?: CombatInstruction['preventable'];
-    source?: CombatInstruction['source'];
-  } = {},
-): CombatInstruction => ({
-  kind: 'combat',
-  involving: { testText, test, count: opts.count ?? 1 },
-  ...(opts.source ? { source: opts.source } : {}),
-  ifWin,
-  ...(opts.byHand ? { ifWinByHand: opts.byHand } : {}),
-  ...(opts.otherwise?.length ? { otherwise: opts.otherwise } : {}),
-  ...(opts.otherwiseByHand ? { otherwiseByHand: opts.otherwiseByHand } : {}),
-  ...(opts.compare ? { compare: opts.compare } : {}),
-  ...(opts.preventable ? { preventable: opts.preventable } : {}),
-});
-export const beginEngagement = (
-  testText: string,
-  test: DownloadTest[],
-  ifWin: CombatInstruction['ifWin'],
-  opts: {
-    weapons?: number;
-    byHand?: string;
-    otherwise?: CombatInstruction['otherwise'];
-    costShip?: true;
-    placedShip?: true;
-    source?: CombatInstruction['source'];
-  } = {},
-): CombatInstruction => ({
-  ...beginCombat(testText, test, ifWin, { byHand: opts.byHand, otherwise: opts.otherwise, source: opts.source }),
-  engagement: {
-    ...(opts.weapons ? { weapons: opts.weapons } : {}),
-    ...(opts.costShip ? { costShip: true as const } : {}),
-    ...(opts.placedShip ? { placedShip: true as const } : {}),
-  },
-});
 /** "Exchange a card in hand with the top card of your deck." (#2023, #2302). */
 export const exchangeWithTop = (): ExchangeInstruction => ({
   kind: 'exchange',
@@ -2898,9 +2757,6 @@ const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean 
     case 'playAsIfInHand':
     case 'searchDilemmaPile':
     case 'chooseOne':
-    case 'combat':
-    case 'join':
-    case 'preventEngagement':
     case 'takeNamedDilemmas':
     case 'chooseValue':
     case 'removeDamage':

@@ -117,6 +117,16 @@ export type StageSubject =
 export const abilityCardOf = (subject: StageSubject): string | undefined =>
   subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
 
+/**
+ * The records of the effect a stage belongs to, before the stage (#2649): a combat's result and end read its begin. Here,
+ * beside `StageSubject`, so that `runStage` and a game half (`game/instructions/combat.ts`) read it.
+ */
+export function recordsSoFar(table: TableState, subject: StageSubject): EffectStepRecord[] {
+  if (subject.kind === 'order' || subject.kind === 'trigger' || subject.kind === 'play') return subject.pending.steps;
+  if (subject.kind === 'resolving') return resolvingTopRecord(table)?.steps ?? [];
+  return [];
+}
+
 type PendingSubjectReader = (state: { table: TableState; log: RecordEntry[] }) => EffectSubject | null;
 
 const PENDING_ABILITIES: PendingSubjectReader[] = [
