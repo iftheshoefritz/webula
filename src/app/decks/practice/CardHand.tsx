@@ -254,10 +254,16 @@ function DraggableFanCard({
   const ringed = selected && !choosing;
   const picked = pick != null;
   // #2998: a card the player can play now has a steady ring of its own; a selection's green ring covers it.
-  const playable = !!useHandPlayable(instance.id)?.playable && !choosing;
+  const handPlayable = useHandPlayable(instance.id);
+  const playable = !!handPlayable?.playable && !choosing;
+  // #3235: the drag shows only a no entry sign, so the reason a card cannot be played now stays here, for a desktop
+  // hover and a screen reader.
+  const notPlayableReason = handPlayable && !handPlayable.playable && !choosing ? handPlayable.reason : undefined;
 
   return (
     <div className="relative pointer-events-auto">
+      {/* jsx-a11y does not know ARIA 1.3's `aria-description` yet; a button supports it (#3235). */}
+      {/* eslint-disable-next-line jsx-a11y/role-supports-aria-props */}
       <button
         ref={setNodeRef}
         {...holdListeners}
@@ -272,6 +278,8 @@ function DraggableFanCard({
         onClick={unoffered ? undefined : onToggleSelect}
         aria-label={pick != null ? `${cardDisplayName(card)}, ${pick + 1} ${pickLabel}` : cardDisplayName(card)}
         aria-pressed={choosing ? pick !== null : undefined}
+        aria-description={notPlayableReason}
+        title={notPlayableReason}
         aria-disabled={unoffered || undefined}
         data-unoffered={unoffered || undefined}
         data-playable={playable || undefined}

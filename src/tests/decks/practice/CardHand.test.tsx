@@ -86,6 +86,25 @@ describe('CardHand', () => {
     expect((open.querySelector('[data-card-id="c1"]') as HTMLElement).style.opacity).toBe('1');
   });
 
+  // #3235: the drag shows only a no entry sign, so the open hand's card keeps the reason.
+  it('gives the reason a card cannot be played as its title and description', () => {
+    const playable = new Map([
+      ['c0', { playable: true as const }],
+      ['c1', { playable: false as const, reason: 'Orders only' }],
+    ]);
+    render(
+      <HandPlayableProvider value={playable}>
+        <Harness instances={makeInstances(3)} initialOpen />
+      </HandPlayableProvider>,
+    );
+    const open = document.body.querySelector('[data-zone="hand"]') as HTMLElement;
+    const notPlayable = open.querySelector('[data-card-id="c1"]') as HTMLElement;
+    expect(notPlayable).toHaveAttribute('title', 'Orders only');
+    expect(notPlayable).toHaveAttribute('aria-description', 'Orders only');
+    expect(open.querySelector('[data-card-id="c0"]')).not.toHaveAttribute('title');
+    expect(open.querySelector('[data-card-id="c2"]')).not.toHaveAttribute('title');
+  });
+
   it('opens on a tap of the closed hand', () => {
     render(<Harness instances={makeInstances(3)} />);
 

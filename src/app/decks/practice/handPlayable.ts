@@ -1,5 +1,6 @@
 // The cards of the hand the player can play at this moment (#2998), which the hand rings (`data-playable`), and for
-// each other card a short reason, which a drag of it shows. Each moment of the turn opens its own cards:
+// each other card a short reason, which the open hand's card button gives as its `title` (#3235); a drag of it shows a
+// no entry sign. Each moment of the turn opens its own cards:
 //
 // | Moment                                         | Playable                                                       |
 // |------------------------------------------------|----------------------------------------------------------------|

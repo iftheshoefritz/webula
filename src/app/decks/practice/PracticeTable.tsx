@@ -138,6 +138,7 @@ import { flatRowMaxOffset } from './flatRowWidths';
 import { useTableSensors } from './panelScrollSensor';
 import CountBadge from './CountBadge';
 import DragCostBadge from './DragCostBadge';
+import DragNotPlayableSign, { dragNotPlayable } from './DragNotPlayableSign';
 import CardListPanel from './CardListPanel';
 import PileCarousel from './PileCarousel';
 import FlatCardRow from './FlatCardRow';
@@ -2958,23 +2959,12 @@ function PracticeDrawContent() {
                     className="rounded-md shadow-md w-14 h-auto"
                     style={PILE_CARD_BORDER_STYLE}
                   />
+                  {/* #3235: a no entry sign when a hand card of the drag cannot be played now. The drop still lands. */}
+                  {dragNotPlayable([draggingInstance.id, ...draggingIds], handPlayable) && <DragNotPlayableSign />}
                   {/* Shows how many cards this drag carries (#677), for a multi-select drag. */}
                   {draggingGroup.length > 1 && <CountBadge count={draggingGroup.length} />}
                   {/* #1839: the expected cost of a drop here that plays. */}
                   {dragCost && <DragCostBadge cost={dragCost.cost} sources={dragCost.sources} counters={currentCounters} />}
-                  {/* #2998: a hand card that cannot be played now says why. The drop still lands. */}
-                  {draggingGroup.length <= 1 &&
-                    (() => {
-                      const playable = handPlayable.get(draggingInstance.id);
-                      return playable && !playable.playable ? (
-                        <div
-                          data-testid="drag-not-playable"
-                          className="absolute top-full left-1/2 mt-1 -translate-x-1/2 whitespace-nowrap rounded bg-bg-raised px-1.5 py-0.5 text-2xs text-text-primary shadow"
-                        >
-                          {playable.reason}
-                        </div>
-                      ) : null;
-                    })()}
                 </div>
               )}
             </DragOverlay>

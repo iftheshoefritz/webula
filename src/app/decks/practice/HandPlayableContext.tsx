@@ -2,8 +2,8 @@
 
 // Whether each card of the hand can be played now (#2998, `handPlayableOf` in `handPlayable.ts`), by instance id.
 // `PracticeTable` provides it, the hand rings each playable card (`HandPlayableRing`), a `CardListPanel` rings a card
-// placed on a core card that plays as if from the hand (#2517), and the drag overlay shows the reason of a card that is
-// not.
+// placed on a core card that plays as if from the hand (#2517), the drag overlay shows a no entry sign on a card that is
+// not (`DragNotPlayableSign`, #3235), and the open hand's card button gives its reason as `title` and `aria-description`.
 
 import { createContext, useContext } from 'react';
 import type { HandPlayable } from './handPlayable';
