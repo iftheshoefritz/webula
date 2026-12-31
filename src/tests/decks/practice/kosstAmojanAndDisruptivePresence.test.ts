@@ -185,6 +185,16 @@ describe('Disruptive Presence (#2531)', () => {
     expect(redone.table.discard.find((c) => c.id === 'h2' || c.id === 'dKli')!.id).toBe(discarded);
   });
 
+  // The stage downloads, shuffles and discards at random (#3222): its action carries both the shuffle's order and the
+  // discard's roll, and an action that has both keeps both.
+  it('rolls both the order of the shuffle and the random discard of one stage', () => {
+    const paid = step(resolving(table(hand, deck)), { type: 'effectStep', ids: ['kli'] });
+    const rolled = withShuffleOrders(paid.table, { type: 'effectStep', ids: ['dKli'] }, paid.log);
+    expect(rolled).toEqual(expect.objectContaining({ order: expect.any(Array), roll: expect.any(Number) }));
+    const kept = { type: 'effectStep' as const, ids: ['dKli'], order: ['dRom', 'dShip', 'dDual'], roll: 0.5 };
+    expect(withShuffleOrders(paid.table, kept, paid.log)).toEqual(expect.objectContaining({ order: kept.order, roll: 0.5 }));
+  });
+
   it('refuses a download stage that carries no roll while the hand holds a card', () => {
     const paid = step(resolving(table(hand, deck)), { type: 'effectStep', ids: ['kli'] });
     expect(gameReducer(paid, { type: 'effectStep', ids: ['dKli'], order: ['dRom', 'dShip', 'dDual'] })).toBe(paid);

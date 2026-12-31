@@ -5,7 +5,7 @@ import { pendingPlayEffectOf } from '../../../app/decks/practice/game/pending';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { searchDilemmaCandidates } from '../../../app/decks/practice/game/searchDilemmaPile';
-import { discardedCardsOf } from '../../../app/decks/practice/game/toDiscardPile';
+import { discardedCardsOf } from '../../../app/decks/practice/game/instructions/discard';
 import { playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
 import { cardDefinitionOf } from '../../../lib/cards';
 import { isAutomaticInstruction } from '../../../lib/effectSteps';

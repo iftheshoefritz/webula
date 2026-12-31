@@ -354,11 +354,11 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
       const chosen = Array.isArray(action.ids) ? action.ids : [];
       return { ...action, order: shuffledIds(table.dilemmaPile.filter((c) => !chosen.includes(c.id))) };
     }
-    // The roll of a moved kind (#3217), such as a draw of dilemmas, from its game half (`game/instructions/`).
-    if (!action.order) {
-      const rolled = movedRollOf(steps, table, action);
-      if (rolled) return rolled;
-    }
+    // The rolls of the moved kinds (#3217), from their game halves (`game/instructions/`). A draw of dilemmas' order is the
+    // stage's, so it ends here; a random discard's roll (#3222, Disruptive Presence) goes on to the shuffle's order.
+    const rolled = movedRollOf(steps, table, action);
+    if (rolled && rolled.order !== action.order) return rolled;
+    if (rolled) out = rolled;
     // A stage that shuffles the dilemma pile (#2026) gets the order of the cards that stay in it: Krim's take of the named
     // copies (with `removeOne`, the first copy, #2513), and a shuffle after a reveal of the pile's top (#2308, Joachim),
     // less the cards revealed this way that the stage removes from the game. Undo, redo and a reload replay the order the action carries.
@@ -377,12 +377,12 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
           : revealedThisWayOf(table, steps).removed
         ).map((c) => c.id),
       );
-      return { ...action, order: shuffledIds(table.dilemmaPile.filter((c) => !leaving.has(c.id))) };
+      return { ...out, order: shuffledIds(table.dilemmaPile.filter((c) => !leaving.has(c.id))) };
     }
     // Yelgrun Blunt Negotiator's exchange of the whole hand (#3055) carries the order the hand is shuffled in.
     const exchanged = instructionOf(steps, 'exchange');
     if (!action.order && exchanged?.original.place.kind === 'hand' && exchanged.original.all)
-      return { ...action, order: shuffledIds(table.hand) };
+      return { ...out, order: shuffledIds(table.hand) };
     if (!action.order && steps.some((s) => s.kind === 'shuffle')) {
       // The cards a take into the draw deck takes (Elder T'Pol, #2282, #2360), a place of the discard pile's cards (#2015,
       // #2359, Three of Nine Tactician Drone), or an exchange of the discard pile (#2303, Observation Drone), join the draw
@@ -418,17 +418,13 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
             ];
       out = { ...out, order: shuffledIds([...table.drawDeck.filter((c) => !leaving.includes(c.id)), ...joining]) };
     }
-    // A random discard from the hand (#2531, Disruptive Presence) carries the roll, so undo, redo and a reload discard
-    // the same card.
     // A removal of a random card of a source (#2689, Warrior's Resolve), and a return of a random personnel present
-    // (#2784, Rachel Garrett), carry their roll the same way.
+    // (#2784, Rachel Garrett), carry their roll, so undo, redo and a reload take the same card. A random discard from the
+    // hand rolls in its game half (#3222, `game/instructions/discard.ts`).
     if (
       out.roll === undefined &&
       steps.some(
-        (s) =>
-          (s.kind === 'return' && s.of.kind === 'randomPresent') ||
-          (s.kind === 'discard' && s.of.kind === 'randomFromHand') ||
-          (s.kind === 'removeFromGame' && s.of.kind === 'randomFromSource'),
+        (s) => (s.kind === 'return' && s.of.kind === 'randomPresent') || (s.kind === 'removeFromGame' && s.of.kind === 'randomFromSource'),
       )
     )
       out = { ...out, roll: Math.random() };

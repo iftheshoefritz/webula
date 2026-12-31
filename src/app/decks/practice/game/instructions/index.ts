@@ -10,11 +10,14 @@
 import { isMovedInstruction, type MovedInstruction } from '../../../../../lib/instructions';
 import type { Instruction } from '../../../../../lib/effectSteps';
 import type { TableState } from '../../tableReducer';
+import { destroyRunner, type DestroyRecord } from './destroy';
+import { discardRunner, type DiscardRecord } from './discard';
 import { drawRunner, type DrawRecord } from './draw';
+import { killRunner, type KillRecord } from './kill';
 import type { EffectStepAction, InstructionRunner, RecordSpec } from './stage';
 
 /** The records of the stages each moved kind leads, by kind: a moved kind with no entry is a type error here. */
-type MovedRecordOf = { draw: DrawRecord };
+type MovedRecordOf = { draw: DrawRecord; discard: DiscardRecord; kill: KillRecord; destroy: DestroyRecord };
 
 /** The record of a stage that a moved kind leads, one member for each name. */
 export type MovedRecord = MovedRecordOf[keyof MovedRecordOf];
@@ -30,11 +33,17 @@ type InstructionRunners = { [K in MovedInstruction['kind']]: InstructionRunner<E
 // The runners, one entry for each moved kind: a moved kind with no entry is a type error here.
 const runners = (): InstructionRunners => ({
   draw: drawRunner,
+  discard: discardRunner,
+  kill: killRunner,
+  destroy: destroyRunner,
 });
 
 // The record specs, each moved record name owned by exactly one runner: a missing name is a type error here.
 const recordSpecs = (): RecordSpecs => ({
   ...drawRunner.records,
+  ...discardRunner.records,
+  ...killRunner.records,
+  ...destroyRunner.records,
 });
 
 /** The game half of a moved instruction's kind. */
@@ -60,12 +69,20 @@ export const movedRecordIsValid = (name: MovedRecordName, s: Record<string, unkn
 export const movedRecordClauses = (s: MovedRecord, event?: string): string[] =>
   (recordSpecs()[s.step] as RecordSpec<MovedRecord>).clauses(s, event);
 
-/** The action with the roll of the first moved instruction of `steps` that rolls one, or undefined (`withShuffleOrders`). */
+/**
+ * The action with the rolls of the moved instructions of `steps` (`withShuffleOrders`), each on the action the ones before
+ * it gave, or undefined when none rolls. A roll that sets the action's `order`, such as a draw of dilemmas' shuffle, ends
+ * it: that order is the stage's. A roll that sets no order, such as a random discard's `roll` (#3222), goes on.
+ */
 export function movedRollOf(steps: readonly Instruction[], table: TableState, action: EffectStepAction): EffectStepAction | undefined {
+  let out: EffectStepAction | undefined;
   for (const step of steps) {
     if (!isMovedInstruction(step)) continue;
-    const rolled = runnerOf(step).roll?.(step, table, action);
-    if (rolled) return rolled;
+    const before = out ?? action;
+    const rolled = runnerOf(step).roll?.(step, table, before);
+    if (!rolled) continue;
+    out = rolled;
+    if (rolled.order !== before.order) return out;
   }
-  return undefined;
+  return out;
 }

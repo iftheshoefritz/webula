@@ -9,7 +9,8 @@ import type { EffectStepRecord, RecordEntry } from '../../../app/decks/practice/
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { initialGameState, type GameState } from '../../../app/decks/practice/game/state';
 import { runUnstop } from '../../../app/decks/practice/game/stop';
-import { killMoves, runDestroy } from '../../../app/decks/practice/game/toDiscardPile';
+import { killMoves } from '../../../app/decks/practice/game/toDiscardPile';
+import { runDestroy } from '../../../app/decks/practice/game/instructions/destroy';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';

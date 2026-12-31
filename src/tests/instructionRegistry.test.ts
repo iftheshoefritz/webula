@@ -1,7 +1,22 @@
 // The registry of the data halves (#3219): a moved kind answers from its module, and a kind that the code does not know,
 // such as one of an old saved game, gets the result of the `switch` as before.
 
-import { drawForSetAside, drawPerPick, drawUpTo, draw, isAutomaticInstruction, type Instruction } from '../lib/effectSteps';
+import {
+  destroyEvent,
+  destroyThis,
+  discardFromHand,
+  discardRandomFromHand,
+  discardTopByDownloadedCost,
+  drawForSetAside,
+  drawPerPick,
+  drawUpTo,
+  draw,
+  isAutomaticInstruction,
+  kill,
+  killRandom,
+  killThis,
+  type Instruction,
+} from '../lib/effectSteps';
 import { isMovedInstruction } from '../lib/instructions';
 
 describe('isAutomaticInstruction with the registry (#3219)', () => {
@@ -10,6 +25,18 @@ describe('isAutomaticInstruction with the registry (#3219)', () => {
     expect(isAutomaticInstruction(drawPerPick())).toBe(true);
     expect(isAutomaticInstruction(drawUpTo(2))).toBe(false);
     expect(isAutomaticInstruction(drawForSetAside())).toBe(false);
+  });
+
+  it('answers a discard, a kill and a destroy from their modules, as the switch did (#3222)', () => {
+    expect(isAutomaticInstruction(discardTopByDownloadedCost())).toBe(true);
+    expect(isAutomaticInstruction({ kind: 'discard', of: { kind: 'drawDeckBottom', count: 2 } })).toBe(true);
+    expect(isAutomaticInstruction(discardRandomFromHand())).toBe(true);
+    expect(isAutomaticInstruction(discardFromHand(1))).toBe(false);
+    expect(isAutomaticInstruction(killThis())).toBe(true);
+    expect(isAutomaticInstruction(killRandom())).toBe(false);
+    expect(isAutomaticInstruction(kill(2, 'personnel', []))).toBe(false);
+    expect(isAutomaticInstruction(destroyThis())).toBe(true);
+    expect(isAutomaticInstruction(destroyEvent())).toBe(false);
   });
 
   it.each(['noSuchKind', 'toString', 'constructor', '__proto__'])('gives false for the unknown kind %s', (kind) => {

@@ -92,10 +92,20 @@ function gameHalfBreaches(path: string, source: string): string[] {
 }
 
 /** The data halves the rule must find, so that an empty or moved folder cannot pass in silence. */
-const EXPECTED = ['src/lib/instructions/draw.ts'];
+const EXPECTED = [
+  'src/lib/instructions/destroy.ts',
+  'src/lib/instructions/discard.ts',
+  'src/lib/instructions/draw.ts',
+  'src/lib/instructions/kill.ts',
+];
 
 /** The game halves the rule must find. */
-const EXPECTED_GAME = ['src/app/decks/practice/game/instructions/draw.ts'];
+const EXPECTED_GAME = [
+  'src/app/decks/practice/game/instructions/destroy.ts',
+  'src/app/decks/practice/game/instructions/discard.ts',
+  'src/app/decks/practice/game/instructions/draw.ts',
+  'src/app/decks/practice/game/instructions/kill.ts',
+];
 
 function missingHalves(files: string[], expected: string[] = EXPECTED): string[] {
   const found = new Set(files.map((path) => relative(ROOT, path)));

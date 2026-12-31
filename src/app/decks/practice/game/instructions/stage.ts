@@ -9,7 +9,7 @@ import type { CostBound, Instruction, NameCardOf } from '../../../../../lib/effe
 import type { ResolveStep } from '../../ResolvingPanel';
 import type { EffectStepRecord, EffectStepTail, RecordEntry } from '../record/entries';
 import type { EffectStepInput, GameAction, GameState } from '../state';
-import type { PendingOrder, PendingPlayEffect, PendingTrigger } from '../pending';
+import type { PendingOrder, PendingPlayEffect, PendingTrigger, StageSubject } from '../pending';
 
 /**
  * The state of one stage while `runStage` applies its instructions in order. Each instruction reads what the ones
@@ -52,6 +52,16 @@ export interface StageRun {
 
   /** The table as the stage started, before its first instruction. */
   readonly start: TableState;
+  /**
+   * The game as the stage started (#3222), set by `runStage`: a half reads the subject's entries in its log, such as the
+   * order's recorded cost (`destroy`).
+   */
+  readonly state: GameState;
+  /**
+   * What the stage belongs to (#3222), set by `runStage`: the resolving event, a play, an order, a trigger, a mission's
+   * spend or a state effect. `discard`, `kill` and `destroy` read it, such as the ability's own card (`abilityCardOf`).
+   */
+  readonly subject: StageSubject;
   /** Whether the instruction is the stage's first, the one that reads the player's input. Set by the loop. */
   lead: boolean;
   /** Whether a mission of the player is completed as the stage starts. */
@@ -87,6 +97,8 @@ export interface PromptContext {
   pendingTrigger: PendingTrigger | null;
   /** Whether a mission of the player is completed. */
   anyMissionCompleted: boolean;
+  /** The stage's instructions, its lead first (#3222): a discard's prompt reads the draw after it. Set by `stageView`. */
+  steps: readonly Instruction[];
   /** The titles a `nameCard` offers, and what it names (#2135). */
   nameCardOptionsOf: (of: NameCardOf, sourceId?: string) => { what: string; titles: string[] };
   /** The option a `chooseOne` with costs has chosen and not yet paid (#2567). Page state, cleared with the payment. */

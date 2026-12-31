@@ -769,8 +769,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
     // A moved kind's record (#3217) has its clauses in its game half (`game/instructions/`).
     if (isMovedRecord(s)) return movedRecordClauses(s, event);
     switch (s.step) {
-      case 'discard':
-        return [`discarded ${s.cards.length ? cardsText(s.cards) : 'no card'}`];
       case 'bottom':
         return s.count > 0 ? [`put ${cardsCountText(s.count)} on the ${s.top ? 'top' : 'bottom'} of the draw deck`] : [];
       case 'examine':
@@ -969,11 +967,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [`named ${s.named}`];
       case 'unstop':
         return [`unstopped ${s.cards.length ? cardsText(s.cards) : 'no one'}`];
-      case 'kill':
-        // Flaw in the Plan's order (#2696): "killed Invented Officer and Invented Medic".
-        return [`killed ${s.cards.length ? cardsText(s.cards) : 'no one'}`];
-      case 'killRandom':
-        return [`killed ${s.cards.length ? cardsText(s.cards) : 'no one'} at random`];
       case 'fromDiscard':
         if (s.fromDeck)
           return [
@@ -1085,10 +1078,6 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
             ? `placed ${s.card} beneath ${s.mission}`
             : `kept ${s.card} where it was, with no mission of that title to place it beneath`,
         ];
-      case 'destroy':
-        // The event's own destroy (#2543): the entry's end says it, "and At What Cost? went to the discard pile".
-        if ('thisEvent' in s) return [];
-        return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
       case 'modify':
         // Preeminent Precision, Face Off (#2557): "made U.S.S. Defiant Range +2", "made Joret Dal attributes +1".
         return [modifiedText(s)];

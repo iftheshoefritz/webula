@@ -1,11 +1,10 @@
 import { SKILLS } from '../../../lib/missionRequirements';
 import { shownCardsOf } from './game/show';
 import { searchDilemmaCandidates } from './game/searchDilemmaPile';
-import { drawWanted } from './game/instructions/draw';
 import { isMovedInstruction, runnerOf } from './game/instructions';
 import { tableViewOf } from './tableView';
 import { coreEventsOf, examinedCardsOf, revealedThisWayOf, withExamineCount } from './game/examine';
-import { costDiscardedIdsOf, discardedCountOf, downloadedCostOf } from './game/record/entries';
+import { costDiscardedIdsOf, discardedCountOf } from './game/record/entries';
 import {
   coreExchangeCandidatesOf,
   discardExchangeCandidatesOf,
@@ -32,7 +31,6 @@ import { takeCandidates } from './game/take';
 import { downloadedShipOf } from './game/download';
 import { cardName } from './game/record/entryFor';
 import { returnPersonnelCandidates } from './game/returnToHand';
-import { killPickCount, orderKillCandidatesOf } from './game/toDiscardPile';
 import {
   pendingPlayEffectOf,
   pendingOrderOf,
@@ -44,7 +42,6 @@ import {
   faceExchangeCandidatesOf,
   effectSubjectOf,
   triggerUnstopCandidatesOf,
-  costRecordBound,
   orderLeftPresent,
   costRecordDiscardedCost,
   eventDownloadOf,
@@ -53,14 +50,8 @@ import { useState } from 'react';
 import {
   type RevealedThisWayOf,
   EffectStage,
-  instructionOf,
-  discardableFromHand,
   handCount,
-  fromHandWithCount,
-  missionsCounted,
   examinesDrawDeck,
-  eventsCostBoundOf,
-  eventsInPlayTest,
   examineTakeMax,
   examineTakeMin,
   examineTakes,
@@ -194,6 +185,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       pendingOrder,
       pendingTrigger,
       anyMissionCompleted,
+      steps: stage.steps,
       nameCardOptionsOf,
       optionPick,
       setOptionPick,
@@ -201,93 +193,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
     // A moved kind (#3217) has its prompt in its game half (`game/instructions/`).
     if (isMovedInstruction(step)) return runnerOf(step).prompt(step, ctx);
     switch (step.kind) {
-      case 'discard': {
-        // The verb discard (#2353): the hand's pick has a panel, the top of the draw deck none; where the top leads its
-        // stage (#2554, Vendetta's option "place it in your discard pile"), a confirm.
-        // Kira Nerys Rescuer (#2911): the bottom of the draw deck, a confirm too.
-        if (step.of.kind === 'drawDeckBottom')
-          return {
-            step: 'orderCost',
-            task: step.of.count === 1 ? 'Discard the bottom card of your deck' : `Discard the bottom ${step.of.count} cards of your deck`,
-            action: 'Discard',
-            count: 0,
-            noPick: true,
-            cards: [],
-            onPay: () => send({}),
-          };
-        if (step.of.kind === 'drawDeckTop')
-          return {
-            step: 'orderCost',
-            task: step.of.count === 1 ? 'Discard the top card of your deck' : `Discard the top ${step.of.count} cards of your deck`,
-            action: 'Discard',
-            count: 0,
-            noPick: true,
-            cards: [],
-            // A cost is paid in full or not at all (#2872, Broca "Leader" of the Cardassian Union).
-            ...(step.of.cost && typeof step.of.count === 'number' && table.drawDeck.length < step.of.count ? { accepts: () => false } : {}),
-            onPay: () => send({}),
-          };
-        // First Unstable (#2849): a random discard that leads its stage, a "may" cost, is a confirm; the page rolls it.
-        if (step.of.kind === 'randomFromHand')
-          return {
-            step: 'orderCost',
-            task: 'Discard a random card from hand',
-            action: 'Discard',
-            count: 0,
-            noPick: true,
-            cards: [],
-            onPay: () => send({}),
-          };
-        if (step.of.kind !== 'fromHand') return undefined;
-        // Amaros Freedom Fighter (#2877): any number of the cards of the hand that pass the test.
-        if (step.of.anyNumber) {
-          const cards = discardableFromHand(step.of, table.hand);
-          return {
-            step: 'orderCost',
-            task: 'Discard any number of cards from hand',
-            action: 'Discard',
-            count: cards.length,
-            upTo: true,
-            cards,
-            onPay: (ids) => send({ ids }),
-          };
-        }
-        // Rescue Captives (#2548): any number of cards, up to as many as the opponent's brig holds of the player's.
-        if (step.of.upToSource) {
-          const most = Math.min(sourceCardsOf(table, step.of.upToSource).length, discardableFromHand(step.of, table.hand).length);
-          return {
-            step: 'orderCost',
-            task: `Discard up to ${most} card${most === 1 ? '' : 's'} from hand to take as many of your personnel from ${cardSourceText(step.of.upToSource)}`,
-            action: 'Discard',
-            count: most,
-            upTo: true,
-            cards: discardableFromHand(step.of, table.hand),
-            onPay: (ids) => send({ ids }),
-          };
-        }
-        // A discard of one card to draw (#1745): Downfallen Civilization draws 3 while no mission slot is completed.
-        const drawAfter = instructionOf(stage.steps.slice(1), 'draw');
-        if (drawAfter && step.of.count === 1)
-          return {
-            step: 'discardDraw',
-            draw: drawWanted(drawAfter.count, { anyCompleted: anyMissionCompleted }) ?? 0,
-            // A discard with a test (#2872, Trellium-D's "non-personnel card") lists only the cards that pass it.
-            hand: discardableFromHand(step.of, table.hand),
-            ...(table.hand.length ? { handHeld: true as const } : {}),
-            onDiscardDraw: (id) => send({ ids: [id] }),
-          };
-        // A discard with a test (#1904, Six of Ten) lists only the cards of the hand that pass it.
-        const hand = discardableFromHand(step.of, table.hand);
-        // Allies on the Inside (#2603): as many as the printed cost of the card the order's download took; Drapanas
-        // Outbreak Historian (#2875): two for each completed mission.
-        const of = fromHandWithCount(step.of, {
-          downloadedCost: pendingOrder ? downloadedCostOf(pendingOrder.steps) : 0,
-          completedMissions: table.missions.filter((s) => s.completed === true).length,
-          // Rhomboid Dronegar Sector (#2863): one for each headquarters mission.
-          missionsCounted: (test) => missionsCounted(tableViewOf(table), test),
-        });
-        return { step: 'discardFromHand', count: handCount(of, hand.length), hand, onDiscard: (ids) => send({ ids }) };
-      }
       case 'examine': {
         // The verb examine on a dilemma selector (#2307): the cards shown and left where they are. Math is Just Another
         // Language's dilemma stack (#2187), Cold Calculations' unchosen dilemmas (#2177).
@@ -1158,71 +1063,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onPay: (ids) => send({ ids }),
         };
       }
-      case 'destroy': {
-        // The verb destroy of the player's pick (#2347), the panel's words the selector's. This card needs no input.
-        const of = step.of;
-        // At What Cost?'s "Destroy this event." (#2543) is a confirm, so the player makes the play's choice (+7) first,
-        // and Cancel stays until then.
-        if (of.kind === 'thisCard' && !pendingTrigger) {
-          return {
-            step: 'orderCost',
-            task: 'Destroy this event',
-            action: 'Destroy',
-            count: 0,
-            noPick: true,
-            cards: [],
-            onPay: () => send({}),
-          };
-        }
-        if (of.kind !== 'eventsInPlay') return undefined;
-        // Desperate Sacrifice (#2558): the player picks the events to keep, and the rest are destroyed. With no more than
-        // `keep` events, a confirm keeps them all.
-        if (of.keep !== undefined) {
-          const events = destroyEventCandidates(table);
-          if (events.length <= of.keep) {
-            return {
-              step: 'orderCost',
-              task: events.length ? 'Keep each of your events' : 'You command no other event',
-              action: 'Done',
-              count: 0,
-              noPick: true,
-              cards: [],
-              onPay: () => send({ ids: events.map((c) => c.id) }),
-            };
-          }
-          return {
-            step: 'orderCost',
-            task: `Choose ${of.keep} of your events to keep; destroy each other event`,
-            action: 'Keep',
-            count: of.keep,
-            cards: events,
-            onPay: (ids) => send({ ids }),
-          };
-        }
-        // Azetbur Visionary Chancellor (#2282): exactly `count` events of the test.
-        if (of.exactly) {
-          return {
-            step: 'orderCost',
-            task: `Destroy ${of.exactly.count} of your ${of.exactly.testText}`,
-            action: 'Destroy',
-            count: of.exactly.count,
-            cards: destroyEventCandidates(table, of.exactly.test),
-            onPay: (ids) => send({ ids }),
-          };
-        }
-        // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none. Signs of Sentience
-        // (#2555): only an event of a cost below the count its reveal of the hand recorded; Vorta Discipline (#2646): of a
-        // cost equal to or less than the cost of the personnel its cost killed.
-        const used = pendingOrder ? game.log[pendingOrder.entry] : undefined;
-        const costBound = eventsCostBoundOf(of);
-        const bound = costBound && used?.kind === 'orderUsed' ? costRecordBound(used.cost, costBound) : 0;
-        return {
-          step: 'destroyEvent',
-          events: destroyEventCandidates(table, eventsInPlayTest(of, bound)),
-          placeOf: (id) => inPlayPlaceOf(table, id),
-          onDestroy: (id) => send({ ids: id ? [id] : [] }),
-        };
-      }
       case 'modify': {
         // Kathryn Janeway Mostly Assimilated (#2949): any skill.
         if (step.gainsSkillOf?.kind === 'anySkill')
@@ -1578,34 +1418,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
                 },
               }
             : {}),
-        };
-      }
-      case 'kill': {
-        // Yassim Vocal Martyr's order (#3043): the ability's own card, a confirm.
-        if (step.of.kind === 'thisCard')
-          return {
-            step: 'orderCost',
-            task: 'Kill this personnel',
-            action: 'Kill',
-            count: 0,
-            noPick: true,
-            cards: [],
-            onPay: () => send({}),
-          };
-        // Flaw in the Plan's order (#2696): exactly `upTo` of the candidates, or each when fewer; a confirm with none.
-        if (step.of.kind !== 'picked' || !pendingOrder) return undefined;
-        const of = step.of;
-        const cards = orderKillCandidatesOf(table, of);
-        const wanted = killPickCount(of, cards.length);
-        return {
-          step: 'orderCost',
-          task: `Kill ${of.exactly ? of.upTo : `up to ${of.upTo}`} ${of.testText}`,
-          action: 'Kill',
-          count: wanted ?? of.upTo,
-          ...(wanted === undefined ? { upTo: true as const } : {}),
-          ...(cards.length ? {} : { noPick: true as const }),
-          cards,
-          onPay: (ids) => send({ ids }),
         };
       }
       case 'unstop': {

@@ -310,11 +310,13 @@ pile, lives beside the cards' models. A literal that only happens to equal a tit
 A kind of instruction is moved (#3167) when it has two files: its data half in `src/lib/instructions/` (the types,
 the builders, `follows`) and its game half in `src/app/decks/practice/game/instructions/` (the run, the prompt,
 `leadsWithoutInput`, its records with their check and their log text, and its random roll), each with an entry
-in its folder's registry, `index.ts`. Today only `draw` is moved (#3219, #3217). Every other kind is still a case of
+in its folder's registry, `index.ts`. Today `draw` (#3219, #3217), `discard`, `kill` and `destroy` (#3222) are moved.
+Every other kind is still a case of
 the old `switch` at each site (`isAutomaticInstruction`, `runStage`, `stageNeedsNoInput`, `stageView`,
 `recordStepName`, `effectStageClauses`, `isEffectStepRecord`, `withShuffleOrders`), which asks the registry first
 and runs over the kinds not moved. What crosses kinds is in the contracts of `game/instructions/stage.ts`:
-`StageRun` for `runStage`'s loop and `PromptContext` for `stageView`. `src/tests/instructionBoundary.test.ts` keeps
+`StageRun` for `runStage`'s loop, with the game and the subject as the stage started, and `PromptContext` for
+`stageView`. The verbs discard, kill and destroy share the move primitive of `game/toDiscardPile.ts`. `src/tests/instructionBoundary.test.ts` keeps
 each half to its imports.
 
 #### Verbs, not one card's wording

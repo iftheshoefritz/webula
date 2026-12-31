@@ -168,7 +168,10 @@ import { missions, requiresSkill, type Condition, type ConditionAt, type TableRe
 import { unhandledKind } from './unhandledKind';
 import type { DrawCount, DrawInstruction } from './instructions/draw';
 import { isMovedInstruction, specOf, type MovedInstruction } from './instructions';
-import { coverUsers } from './instructions/shared';
+import { coverUsers, type EventsInPlayOf, type FromHand } from './instructions/shared';
+import type { DiscardInstruction } from './instructions/discard';
+import type { KillInstruction } from './instructions/kill';
+import type { DestroyInstruction } from './instructions/destroy';
 
 // The data half of the moved instruction kinds (#3219), re-exported so that no file that imports from here changes.
 export {
@@ -191,7 +194,25 @@ export {
   drawPerPick,
   drawForSetAside,
 } from './instructions/draw';
-export { coverUsers } from './instructions/shared';
+export { coverUsers, type EventsInPlayOf, type FromHand } from './instructions/shared';
+export {
+  type DiscardOf,
+  type DrawDeckBottomDiscard,
+  type DrawDeckTopDiscard,
+  type DiscardInstruction,
+  discardFromHand,
+  discardRandomFromHand,
+  discardTopByDownloadedCost,
+} from './instructions/discard';
+export { type KillOf, type KillPickedOf, type KillInstruction, kill, killRandom, killThis } from './instructions/kill';
+export {
+  type DestroyOf,
+  type DestroyInstruction,
+  destroyEvent,
+  destroyEvents,
+  destroyThis,
+  destroyNeedsNoPick,
+} from './instructions/destroy';
 
 /** How many cards an examine may take: a fixed number, or one for each different card of the core with a keyword. */
 export type ExamineTakeCount = { kind: 'fixed'; count: number } | { kind: 'differentCoreKeyword'; keyword: string };
@@ -780,46 +801,6 @@ export interface ShuffleInstruction {
   unlessHandHolds?: string;
 }
 
-/**
- * N cards of the hand the player picks (#2340, #2353), or the whole hand when it holds fewer; with a test only those
- * that pass it (#1904): "a card from hand that has a cost of 4 or more". The selector of a discard instruction and of a cost's
- * discard or place (`HandPick`, `costSteps.ts`, which adds its panel words).
- */
-export interface FromHand {
-  kind: 'fromHand';
-  count: number;
-  test?: DownloadTest[];
-  /**
-   * "Discard any number of cards from hand to take an equal number of your personnel from your opponents' brigs"
-   * (#2548, Rescue Captives): any number of cards, from 0 up to the cards the source holds, the player's pick; `count`
-   * is not read. A place of `fromSource` with `perPick` after it takes as many cards of its source.
-   */
-  upToSource?: CardSource;
-  /**
-   * "Download a Dissident personnel, then discard cards from hand equal to that personnel's cost" (#2603, Allies on the
-   * Inside): as many cards as the printed cost of the card the effect's download took, which its record keeps
-   * (`downloadedCost`); `count` is not read. With no download, none. A discard instruction's only, never a cost's.
-   */
-  byDownloadedCost?: true;
-  /**
-   * "Then discard two cards from hand for each completed mission you command" (#2875, Drapanas Outbreak Historian): this
-   * many cards for each mission slot of the player marked completed, read when the stage runs; `count` is not read. With
-   * none completed, none. A discard instruction's only, never a cost's.
-   */
-  perCompletedMission?: number;
-  /**
-   * "they must discard a card from hand for each [H] mission they command" (#2863, Rhomboid Dronegar Sector): `each`
-   * cards for each mission of the player that passes `test` (`missionsCounted`), read when the stage runs; `count` is not
-   * read. With no such mission, none. A discard instruction's only, never a cost's.
-   */
-  perMission?: { each: number; test: PerMissionTest };
-  /**
-   * "discard any number of [Maq] cards from hand" (#2877, Amaros Freedom Fighter): any number of the cards that pass
-   * the test, from 0 up to all of them, the player's pick; `count` is not read. A discard instruction's only, never a cost's.
-   */
-  anyNumber?: true;
-}
-
 /** Whether the instructions hold a discard whose count is the printed cost of the card a download took (#2603). */
 export const readsDownloadedCost = (steps: readonly Instruction[]): boolean =>
   steps.some((s) => s.kind === 'discard' && s.of.kind === 'fromHand' && s.of.byDownloadedCost === true);
@@ -840,53 +821,6 @@ export const fromHandWithCount = (
       : of.perMission !== undefined
         ? { ...of, count: of.perMission.each * read.missionsCounted(of.perMission.test) }
         : of;
-
-/**
- * Which cards a discard takes (#2329, `DiscardInstruction`): `drawDeckTop`, the top of the draw deck, a fixed `count` or as
- * many as the printed cost of the card the download before it took (#1904, Quintessence), as many as the deck holds;
- * `fromHand` (#2353), the cards of the hand the player picks; or `randomFromHand` (#2531, Disruptive Presence's "then
- * discard a random card from hand"), one card of the hand as the instructions before it leave it, at random, which the page
- * rolls before the dispatch (`withShuffleOrders`), so undo, redo and a reload discard the same card. Glossary ›
- * selections (p. 19): "When a card is to be chosen by random selection, shuffle together all eligible cards … and let
- * your opponent indicate a single card, at random". A resolving event is not in the hand, so never a candidate; an
- * empty hand discards nothing.
- */
-export type DiscardOf = DrawDeckTopDiscard | DrawDeckBottomDiscard | FromHand | { kind: 'randomFromHand' };
-
-/**
- * The bottom of the draw deck a discard takes (#2911, Kira Nerys Rescuer's "place the bottom two cards of your deck in
- * your discard pile"): the bottom `count` cards, as many as the deck holds, with no pick.
- */
-export interface DrawDeckBottomDiscard {
-  kind: 'drawDeckBottom';
-  count: number;
-}
-
-/** The top of the draw deck a discard takes (`DiscardOf`). */
-export interface DrawDeckTopDiscard {
-  kind: 'drawDeckTop';
-  // `perPick` (#3056, Robin Lefler Mission Specialist's "Discard a card from the top of your deck for each personnel
-  // beamed this way"): one for each card the stage's lead moved, as many as the deck holds.
-  count: number | { kind: 'downloadedCost' } | { kind: 'perPick' };
-  /**
-   * A cost (#2872, Broca "Leader" of the Cardassian Union's "you may discard the top six cards of your deck to score 5
-   * points"): "The costs for an action are usually listed before the word 'to'" (Glossary › actions, p. 15), and a cost
-   * is paid in full or not at all, so with fewer than `count` cards in the deck the stage is refused. Absent: as many as
-   * the deck holds.
-   */
-  cost?: true;
-}
-
-/**
- * The verb discard (#2329, Play and Draw Cards › Important Game Terms, p. 9): "Discard means that the card comes from
- * a player's hand or deck." The cards of `of` to the discard pile. The top of the draw deck needs no input, so it runs
- * with the instruction before; cards of the hand are the player's pick, a stage of their own, a "may" with `may`.
- */
-export interface DiscardInstruction {
-  kind: 'discard';
-  of: DiscardOf;
-  may?: boolean;
-}
 
 export interface ScoreInstruction {
   kind: 'score';
@@ -914,52 +848,6 @@ export interface ScoreInstruction {
    * Terms, p. 9), the missions too.
    */
   ifCommandsMission?: 'planet' | 'space';
-  may?: boolean;
-}
-
-/**
- * Which personnel a kill takes (#2329, `KillInstruction`):
- * - `picked`: "Kill up to three of your [NA] Honor personnel at this mission." (#1909, Ba'ku Planet): the player picks up
- *   to `upTo` of their personnel at the mission, stopped or not, never the brig, that pass a test of the download's
- *   fields;
- * - `randomAboutToFace`: "randomly select one of those personnel to be killed" (#2185, Empok Nor Deadly Salvage): one of
- *   the unstopped personnel about to face the dilemma, at random (Glossary › selections, p. 19). The page rolls it
- *   before the dispatch (`withShuffleOrders`) and the use carries it, so an undo, a redo and a reload kill the same one;
- * - `thisCard`: "kill this personnel" as an effect, not a cost (#3043, Yassim Vocal Martyr's order): the ability's own
- *   card, while it is in play, stopped or not. It needs no input.
- */
-export type KillOf = KillPickedOf | { kind: 'randomAboutToFace' } | { kind: 'thisCard' };
-
-/**
- * The player's pick of a kill (#1909, `KillOf`). A mission's completion (Ba'ku Planet) picks among the player's personnel
- * at the mission; an order's (#2696, Flaw in the Plan) among the personnel the player commands anywhere in play, stopped
- * ones too (`orderKillCandidatesOf`).
- */
-export interface KillPickedOf {
-  kind: 'picked';
-  upTo: number;
-  test: DownloadTest[];
-  /** The words of the test, for the panel: "[NA] Honor personnel". */
-  testText: string;
-  /**
-   * Exactly `upTo`, or each candidate when fewer (#2696): "Kill four personnel you own" is not "up to four", and an
-   * effect does as much of itself as it can (Glossary › actions › Effects, p. 15).
-   */
-  exactly?: true;
-  /**
-   * Only a personnel the player owns (#2696), never one of `commandedNotOwnedOf`: "You remain the owner of a card for the
-   * entire game, even if an opponent takes command of that card" (Play and Draw Cards › Important Game Terms, p. 9).
-   */
-  owned?: true;
-}
-
-/**
- * The verb kill (#2329, Play and Draw Cards › Important Game Terms, p. 9): "Destroy and Kill mean that the card comes
- * from in play." Each personnel of `of` goes to the discard pile, a kill.
- */
-export interface KillInstruction<O extends KillOf = KillOf> {
-  kind: 'kill';
-  of: O;
   may?: boolean;
 }
 
@@ -1394,47 +1282,6 @@ export interface ForbidCombatInstruction {
 }
 
 /**
- * Which cards a destroy takes (#2329, `DestroyInstruction`):
- * - `thisCard`: the trigger's source card, an event of the core, with the cards placed on it ("At the end of your turn,
- *   destroy this event.", #2190, Sickbay);
- * - `eventsInPlay` (#2347): the events in play the player picks, in the core or placed on a mission card, each to its
- *   owner's discard pile, which in a practice game is the player's own (`destroyEventCandidates`). With no `exactly`,
- *   one event ("Destroy an event.", #2014), or none while no event is in play: "you may take that action even if it
- *   will have no effect." (Glossary › actions › Effects, p. 15). With `exactly`, exactly `count` events of `test`,
- *   picked in one stage (#2282, Azetbur Visionary Chancellor's "destroy three of your Assault and/or Maneuver events to
- *   score 10 points"); the row offers only while that many are in play.
- */
-export type DestroyOf = { kind: 'thisCard' } | EventsInPlayOf;
-
-/** The events in play a destroy picks (#2014, #2282, #2347, `DestroyOf`). */
-export interface EventsInPlayOf {
-  kind: 'eventsInPlay';
-  exactly?: { count: number; test: DownloadTest[]; testText: string };
-  /**
-   * Only an event of a printed cost below a number the order's cost recorded (`eventsInPlayTest`); none recorded is 0,
-   * so no event qualifies.
-   * - `revealed`: "an event that costs less than the number of Androids revealed" (#2555, Signs of Sentience), the
-   *   count of the reveal (`OrderCostRecord.revealedCount`).
-   * - `stoppedCost`: "an event with a cost less than that personnel's" (#2558, Moment of Triumph), the printed cost of
-   *   the personnel the cost stopped (`OrderCostRecord.stoppedCost`).
-   */
-  costLessThan?: CostBound;
-  /**
-   * Only an event of a printed cost equal to or less than a number the order's cost recorded, the inclusive bound beside
-   * `costLessThan`; none recorded is 0, so only an event of cost 0 qualifies.
-   * - `killedCost`: "an event that has a cost equal to or less than that Jem'Hadar's cost" (#2646, Vorta Discipline), the
-   *   printed cost of the personnel the cost killed (`OrderCostRecord.killedCost`).
-   */
-  costAtMost?: CostBound;
-  /**
-   * "choose two events he or she commands, then destroy each other event he or she commands" (#2558, Desperate
-   * Sacrifice): the player picks the `keep` events to keep, every one with no more than `keep`, and the destroy takes
-   * every other event the player commands. Only the player's own events: the other players' half is not modelled.
-   */
-  keep?: number;
-}
-
-/**
  * A number an order's cost recorded (#2555, #2558): the bound of the cost of the events a destroy takes, or the count of
  * a draw (`recordedCost`). `placedCost` (#3052): the printed cost of the card a place of a card present placed.
  */
@@ -1452,18 +1299,6 @@ export function eventsInPlayTest(of: EventsInPlayOf, bound: number): DownloadTes
   if (!eventsCostBoundOf(of)) return of.exactly?.test;
   const costBelow = of.costLessThan ? bound : bound + 1;
   return (of.exactly?.test ?? [{}]).map((t) => ({ ...t, costBelow }));
-}
-
-/**
- * The verb destroy (#2329, Play and Draw Cards › Important Game Terms, p. 9): "Destroy and Kill mean that the card comes
- * from in play." The cards of `of` to the discard pile. `thisCard` needs no pick, so a take runs it at once; with the
- * card gone already, the instruction has no effect. `eventsInPlay` waits for the player's pick (`destroyNeedsNoPick`).
- */
-export interface DestroyInstruction {
-  kind: 'destroy';
-  of: DestroyOf;
-  /** A "may" (#2873), the lead of its stage: Kira Nerys Defiant Leader's "you may destroy an event", whose Skip destroys none. */
-  may?: true;
 }
 
 /**
@@ -2681,14 +2516,6 @@ export const addToCombatTotal = (
 export const joinEngagement = (ship: JoinInstruction['ship']): JoinInstruction => ({ kind: 'join', ship });
 /** "prevent that engagement and stop each personnel and ship involved" (#3069). */
 export const preventEngagement = (): PreventEngagementInstruction => ({ kind: 'preventEngagement' });
-/** The verb discard on cards of the hand the player picks (#2353): the instruction the one-card kind `discardFromHand` was. */
-export const discardFromHand = (count: number, may = false, test?: DownloadTest[]): DiscardInstruction & { of: FromHand } => ({
-  kind: 'discard',
-  of: { kind: 'fromHand', count, ...(test ? { test } : {}) },
-  ...(may ? { may } : {}),
-});
-/** "discard a random card from hand" (#2531): the verb discard, one card of the hand at random, with no pick. */
-export const discardRandomFromHand = (): DiscardInstruction => ({ kind: 'discard', of: { kind: 'randomFromHand' } });
 /** The verb place of `count` cards of the hand the player picks, to the bottom of the draw deck in pick order (#2354). */
 export const bottomFromHand = (count: number): PlaceInstruction => ({
   kind: 'place',
@@ -2835,10 +2662,6 @@ export const searchDilemmaPile = (): SearchDilemmaPileInstruction => ({ kind: 's
 /** The k of an `upTo` change of the draw (#2152): the player's pick, clamped to `0..upTo` and to the attempt's draw. */
 export const drawToSpendCount = (upTo: number, wanted: number, draw: number): number =>
   Math.max(0, Math.min(Math.floor(wanted), upTo, draw));
-export const discardTopByDownloadedCost = (): DiscardInstruction => ({
-  kind: 'discard',
-  of: { kind: 'drawDeckTop', count: { kind: 'downloadedCost' } },
-});
 export const score = (points: number): ScoreInstruction => ({ kind: 'score', points, may: true });
 /** "Lose `points` points" (#2189, Tosk Noble Prey): a score of minus `points`, which the score's clamp stops at 0. */
 export const losePoints = (points: number): ScoreInstruction => ({ kind: 'score', points: -points });
@@ -2971,17 +2794,6 @@ export const fromDiscardIntoDeck = (upTo: number, testText: string, test: Downlo
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, test, testText },
   to: { kind: 'drawDeck' },
 });
-/** "Destroy an event." (#2014, #2347): the verb destroy, one event in play the player picks; "you may destroy" with `may`. */
-export const destroyEvent = (opts: { may?: boolean } = {}): DestroyInstruction => ({
-  kind: 'destroy',
-  of: { kind: 'eventsInPlay' },
-  ...(opts.may ? { may: true as const } : {}),
-});
-/** Exactly `count` events in play of `test` (#2282, #2347): the verb destroy. */
-export const destroyEvents = (count: number, testText: string, test: DownloadTest[]): DestroyInstruction => ({
-  kind: 'destroy',
-  of: { kind: 'eventsInPlay', exactly: { count, test, testText } },
-});
 /** "Return a Rule to its owner's hand." (#2553): the verb return, one event in play of `test` the player picks. */
 export const returnEvent = (testText: string, test: DownloadTest[]): ReturnInstruction => ({
   kind: 'return',
@@ -2989,7 +2801,6 @@ export const returnEvent = (testText: string, test: DownloadTest[]): ReturnInstr
 });
 /** "Randomly return one of your personnel present to his or her owner's hand" (#2784): the verb return, on the page's roll. */
 export const returnRandomPresent = (): ReturnInstruction => ({ kind: 'return', of: { kind: 'randomPresent' } });
-export const destroyThis = (): DestroyInstruction => ({ kind: 'destroy', of: { kind: 'thisCard' } });
 /** "Remove up to `upTo` cards in your discard pile from the game" (#2543, Bajoran Gratitude Festival): the player's pick. */
 export const removeFromDiscardUpTo = (upTo: number): RemoveFromGameInstruction => ({
   kind: 'removeFromGame',
@@ -3291,14 +3102,6 @@ export const placeShip = (atText: string, at?: ShipRowTo['at']): PlaceInstructio
   of: { kind: 'costShip' },
   to: { kind: 'shipRow', atText, ...(at ? { at } : {}) },
 });
-export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillInstruction<KillPickedOf> => ({
-  kind: 'kill',
-  of: { kind: 'picked', upTo, test, testText },
-  may: true,
-});
-export const killRandom = (): KillInstruction => ({ kind: 'kill', of: { kind: 'randomAboutToFace' } });
-/** "kill this personnel" of an effect (#3043): the verb kill on the ability's own card. */
-export const killThis = (): KillInstruction => ({ kind: 'kill', of: { kind: 'thisCard' } });
 export const preventAndOvercomeUnrevealed = (): UnrevealedDilemmaInstruction => ({ kind: 'unrevealedDilemma', to: 'overcome' });
 export const unrevealedToStackBottom = (): UnrevealedDilemmaInstruction => ({ kind: 'unrevealedDilemma', to: 'stackBottom' });
 export const shuffleAndReplaceStack = (): UnrevealedDilemmaInstruction => ({ kind: 'unrevealedDilemma', to: 'shuffleStack' });
@@ -3410,9 +3213,6 @@ export const placeNeedsNoPick = (step: PlaceInstruction): boolean => {
   }
 };
 
-/** Whether a destroy runs with no pick of the player (#2347): this card does, the events in play wait for the pick. */
-export const destroyNeedsNoPick = (step: DestroyInstruction): boolean => step.of.kind === 'thisCard';
-
 /** Whether an instruction runs on its own, with no input of the player, so it joins the stage of the instruction before it. */
 export const isAutomaticInstruction = (step: Instruction): boolean => {
   // A moved kind answers from its module (#3219); the `switch` names every other kind.
@@ -3425,8 +3225,6 @@ const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean 
   switch (step.kind) {
     case 'shuffle':
       return !step.may;
-    case 'discard':
-      return step.of.kind === 'drawDeckTop' || step.of.kind === 'drawDeckBottom' || step.of.kind === 'randomFromHand';
     case 'changeDraw':
       return !step.upTo;
     case 'changeSpend':
@@ -3442,8 +3240,6 @@ const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean 
     case 'endAttempt':
     case 'stop':
       return true;
-    case 'kill':
-      return step.of.kind === 'thisCard';
     case 'lose':
       return step.of !== 'requirementSkill';
     case 'removeFromGame':
@@ -3457,8 +3253,6 @@ const automaticByKind = (step: Exclude<Instruction, MovedInstruction>): boolean 
         // A gain of the skills of the card the reveal before it revealed (#2949) runs with the reveal.
         step.gainsSkillsOfPicked !== undefined
       );
-    case 'destroy':
-      return destroyNeedsNoPick(step);
     case 'score':
       return step.perPick === true;
     // Not automatic: each of these leads a stage of its own.

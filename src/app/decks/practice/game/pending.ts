@@ -107,6 +107,16 @@ export type EffectSubject =
   | { kind: 'order'; pending: PendingOrder; stage: EffectStage }
   | { kind: 'trigger'; pending: PendingTrigger; stage: EffectStage };
 
+// What `runStage` runs: an effect's stage, a stage of a mission's spend of counters (#2098) at the mission `slot`, or
+// the instructions of a state effect (#3099, `stateEffects.ts`) of the card `id`. Here, not in `runStage.ts`, so that a
+// game half reads it from `StageRun.subject` (#3222).
+export type StageSubject =
+  EffectSubject | { kind: 'spend'; slot: number; stage: EffectStage } | { kind: 'state'; id: string; stage: EffectStage };
+
+/** The card whose ability the stage is (#3222): the trigger's source or the order's card; none for another subject. */
+export const abilityCardOf = (subject: StageSubject): string | undefined =>
+  subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'order' ? subject.pending.id : undefined;
+
 type PendingSubjectReader = (state: { table: TableState; log: RecordEntry[] }) => EffectSubject | null;
 
 const PENDING_ABILITIES: PendingSubjectReader[] = [
