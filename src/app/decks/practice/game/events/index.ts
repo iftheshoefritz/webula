@@ -1,0 +1,36 @@
+// The registry of the game halves of the event kinds (#3257, batch 1 of #3184). A kind moved into a module has its data
+// half in `src/lib/triggers/events/` and its game half in this folder, with one entry in each registry. `entryEvents` of
+// `gameEvents.ts` asks every entry here for its events of a log entry and joins them, in this order; `triggerCostGroupOf`
+// asks the entry of an event's kind for its cost group first. The registry is partial while the migration lasts:
+// `unmoved` holds every kind not moved yet, and goes with the last batch.
+//
+// The registry is built only inside a function, never at the top level: `unmoved.ts` imports `gameEvents.ts`, which
+// imports this file, so a read at load time could run before a half is initialised.
+
+import type { GameEventKind, GameEventOf } from '../../../../../lib/triggers/model';
+import type { GameEventModule } from './shared';
+import { shipMovedModule } from './shipMoved';
+import { unmovedEvents } from './unmoved';
+
+export type { EntryEventsContext, GameEventModule } from './shared';
+
+type MovedModules = { [K in GameEventKind]?: GameEventModule<GameEventOf<K>> };
+
+/**
+ * The entries, in the order their events join. `unmoved` is first, so that each kind not moved yet keeps its place
+ * among the others; a moved kind's events follow. An event's address in a save is its kind and its count among the
+ * events of that kind (#3260), so the order across kinds moves no address.
+ */
+const modules = (): { unmoved: GameEventModule } & MovedModules => ({
+  unmoved: unmovedEvents,
+  shipMoved: shipMovedModule,
+});
+
+/** The entries of the registry, in order. */
+export const eventModules = (): GameEventModule[] => Object.values(modules()) as GameEventModule[];
+
+/** The game half of `kind`, where it has moved into one; none for a kind of `unmoved`, or one the code does not know. */
+export function eventModuleOf<K extends GameEventKind>(kind: K): GameEventModule<GameEventOf<K>> | undefined {
+  const all: MovedModules = modules();
+  return Object.prototype.hasOwnProperty.call(all, kind) ? (all[kind] as GameEventModule<GameEventOf<K>>) : undefined;
+}
