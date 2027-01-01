@@ -8,8 +8,8 @@
 // | no effect waiting for a choice, no play held   | counters left; an event that resolves at once only while       |
 // | for its prevents (#3265)                       | `playTargetEligible` shows the Play target for it.             |
 // | The start of the turn: the window holds a      | Only the source card in the hand of such an offer. The next     |
-// | `turnStarted` offer (a Use badge, or a         | action ends the rest (`startOfTurnUses.ts`), so a play is not   |
-// | mandatory one in the stack)                    | refused, but nothing else rings (#3259).                       |
+// | `turnStarted` offer (in the stack, and marked  | action ends the rest, and Pass declines the optional ones       |
+// | on its card in sight, `triggerMarks.ts`)       | (#3279); a play is not refused, but nothing else rings (#3259). |
 // | Orders                                         | The interrupts whose order `availableOrdersOf` offers.         |
 // | An attempt, where hand abilities open          | Each interrupt `attemptAbilitiesOf` offers with `source: hand`. |
 // | A response window                              | Each card that is the source of a `source: 'hand'` offer of    |
