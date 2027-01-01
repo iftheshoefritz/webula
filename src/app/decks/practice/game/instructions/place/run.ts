@@ -9,6 +9,7 @@ import {
   placeNeedsNoPick,
   withNamedSkill,
 } from '../../../../../../lib/effectSteps';
+import type { RuleWarning } from '../../../playRules';
 import { placeBeneathMissionsOf, placeShipMissionsOf, yourShipCandidates } from '../../../orders';
 import { type CardInstance, findInstanceAnywhere, type TableState } from '../../../tableReducer';
 import { moveCards } from '../../move';
@@ -91,7 +92,7 @@ export const placeRecordName = (
  */
 export type PlacePick =
   | { ids: unknown; candidates: CardInstance[]; at?: { missionIndex?: unknown; shipId?: unknown }; fromShip?: string }
-  | { ship: string | undefined; missions: number[]; missionIndex: unknown }
+  | { ship: string | undefined; missions: number[]; missionIndex: unknown; ruleWarnings?: RuleWarning[] }
   | { beneath: number[]; missionIndex: unknown };
 
 /**
@@ -253,7 +254,7 @@ export function runPlaceStage(placeStep: PlaceInstruction, input: EffectStepInpu
     const missions = placeShipMissionsOf(run.table, step.to, ship);
     // The attempted mission (#2674) is the one candidate, with no pick.
     const missionIndex = step.to.attempted && input.missionIndex === undefined ? missions[0] : input.missionIndex;
-    pick = { ship, missions, missionIndex };
+    pick = { ship, missions, missionIndex, ...(input.ruleWarnings?.length ? { ruleWarnings: input.ruleWarnings } : {}) };
   } else if (beneathPickedMission(step.to)) {
     // Playing by the Rules (#2491): the faced dilemma beneath the mission the player picks; Ja'chuq (#2734): the top of
     // the dilemma pile.

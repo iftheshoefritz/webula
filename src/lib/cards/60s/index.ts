@@ -25,6 +25,7 @@ import aBritishTar from './a-british-tar';
 import crossroads from './crossroads';
 import tarquinLonelyExile from './tarquin-lonely-exile';
 import wyattRenoDefiantHelmsman from './wyatt-reno-defiant-helmsman';
+import chaoticSpace from './chaotic-space';
 import hijackedPrototype from './hijacked-prototype';
 
 export const SET_60S: CardDefinition[] = [
@@ -51,5 +52,6 @@ export const SET_60S: CardDefinition[] = [
   crossroads,
   tarquinLonelyExile,
   wyattRenoDefiantHelmsman,
+  chaoticSpace,
   hijackedPrototype,
 ];
