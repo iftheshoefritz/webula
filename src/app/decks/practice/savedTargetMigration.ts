@@ -37,10 +37,6 @@ import {
   insteadStopped,
   interruptPlayedEvents,
   movedOvercomeEvents,
-  namedCard,
-  namedCards,
-  names,
-  onTable,
   placedDilemmaKills,
   placedEventsOf,
   playedEvents,
@@ -49,7 +45,6 @@ import {
   resolvedOvercomeEvents,
   returnedEventsOf,
   revealedEvent,
-  shipMovedEvents,
   shownEventsOf,
   shuffledEventsOf,
   skillGainedEventsOf,
@@ -60,6 +55,8 @@ import {
   unrevealedOvercomeEvents,
   withAttemptInProgress,
 } from './gameEvents';
+import { namedCard, namedCards, names, onTable } from './game/events/shared';
+import { shipMovedEvents } from './game/events/shipMoved';
 import {
   costRecordStopped,
   entrySegment,

@@ -2,7 +2,7 @@ import { defineCard } from '../model';
 import { triggerRow } from '../../triggers/model';
 import { triggered } from '../actionAbilities';
 import { draw } from '../../effectSteps';
-import { allOf, movesToHere, destinationIncomplete } from '../../triggers/titles/move';
+import { allOf, movesToHere, destinationIncomplete } from '../../triggers/events/shipMoved';
 
 // (#2153) Not modelled: "Your ship here cannot move to a [HQ] mission."
 export default defineCard('Donatu Corridor Cargo Haul', [

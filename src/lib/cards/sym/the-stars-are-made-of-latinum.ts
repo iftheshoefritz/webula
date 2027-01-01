@@ -1,7 +1,7 @@
 import { defineCard } from '../model';
 import { download, shuffle } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
-import { allOf, movesFromHere, movesToDifferentQuadrant } from '../../triggers/titles/move';
+import { allOf, movesFromHere, movesToDifferentQuadrant } from '../../triggers/events/shipMoved';
 import { triggered } from '../actionAbilities';
 
 // (#2153) Not modelled: the play requirement, "limit one per mission", and "While your opponent commands a Commodity,

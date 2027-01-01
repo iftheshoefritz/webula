@@ -13,7 +13,7 @@ import type { CostTurnPlay } from '../costModels/model';
 import type { Cost } from '../costSteps';
 import type { Condition, MissionQuery, TableView, ViewCard, ViewMission, ViewTableCard } from '../tableView';
 import type { UseLimit } from '../useLimit';
-import { EVENT_SPECS, isKnownEvent, type EventSpec } from './events';
+import { EVENT_SPECS, isKnownEvent, type EventBodyOf, type EventSpec } from './events';
 
 /** A card an event names: its display name as the log keeps it, and its instance id where the table still holds it. */
 export interface GameEventCard {
@@ -126,9 +126,7 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   that did it, and `owner`, the side of the cause: `'bot'`, because a bot's Resolve plays the bot's pile. A stop is
  *   not a loss of command: "When your card is stopped, you do not "lose command" of that card." (Glossary › stopped,
  *   p. 19);
- * - `shipMoved`: a ship of the player's moved by the Move a Ship order (#2153), after it is at its destination: the
- *   ship, and the mission it left and the one it reached, each with its quadrant and whether it is a headquarters.
- *   A ship moved as a fix of the table gives none (`shipMovedEvents` in `gameEvents.ts`);
+ * - `shipMoved`: in its module, `events/shipMoved.ts` (#3257);
  * - `combatBegan`, `combatResult`, `combatEnded`: a combat a card's text began (#2649, Other Important Rules › Combat,
  *   pp. 13–14), read back from the records of its effect (`combatEventsOf` in `gameEvents.ts`): the mission, the group's
  *   ship for a crew, and the personnel involved; the totals, who won and the begin's personnel, "When you win combat …"
@@ -216,7 +214,10 @@ export type GameEvent = GameEventBody & {
 export type DownloadedTo =
   'hand' | 'drawDeckTop' | 'awayTeam' | 'aboard' | 'core' | 'discardPile' | 'on' | 'presentWith' | 'beneathMission';
 
+// The kinds moved into modules come from the type map `EventBodyOf` (`events/index.ts`); each batch of #3184 adds its
+// kinds there and takes their members out of this union.
 type GameEventBody =
+  | EventBodyOf[keyof EventBodyOf]
   | {
       kind: 'played';
       card: GameEventCard;
@@ -335,7 +336,6 @@ type GameEventBody =
        */
       readonly dilemmaRequiresSkill?: boolean;
     }
-  | { kind: 'shipMoved'; ship: GameEventCard; from: ShipMoveEnd; to: ShipMoveEnd }
   | { kind: 'combatBegan'; missionIndex: number; shipId?: string; personnel: GameEventCard[] }
   | { kind: 'inCombat'; missionIndex: number; shipId?: string; personnel: GameEventCard[] }
   | {
@@ -408,13 +408,6 @@ type PersonnelRemovedEvent<K extends 'stopped' | 'killed' | 'brigged' | 'command
 };
 
 export type GameEventKind = GameEvent['kind'];
-
-/** One end of a ship's move (#2153): the mission slot, its quadrant, and whether it is a headquarters mission. */
-export interface ShipMoveEnd {
-  missionIndex: number;
-  quadrant: string;
-  headquarters: boolean;
-}
 
 /**
  * A dilemma a bot attempt revealed (#2140): its instance id, its printed cost, and whether it requires a skill

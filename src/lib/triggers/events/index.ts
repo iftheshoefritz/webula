@@ -1,15 +1,25 @@
 // The registry of the event kinds (#3256, batch 0 of #3184): one spec for each `GameEventKind` (`contract.ts`), its step,
 // the cards it is about and the mission slot it is at. A kind with no entry is a type error at `EVENT_SPECS`. The places
-// across kinds read it: `STEP_OF_EVENT`, `eventSubjects` and `eventMissionIndex` in `../model.ts`. The event shapes, the
-// filters of `../titles/` and the readers of the log (`src/app/decks/practice/gameEvents.ts`) stay where they are.
+// across kinds read it: `STEP_OF_EVENT`, `eventSubjects` and `eventMissionIndex` in `../model.ts`.
+//
+// A kind moved into a module (#3257, batches 1 on of #3184) has its data half in this folder: its shape, a row of the
+// type map `EventBodyOf`, which `GameEventBody` of `../model.ts` joins; its spec, entered in `EVENT_SPECS`; and its
+// filters. Its game half, the reader of the log, is in `src/app/decks/practice/game/events/`. The kinds not moved yet
+// keep their shapes in `../model.ts`, their filters in `../titles/` and their readers in `gameEvents.ts`.
 //
 // `../model.ts` reads this registry as a value at load, so a file of this folder imports nothing but types from
 // `../model` and `../index`, and nothing from `src/app` (`eventBoundary.test.ts`).
 
 import type { GameEventCard, GameEventKind, GameEventOf } from '../model';
 import type { EventSpec } from './contract';
+import { shipMovedSpec, type ShipMovedEvent } from './shipMoved';
 
 export type { EventSpec } from './contract';
+
+/** The shape of each kind moved into a module, by kind (#3257): `GameEventBody` of `../model.ts` joins them. */
+export interface EventBodyOf {
+  shipMoved: ShipMovedEvent;
+}
 
 const none = (): GameEventCard[] => [];
 const cards = (e: { cards: GameEventCard[] }): GameEventCard[] => e.cards;
@@ -54,7 +64,7 @@ export const EVENT_SPECS: { [K in GameEventKind]: EventSpec<GameEventOf<K>> } = 
   checkingRequirements: { step: 'attempt.checkingRequirements', subjects: personnel, missionIndex: atMission },
   aboutToFail: { step: 'attempt.aboutToFail', subjects: cards, missionIndex: atMission },
   attemptFailed: { step: 'attempt.failed', subjects: (e) => e.involved, missionIndex: atMission },
-  shipMoved: { step: 'ship.moved', subjects: (e) => [e.ship], missionIndex: (e) => e.to.missionIndex },
+  shipMoved: shipMovedSpec,
   combatBegan: { step: 'combat.begins', subjects: personnel, missionIndex: atMission },
   inCombat: { step: 'combat.inProgress', subjects: personnel, missionIndex: atMission },
   combatResult: { step: 'combat.result', subjects: personnel, missionIndex: atMission },

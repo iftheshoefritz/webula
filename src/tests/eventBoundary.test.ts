@@ -70,11 +70,11 @@ function breaches(path: string, source: string): string[] {
 }
 
 /** The files the rule must find, so that an empty or moved folder cannot pass in silence. */
-const EXPECTED = ['src/lib/triggers/events/index.ts', 'src/lib/triggers/events/contract.ts'];
+const EXPECTED = ['src/lib/triggers/events/index.ts', 'src/lib/triggers/events/contract.ts', 'src/lib/triggers/events/shipMoved.ts'];
 
-function missingFiles(files: string[]): string[] {
+function missingFiles(files: string[], expected: string[] = EXPECTED): string[] {
   const found = new Set(files.map((path) => relative(ROOT, path)));
-  return EXPECTED.filter((path) => !found.has(path));
+  return expected.filter((path) => !found.has(path));
 }
 
 const FILES = filesUnder(EVENTS);
@@ -122,5 +122,100 @@ describe('the boundary of the registry of the event kinds (#3256)', () => {
     ])('reports %s', (source, breach) => {
       expect(breaches(at, source)).toEqual([breach]);
     });
+  });
+});
+
+const PRACTICE = join(ROOT, 'src/app/decks/practice');
+const GAME_EVENTS = join(PRACTICE, 'game/events');
+const GAME_REGISTRY = join(GAME_EVENTS, 'index.ts');
+const UNMOVED = join(GAME_EVENTS, 'unmoved.ts');
+const LOOP = [join(PRACTICE, 'gameEvents.ts'), join(PRACTICE, 'triggers.ts'), join(PRACTICE, 'timing.ts'), GAME_REGISTRY];
+const INSTRUCTIONS = join(PRACTICE, 'game/instructions');
+
+/** The game half rule's breaches in the source text of the file at `path`, one line each. */
+function gameHalfBreaches(path: string, source: string): string[] {
+  const found: string[] = [];
+  eachImport(source, (specifier, typeClause) => {
+    const target = resolveImport(path, specifier);
+    if (target === null) return;
+    // A type import included: the loop and the registry are on the other side of the contract.
+    if (LOOP.some((file) => target === file || target === file.replace(/\.ts$/, '')))
+      found.push(`imports ${specifier}, the loop or the registry`);
+    else if ((target === INSTRUCTIONS || target.startsWith(INSTRUCTIONS + '/')) && !typeClause) {
+      found.push(`imports a value from ${specifier}, a game half of an instruction`);
+    }
+  });
+  return found;
+}
+
+/** The files the rule must find: the contract and the game half of `shipMoved`. */
+const EXPECTED_GAME = ['src/app/decks/practice/game/events/shared.ts', 'src/app/decks/practice/game/events/shipMoved.ts'];
+
+const GAME_FILES = filesUnder(GAME_EVENTS).filter((path) => path !== GAME_REGISTRY && path !== UNMOVED);
+
+describe('the boundary of the game halves of the event kinds (#3257)', () => {
+  it('finds the contract and the game half of shipMoved', () => {
+    expect(missingFiles(GAME_FILES, EXPECTED_GAME)).toEqual([]);
+  });
+
+  it('reports a folder with no file', () => {
+    expect(missingFiles(filesUnder(join(ROOT, 'src/app/no-such-folder')), EXPECTED_GAME)).toEqual(EXPECTED_GAME);
+  });
+
+  it('finds the registry', () => {
+    expect(existsSync(GAME_REGISTRY)).toBe(true);
+  });
+
+  it.each(GAME_FILES.map((path) => relative(ROOT, path)))('%s imports neither the loop nor the registry', (path) => {
+    expect(gameHalfBreaches(join(ROOT, path), readFileSync(join(ROOT, path), 'utf8'))).toEqual([]);
+  });
+
+  describe('the rule on synthetic sources', () => {
+    const at = join(GAME_EVENTS, 'invented.ts');
+
+    it('allows the contract, a sibling, the rest of the game and a type of an instruction', () => {
+      const source = [
+        "import { locatedCards, type GameEventModule } from './shared';",
+        "import { shipMovedEvents } from './shipMoved';",
+        "import { entrySegment } from '../record/entries';",
+        "import { findInstanceAnywhere } from '../../tableReducer';",
+        "import type { DrawRecord } from '../instructions/draw';",
+        "import type { GameEventOf } from '../../../../../lib/triggers/model';",
+      ].join('\n');
+      expect(gameHalfBreaches(at, source)).toEqual([]);
+    });
+
+    it.each([
+      ["import { eventModules } from './index';", 'imports ./index, the loop or the registry'],
+      ["import type { GameEventModule } from '.';", 'imports ., the loop or the registry'],
+      ["import type { GameEventModule } from './';", 'imports ./, the loop or the registry'],
+      ["import { playedEvents } from '../../gameEvents';", 'imports ../../gameEvents, the loop or the registry'],
+      ["import type { Located } from '../../gameEvents';", 'imports ../../gameEvents, the loop or the registry'],
+      ["import { triggerCostGroupOf } from '../../triggers';", 'imports ../../triggers, the loop or the registry'],
+      ["import type { TriggerOffer } from '../../triggers';", 'imports ../../triggers, the loop or the registry'],
+      ["export { stepOf } from '../../timing';", 'imports ../../timing, the loop or the registry'],
+      ["const events = require('../../gameEvents');", 'imports ../../gameEvents, the loop or the registry'],
+      ["import { drawRunner } from '../instructions/draw';", 'imports a value from ../instructions/draw, a game half of an instruction'],
+      ["import { runnerOf } from '../instructions';", 'imports a value from ../instructions, a game half of an instruction'],
+    ])('reports %s', (source, breach) => {
+      expect(gameHalfBreaches(at, source)).toEqual([breach]);
+    });
+  });
+});
+
+// #3184's Decision, point 1: the loop of `gameEvents.ts` names no kind and lists no reader; the registry does.
+describe('the loop over the event modules (#3257)', () => {
+  const source = readFileSync(join(PRACTICE, 'gameEvents.ts'), 'utf8');
+
+  it('holds no switch over the kind of an entry', () => {
+    expect(source).not.toMatch(/switch\s*\(\s*entry\.kind\s*\)/);
+  });
+
+  it('lists no reader of the records of an effect', () => {
+    expect(source).not.toMatch(/\.\.\.(drewEventsOf|exchangedEventsOf|shownEventsOf|downloadedEventsOf|shuffledEventsOf)\(/);
+  });
+
+  it('names no moved kind nor its reader', () => {
+    expect(source).not.toMatch(/shipMoved/);
   });
 });

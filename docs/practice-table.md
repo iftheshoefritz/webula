@@ -342,6 +342,48 @@ queries of `game/combat.ts`, which the readers outside a stage use too. `changeD
 takes its spec once and neither half imports the other. `src/tests/instructionBoundary.test.ts`
 keeps each half to its imports.
 
+#### The event modules
+
+An event kind of the trigger rows (`GameEvent`) moves into two files (#3184, #3257), as the instruction kinds did. Its
+data half, in `src/lib/triggers/events/`, holds the event's shape, its spec (the step, the subjects, the mission) and
+the filters the card definitions pass as `where`. Its game half, in `src/app/decks/practice/game/events/`, holds the
+reader that finds the events in one entry of the log (`fromEntry`, and `fromRecord` for an effect record) and, where the
+kind has one, the group a trigger's cost reads as present (`costGroup`). `shipMoved` is the first kind moved:
+`events/shipMoved.ts` in each folder.
+
+There are two registries. The data registry, `src/lib/triggers/events/index.ts`, holds `EVENT_SPECS`, one spec for
+every kind, and the type map `EventBodyOf`, a kind → shape map that `GameEventBody` of `model.ts` joins to the union
+of the kinds not moved yet. The game registry, `game/events/index.ts`, holds one entry per moved kind and the
+temporary entry `unmoved`. `unmoved` holds every kind not moved yet: the turn events of `nextTurn` and
+`openingHand`, the events of the entry itself (the old `switch` over `entry.kind`), the segment-change and
+`turnEnding` events, and the readers of an effect's records. Each batch of #3184 moves its families out of
+`unmoved`, and the last batch deletes it. A reader that gives several kinds stays whole in it until its last kind
+moves.
+
+`gameEventsOf` calls `entryEvents`, which loops over the game registry: it calls each entry's `fromEntry` with the
+entry, the table and a context, joins the results in the registry's order, then wraps them with
+`withAttemptInProgress` and stamps each event's step. The context holds `previous`, the entry before, and
+`recordEvents`, every entry's `fromRecord` joined. A module reads the effect records an entry holds through
+`recordEvents`, because a game half may not import the registry. `entryEvents` names no kind and no reader.
+`triggerCostGroupOf` asks the registry entry of the event's kind for its `costGroup` first.
+
+The registry is built inside a function, never at a module's top level. `unmoved.ts` imports the readers of
+`gameEvents.ts`, which imports the registry, so the modules load in a cycle. `unmoved` is first in the registry, so
+every kind not moved yet keeps its place among the others, and a moved kind's events come after them. The order across
+kinds does not matter to a save: an offer's address is `{ kind, n }`, the n-th event of its kind among the entry's
+events (#3260). A move of a kind to its module keeps the order within that kind, so no address changes. The frozen
+`legacyGameEventsOf` of `savedTargetMigration.ts` converts the saves from before #3260, and it never changes.
+
+To move a kind (or to add one), write its data half and add its shape to `EventBodyOf` and its spec to `EVENT_SPECS`.
+Then write its game half, add it to the game registry, and take the kind out of `unmoved` and out of `GameEventBody`'s
+union. A new filter changes the data half and the card definition that uses it. A new fact on the event changes its
+shape in the data half and its reader in the game half. `src/tests/eventBoundary.test.ts` keeps each half to its
+imports. A data half imports nothing from `src/app` and no value from `model.ts` or `index.ts`. A game half imports
+none of `gameEvents.ts`, `triggers.ts`, `timing.ts` and `game/events/index.ts`, not even a type. It imports no game
+half of an instruction as a value. What crosses kinds is in the contract, `game/events/shared.ts`: `GameEventModule`,
+`EntryEventsContext`, and the helpers that find a card the log names (`locatedCards`, `namedCards`, `onTable`, …).
+The same test checks that `gameEvents.ts` holds no `switch` over `entry.kind`.
+
 #### Verbs, not one card's wording
 
 A kind of the shared interpreter is a general game action, not the wording of one card (#2266). The
@@ -732,8 +774,8 @@ mission to another." (Rulebook v4, 2. Execute Orders › Order – Move a Ship, 
 button, so the log tells the order from a fix: a move from one mission's ship row to another mission's, with
 its Range recorded, in the orders segment, is the order. The same drag in play and draw or in discard is a fix
 and gives no event, nor does a crew move or an away-team move. The filters "moves to / from this mission", "a
-non-headquarters mission", "a different quadrant" and "if it is (in)complete" are in
-`src/lib/triggers/titles/move.ts`.
+non-headquarters mission", "a different quadrant" and "if it is (in)complete" are in the data half of the
+event, `src/lib/triggers/events/shipMoved.ts` (see "The event modules").
 
 The trigger rows and the attempt abilities are all in the definitions too (#1999): `TRIGGER_ROWS` and
 `ATTEMPT_ABILITIES` are their indexes. `triggered(opens, triggerRow(…))` and `usedInAttempt(row)` of

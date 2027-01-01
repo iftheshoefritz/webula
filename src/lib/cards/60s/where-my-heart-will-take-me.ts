@@ -1,7 +1,7 @@
 import { revealCards } from '../../effectSteps';
 import { defineCard } from '../model';
 import { triggerRow } from '../../triggers/model';
-import { allOf, movesTo, movesFrom } from '../../triggers/titles/move';
+import { allOf, movesTo, movesFrom } from '../../triggers/events/shipMoved';
 import { triggered } from '../actionAbilities';
 
 export default defineCard('Where My Heart Will Take Me', [

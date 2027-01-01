@@ -42,6 +42,7 @@ import {
 } from './gameEvents';
 import { botResolveOf } from './attempt';
 import { gameReducer } from './game/gameReducer';
+import { eventModuleOf } from './game/events';
 import { effectSubjectOf, triggerPlayerSteps, type EffectSubject } from './game/pending';
 import { joinableEngagementOf, joinCandidatesOf, strengthCombatOf } from './game/combat';
 import type { GameState } from './game/state';
@@ -530,14 +531,17 @@ export function randomInvolvedOf(table: TableState, event: GameEvent): string[] 
 }
 
 /**
- * The group a trigger's cost reads as present (#2153): the crew of the moved ship of a `shipMoved` event, Donatu
- * Corridor Cargo Haul's "stop one of your Acquisition personnel aboard"; the personnel facing the dilemma of an
+ * The group a trigger's cost reads as present: that of the event's kind's module where it has one (#3257), such as the
+ * crew of the moved ship of a `shipMoved` event (#2153); the personnel facing the dilemma of an
  * `aboutToReturn` event (#2621), Essential Regrets' "your personnel … is facing a dilemma …, stop that personnel"; the
  * away team or crew facing the dilemma of an `aboutTo` event (#2617); the away team or crew the source `sourceId` is in, of
  * the result of a combat or an engagement (#3069), Elim Garak Cold-Blooded Mastermind's "kill two of your non-[Car]
  * personnel present". None for any other event.
  */
 export function triggerCostGroupOf(table: TableState, event: GameEvent, sourceId?: string): CardInstance[] | undefined {
+  // A kind moved into a module (#3257) answers from its game half (`game/events/`).
+  const moved = eventModuleOf(event.kind)?.costGroup;
+  if (moved) return moved(table, event, sourceId);
   if (event.kind === 'combatResult' || event.kind === 'engagementResult') {
     // The offer opens after the end, which stopped the involved personnel; the win was before it, so each of them counts
     // as unstopped, as at the win. One stopped before the engagement is not involved, and stays stopped: a source that
@@ -559,9 +563,7 @@ export function triggerCostGroupOf(table: TableState, event: GameEvent, sourceId
       const found = c.id ? findInstanceAnywhere(table, c.id)?.instance : undefined;
       return found ? [found] : [];
     });
-  if (event.kind !== 'shipMoved' || !event.ship.id) return undefined;
-  const ship = findInstanceAnywhere(table, event.ship.id)?.instance;
-  return ship ? (ship.crew ?? []) : undefined;
+  return undefined;
 }
 
 /**

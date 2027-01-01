@@ -1,6 +1,6 @@
 import { shuffle } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
-import { movesToNonHeadquarters } from '../../triggers/titles/move';
+import { movesToNonHeadquarters } from '../../triggers/events/shipMoved';
 import { triggered } from '../actionAbilities';
 import { defineCard } from '../model';
 

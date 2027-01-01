@@ -1,9 +1,40 @@
-// The helpers of the "When … moves" triggers (#2153, part A of #2091): the filters of a `shipMoved` event, which the
-// Move a Ship order gives once the ship is at its destination (2. Execute Orders › Order – Move a Ship, p. 10). The
-// rows are in the card definitions (`src/lib/cards/`); the filters name no card.
+// The data half of the event kind `shipMoved` (#3257, batch 1 of #3184): its shape, its spec and the filters of the
+// "When … moves" triggers (#2153, part A of #2091). The game half, the reader of the log and the cost group, is
+// `src/app/decks/practice/game/events/shipMoved.ts`. A new filter changes this file and the card definition that uses
+// it; a new fact on the event changes this file's shape and the game half's reader.
+//
+// `shipMoved`: a ship of the player's moved by the Move a Ship order (#2153), after it is at its destination: the ship,
+// and the mission it left and the one it reached, each with its quadrant and whether it is a headquarters. A ship moved
+// as a fix of the table gives none (`shipMovedEvents` of the game half). "This order allows you to move your ship from
+// one mission to another." (2. Execute Orders › Order – Move a Ship, p. 10)
+//
+// The rows are in the card definitions (`src/lib/cards/`); the filters name no card.
 
 import type { ViewMission } from '../../tableView';
-import type { GameEventOf, ShipMoveEnd, TriggerContext, TriggerEvent } from '../model';
+import type { GameEventCard, GameEventOf, TriggerContext, TriggerEvent } from '../model';
+import type { EventSpec } from './contract';
+
+/** One end of a ship's move (#2153): the mission slot, its quadrant, and whether it is a headquarters mission. */
+export interface ShipMoveEnd {
+  missionIndex: number;
+  quadrant: string;
+  headquarters: boolean;
+}
+
+/** The shape of a `shipMoved` event, the row of `EventBodyOf` (`index.ts`). */
+export interface ShipMovedEvent {
+  kind: 'shipMoved';
+  ship: GameEventCard;
+  from: ShipMoveEnd;
+  to: ShipMoveEnd;
+}
+
+/** Its spec: the step of a ship's move, the moved ship, and its destination's slot. */
+export const shipMovedSpec: EventSpec<GameEventOf<'shipMoved'>> = {
+  step: 'ship.moved',
+  subjects: (e) => [e.ship],
+  missionIndex: (e) => e.to.missionIndex,
+};
 
 type MovedFilter = NonNullable<TriggerEvent<'shipMoved'>['where']>;
 
