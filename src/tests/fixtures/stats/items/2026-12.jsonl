@@ -1,0 +1,3 @@
+{"repository":"example/repo","kind":"issue","number":9,"opened_at":"2026-11-30T08:00:00Z","closed_at":"2026-12-01T11:00:00Z","state_reason":"completed","first_label_at":"2026-11-30T09:00:00Z","first_linked_pr_at":"2026-12-01T09:40:00Z"}
+{"repository":"example/repo","kind":"pr","number":10,"opened_at":"2026-12-01T09:40:00Z","closed_at":"2026-12-01T11:00:00Z","merged_at":"2026-12-01T11:00:00Z","state_reason":null,"first_label_at":"2026-12-01T09:41:00Z","pushes":2,"ci_runs":3}
+{"repository":"example/repo","kind":"issue","number":12,"opened_at":"2026-12-01T08:00:00Z","closed_at":"2026-12-02T08:00:00Z","state_reason":"not_planned","first_label_at":null}

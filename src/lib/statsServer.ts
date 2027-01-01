@@ -11,8 +11,8 @@ import type { IssueSnapshot, ItemRecord, RunRecord, StatsSummary } from './stats
 export const STATS_DIR = join(process.cwd(), 'stats');
 
 // Every record of the month files of one kind; a missing folder gives none.
-async function readKind<T>(kind: 'runs' | 'issues' | 'items'): Promise<T[]> {
-  const dir = join(STATS_DIR, kind);
+async function readKind<T>(statsDir: string, kind: 'runs' | 'issues' | 'items'): Promise<T[]> {
+  const dir = join(statsDir, kind);
   let files: string[];
   try {
     files = (await readdir(dir)).filter((name) => name.endsWith('.jsonl')).sort();
@@ -23,11 +23,12 @@ async function readKind<T>(kind: 'runs' | 'issues' | 'items'): Promise<T[]> {
   return texts.flatMap((text) => parseJsonLines<T>(text));
 }
 
-export async function readStatsSummary(): Promise<StatsSummary> {
+// `statsDir` lets the tests read a small folder of invented records instead of the real one (#3281).
+export async function readStatsSummary(statsDir: string = STATS_DIR): Promise<StatsSummary> {
   const [runs, issues, items] = await Promise.all([
-    readKind<RunRecord>('runs'),
-    readKind<IssueSnapshot>('issues'),
-    readKind<ItemRecord>('items'),
+    readKind<RunRecord>(statsDir, 'runs'),
+    readKind<IssueSnapshot>(statsDir, 'issues'),
+    readKind<ItemRecord>(statsDir, 'items'),
   ]);
   return summarizeStats({ runs, issues, items });
 }
