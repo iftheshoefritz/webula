@@ -61,10 +61,11 @@ export type Quantity =
  * card itself ("Cards you own cannot make you lose command of this event", #2448), which every take of command reads
  * (`mayLoseCommandTo`), and a play of the cards placed on the card as if they were in hand (`playFrom`, #2517, "you may
  * play interrupts on this event as if they were in hand"), or of the card itself from on a core card (#2518, "you may
- * play this interrupt from on your {Watch Dog}"), which the offers of the hand's interrupts read (`asIfInHandOf`). A
- * permission has no number: it is in no amount's sum.
+ * play this interrupt from on your {Watch Dog}"), which the offers of the hand's interrupts read (`asIfInHandOf`), and
+ * a ship's move to a different mission (`move`, #3283, Chaotic Space's "This ship cannot move to (or be placed at) a
+ * different mission"), which `ruleWarningsOf` reads. A permission has no number: it is in no amount's sum.
  */
-export type PermissionQuantity = 'play' | 'playPlace' | 'attempt' | 'spendToDraw' | 'stop' | 'loseCommand' | 'playFrom';
+export type PermissionQuantity = 'play' | 'playPlace' | 'attempt' | 'spendToDraw' | 'stop' | 'loseCommand' | 'playFrom' | 'move';
 
 export const PERMISSION_QUANTITIES: readonly PermissionQuantity[] = [
   'play',
@@ -74,6 +75,7 @@ export const PERMISSION_QUANTITIES: readonly PermissionQuantity[] = [
   'stop',
   'loseCommand',
   'playFrom',
+  'move',
 ];
 
 /**

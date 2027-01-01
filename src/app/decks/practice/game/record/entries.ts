@@ -978,12 +978,19 @@ export const downloadedCards = (entry: { cards?: unknown }): { id: string; name:
     : [];
 
 // The warnings of the play rules an entry recorded (#1821), from its moves or its resolved dilemma's
-// placement, malformed ones left out.
+// placement, malformed ones left out. An effect's place of a ship at a different mission (#3283) keeps them on its
+// `place` record.
 export function entryRuleWarnings(entry: RecordEntry | undefined): RuleWarning[] {
   if (entry?.kind === 'move') return entry.moves.flatMap((m) => ruleWarningsIn(m.warnings));
   if (entry?.kind === 'dilemmaResolved' || entry?.kind === 'dilemmaContinued') return ruleWarningsIn(entry.warnings);
   if (entry?.kind === 'draw') return ruleWarningsIn(entry.warnings);
-  return [];
+  const steps =
+    entry?.kind === 'effectStep'
+      ? [entry.step]
+      : entry?.kind === 'orderUsed' || entry?.kind === 'orderEffect' || entry?.kind === 'triggerUsed' || entry?.kind === 'playEffect'
+        ? entry.effect.steps
+        : [];
+  return steps.flatMap((s) => (s.step === 'place' && 'warnings' in s ? ruleWarningsIn(s.warnings) : []));
 }
 
 // The records of a mission's spend (#2098), malformed ones left out.

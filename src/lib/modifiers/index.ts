@@ -230,6 +230,9 @@ const AMOUNT_PLACES: Record<
     ['core', 'placedOn'],
     ['placedOnCore', 'self'],
   ],
+  // A card placed on a ship that forbids the ship's move to a different mission (#3283), read by `ruleWarningsOf` of
+  // `playRules.ts`.
+  move: [['placedOnShip', 'itsShip']],
 };
 
 const isPermission = (q: Quantity): q is PermissionQuantity => (PERMISSION_QUANTITIES as readonly Quantity[]).includes(q);
