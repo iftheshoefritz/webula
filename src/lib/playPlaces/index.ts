@@ -8,6 +8,7 @@
 //   ship row;
 // - a mission's own "you may play … here" (Curnab Sector) and a ship's own "you may play … aboard this
 //   ship" (U.S.S. Relativity), with their conditions;
+// - a card placed on a mission, its "you may play … at this mission" (#3259, To Rule in Hell on Ceti Alpha V);
 // - the played card's own text: "aboard your [X] ship", "aboard your {Ship}", "at your {Mission}",
 //   "to the same mission as your {Ship}" (`parse.ts`);
 // - a `playPlace` permission row of the card (#1917), "may (and must) play to {Ba'ku Planet}": the slot of that
@@ -45,6 +46,8 @@ export interface PlaceSlot {
   completed: boolean;
   awayTeam: PlaceCardRow[];
   ships: PlaceShip[];
+  /** The cards placed on its mission (#3259), To Rule in Hell on Ceti Alpha V. */
+  placedOn?: PlaceCardRow[];
 }
 
 /** The table as the model reads it: the slots, and the cards of the core for "you command". */
@@ -335,6 +338,16 @@ export function playPlacesOfRow(card: PlaceCardRow, table: PlaceTable): PlayPlac
     }
     const here = hostClausesOf(slot.mission, 'here');
     if (here.some((c) => c.conditions.every((cond) => conditionHolds(cond, { table, slot })) && c.cards.some((s) => specMatches(s, card))))
+      add.slot(i);
+    // A card placed on the mission plays "at this mission" (#3259): To Rule in Hell's "You may play [NA] Genetically
+    // Enhanced personnel and equipment at this mission." The practice table read only the mission's own text, so a Khan
+    // deck with no headquarters had no place for any of its personnel or equipment.
+    const atThis = (slot.placedOn ?? []).flatMap((c) =>
+      placeClausesOf(str(c.gametext)).flatMap((cl) => (cl.kind === 'atThisMission' ? [cl] : [])),
+    );
+    if (
+      atThis.some((c) => c.conditions.every((cond) => conditionHolds(cond, { table, slot })) && c.cards.some((s) => specMatches(s, card)))
+    )
       add.slot(i);
     if (type === 'ship') return;
     for (const ship of slot.ships) {
