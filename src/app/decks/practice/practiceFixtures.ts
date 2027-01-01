@@ -297,9 +297,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   // Ferenginar Financial Hub and Kreetassa Perform Intricate Ritual (#2175); To Rule in Hell and Kahless are the last
   // two cards of the draw deck, Felicium above them, the Rituals Alvera Tree Ritual and Klingon Tea Ceremony above
   // Felicium, and Levin (#2148) the top card. Draw 7 deals Levin into the hand, and Forge Settlement, Boreth,
-  // Kreetassa and Levin show the "Use" badge on their cards (#3115); Use on Forge Settlement asks for a discard and puts To Rule in Hell in the hand; Use on
+  // Kreetassa and Levin show the ability mark on their cards (#3115, #3258); Use on Forge Settlement asks for a discard and puts To Rule in Hell in the hand; Use on
   // Levin discards him and downloads Felicium; Use on Kreetassa downloads up to both Rituals, the first picked into the
-  // core and the other to the discard pile; after Next turn the Forge Settlement badge shows again and Boreth's,
+  // core and the other to the discard pile; after Next turn the Forge Settlement mark shows again and Boreth's,
   // Kreetassa's and Levin's, of the first turn only, do not.
   const isTurnStartFixture = fixture === 'turnstart';
   // `?fixture=playable` (#1856) deals the piles table with Earth Cradle of the Federation on the crewed ship's

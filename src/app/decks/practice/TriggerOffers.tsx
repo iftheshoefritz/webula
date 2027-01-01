@@ -4,8 +4,10 @@
 // The stack keeps one size for any number of offers (`STACK_WIDTH`), so the cost of a play (#3139) can sit to its
 // left. It fades in once, and a screen reader hears the names of the cards. A hold previews the front card.
 //
-// A tap opens the offers: each card at a readable size, side by side, with its trigger text, Use and Skip; the player
-// takes them in any order, and the table never forces one. A tap outside, the close button and Escape close it; that
+// A tap opens the offers: each card image, large, side by side, with Use and Skip; the player takes them in any order,
+// and the table never forces one. No card name and no trigger text (#3258): the card image shows them, a hold previews
+// it, and a screen reader hears them as the label of the offer. Where two offers come from one card, each shows a number
+// on its image, the only text that tells them apart. A tap outside, the close button and Escape close it; that
 // skips nothing. A set of offers with a mandatory response opens by itself, marked as mandatory, since the game waits
 // for an answer. The open view is the shared `Popover` (#3155), which dims the table only for that mandatory response.
 // The offers are derived from the log (`pendingTriggersOf`), so an undo and a reload agree.
@@ -25,7 +27,6 @@ import { responseOfRow } from '../../../lib/triggers';
 import { offerCardOf, offerSkippable, type TriggerOffer } from './triggers';
 import { STACK_WIDTH, useAnchorAbovePile } from './useAnchorAbovePile';
 import { SAFE_INSET_CSS } from '../../../hooks/useSafeAreaInsets';
-import IconText from '../../../components/IconText';
 import Button from '../../../components/Button';
 import Popover from '../../../components/Popover';
 import CardImage from '../../../components/CardImage';
@@ -43,11 +44,11 @@ const isMandatory = (o: TriggerOffer): boolean => responseOfRow(o.row).mandatory
 const EDGE = 4; // px
 const FRONT_WIDTH = STACK_WIDTH - 2 * EDGE; // px
 const FRONT_HEIGHT = 62; // px
-// The size of a card in the open view.
-const OPEN_WIDTH = 88; // px
-const OPEN_HEIGHT = 123; // px
-// The width of an offer in the open view: room for the whole trigger text, which is the reason to open it.
-const OFFER_WIDTH = 176; // px
+// The size of a card in the open view (#3258): the space the name and the trigger text took goes to the image, about
+// twice the 88×123 of before. It fits the minimum screen, 375 px high, with the title row, the "Playing" line, Use and
+// Skip and the footer; a row of several offers scrolls sideways.
+export const OPEN_WIDTH = 160; // px
+export const OPEN_HEIGHT = 224; // px
 // The image of an offer's card, or a plain tile with its name. A card of the player's previews on a hold.
 function OfferImage({ offer, width, height }: { offer: TriggerOffer; width: number; height: number }) {
   if (offer.source) return <HeldCardImage instance={offer.source} width={width} height={height} />;
@@ -124,6 +125,16 @@ export function TriggerOffers({
   };
   const names = [...new Set(offers.map(offerCardOf))];
   const front = offers[0];
+  // The number of each offer whose card makes another offer too, and none for an offer of a card of its own.
+  const cardOf = (o: TriggerOffer): string => o.source?.id ?? offerCardOf(o);
+  const sharedCount = new Map<string, number>();
+  const numberOf = offers.map((o) => {
+    const card = cardOf(o);
+    if (offers.filter((other) => cardOf(other) === card).length < 2) return undefined;
+    const n = (sharedCount.get(card) ?? 0) + 1;
+    sharedCount.set(card, n);
+    return n;
+  });
   const edges = Math.min(offers.length - 1, 2);
   return (
     <>
@@ -210,25 +221,37 @@ export function TriggerOffers({
           }
         >
           <div className="flex min-h-0 gap-2 overflow-auto">
-            {offers.map((offer) => (
+            {offers.map((offer, i) => (
               <div
                 key={offerKey(offer)}
+                role="group"
+                aria-label={`${offer.name}: ${offer.row.text}`}
                 data-testid="trigger-offer"
                 data-trigger-title={offer.row.title}
                 className="flex shrink-0 flex-col gap-1"
-                style={{ width: OFFER_WIDTH }}
+                style={{ width: OPEN_WIDTH }}
               >
-                <div className="self-center">
+                <div className="relative">
                   <OfferImage offer={offer} width={OPEN_WIDTH} height={OPEN_HEIGHT} />
+                  {numberOf[i] !== undefined && (
+                    <span
+                      data-testid="trigger-offer-number"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full border border-amber-200 bg-amber-500 px-1 text-2xs font-bold leading-none text-black shadow-md"
+                    >
+                      {numberOf[i]}
+                    </span>
+                  )}
                 </div>
-                <p data-testid="trigger-offer-name" className="truncate text-3xs font-semibold text-text-primary">
-                  {offer.name}
-                </p>
-                <p data-testid="trigger-offer-text" className="text-3xs leading-3 text-text-secondary">
-                  <IconText text={offer.row.text} />
-                </p>
                 <div className="mt-auto flex gap-1">
-                  <Button variant="primary" size="sm" data-testid="trigger-offer-use" className="h-7 flex-1" onClick={() => onUse(offer)}>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    data-testid="trigger-offer-use"
+                    aria-label={`Use ${offer.name}`}
+                    className="h-7 flex-1"
+                    onClick={() => onUse(offer)}
+                  >
                     Use
                   </Button>
                   {/* A mandatory clause of the end of the turn has no Skip (#2189, `offerSkippable`). */}
@@ -237,6 +260,7 @@ export function TriggerOffers({
                       variant="secondary"
                       size="sm"
                       data-testid="trigger-offer-skip"
+                      aria-label={`Skip ${offer.name}`}
                       className="h-7 flex-1"
                       onClick={() => onSkip(offer)}
                     >

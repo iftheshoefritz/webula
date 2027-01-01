@@ -1,6 +1,6 @@
 import React from 'react';
-import { act, render, screen, fireEvent } from '@testing-library/react';
-import { TriggerOffers } from '../../../app/decks/practice/TriggerOffers';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
+import { OPEN_WIDTH, TriggerOffers } from '../../../app/decks/practice/TriggerOffers';
 import type { TriggerOffer } from '../../../app/decks/practice/triggers';
 import type { CardInstance } from '../../../app/decks/practice/tableReducer';
 import { TRIGGER_ROWS, responseOfRow } from '../../../lib/triggers';
@@ -45,9 +45,13 @@ describe('TriggerOffers (#1904, #3137)', () => {
     renderOffers({ offers, onUse, onSkip });
     fireEvent.click(screen.getByTestId('trigger-offers-open'));
     const cards = screen.getAllByTestId('trigger-offer');
-    expect(cards.map((c) => c.querySelector('[data-testid="trigger-offer-name"]')?.textContent)).toEqual([
-      'Distant Exploration',
-      'Mission Accomplished',
+    expect(cards.map((c) => c.getAttribute('aria-label'))).toEqual([
+      `Distant Exploration: ${optionalRow.text}`,
+      `Mission Accomplished: ${optionalRow.text}`,
+    ]);
+    expect(screen.getAllByTestId('trigger-offer-use').map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Use Distant Exploration',
+      'Use Mission Accomplished',
     ]);
     fireEvent.click(screen.getAllByTestId('trigger-offer-use')[1]);
     expect(onUse).toHaveBeenCalledWith(offers[1]);
@@ -108,6 +112,30 @@ describe('TriggerOffers (#1904, #3137)', () => {
     expect(screen.getByTestId('trigger-offers')).toBeTruthy();
     rerender(<TriggerOffers offers={[optional('B', 'b')]} hidden={false} escapeActive onUse={jest.fn()} onSkip={jest.fn()} />);
     expect(screen.queryByTestId('trigger-offers')).toBeNull();
+  });
+
+  // #3258: no name and no trigger text where the card image shows them; the image takes their space.
+  it('shows a larger card image with no name and no trigger text', () => {
+    renderOffers({ offers: [sourced('Adapt', 'a')] });
+    fireEvent.click(screen.getByTestId('trigger-offers-open'));
+    const card = screen.getByTestId('trigger-offer');
+    expect(card).toHaveAttribute('role', 'group');
+    expect(card).toHaveAttribute('aria-label', `Adapt: ${optionalRow.text}`);
+    expect(card.textContent).toBe('UseSkip');
+    expect(OPEN_WIDTH).toBeGreaterThan(88);
+    const image = within(card).getByAltText('Adapt');
+    expect(Number(image.getAttribute('width'))).toBe(OPEN_WIDTH);
+    expect(screen.queryByTestId('trigger-offer-number')).toBeNull();
+  });
+
+  it('numbers two offers of one card, and no offer of a card of its own', () => {
+    const twice = sourced('Adapt', 'a');
+    const again: TriggerOffer = { ...twice, target: { ...twice.target, row: 1 } };
+    renderOffers({ offers: [twice, again, sourced('Hide and Seek', 'b')] });
+    fireEvent.click(screen.getByTestId('trigger-offers-open'));
+    expect(
+      screen.getAllByTestId('trigger-offer').map((c) => c.querySelector('[data-testid="trigger-offer-number"]')?.textContent ?? null),
+    ).toEqual(['1', '2', null]);
   });
 
   it('shows a tile with the name for an offer with no card of its own', () => {

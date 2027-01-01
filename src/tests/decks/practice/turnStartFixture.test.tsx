@@ -72,7 +72,9 @@ describe('?fixture=turnstart (#2162)', () => {
     const nameOf = (c: { key: string }) => game.dealtDeck[c.key].row.originalName as string;
     return { table: game.table, nameOf };
   };
-  const chipNames = () => screen.queryAllByTestId('trigger-offer-name').map((n) => n.textContent ?? '');
+  // The open offers show no name (#3258): their Use buttons name the card for a screen reader.
+  const chipNames = () =>
+    screen.queryAllByTestId('trigger-offer-use').map((n) => (n.getAttribute('aria-label') ?? '').replace(/^Use /, ''));
 
   it('deals the missions, a deck in a fixed order and no hand', async () => {
     await deal();
@@ -113,8 +115,8 @@ describe('?fixture=turnstart (#2162)', () => {
     expect(order(saved())).toEqual(before);
   });
 
-  // #3115: an optional start-of-turn offer shows as the "Use" badge of its card, not as a chip.
-  // The closed hand is one button, so it holds a mark, and the open one the badge.
+  // #3115: an optional start-of-turn offer shows as the ability mark of its card, not as a chip.
+  // The closed hand is one button, so it holds a mark, and the open one the icon button.
   const badgeNames = () => {
     const { table, nameOf } = saved();
     const cards = [...table.missions.map((m: { mission: unknown }) => m.mission), ...table.hand] as { id: string; key: string }[];
@@ -125,7 +127,7 @@ describe('?fixture=turnstart (#2162)', () => {
     );
     return cards.filter((c) => ids.has(c.id)).map(nameOf);
   };
-  const badgeOf = (name: RegExp) => screen.getAllByTestId('table-card-use').find((b) => name.test(b.title))!;
+  const badgeOf = (name: RegExp) => screen.getAllByTestId('table-card-use').find((b) => name.test(b.getAttribute('aria-label') ?? ''))!;
 
   it('offers Forge Settlement, Boreth, Kreetassa and Levin at Draw 7, and only Forge Settlement at the next turn', async () => {
     await deal();
