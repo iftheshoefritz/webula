@@ -74,6 +74,9 @@ describe('Crossroads on the mission (#3267)', () => {
 
   it('changes nothing at a mission any affiliation may attempt', () => {
     expect(attrsOf(tableWith('Any affiliation may attempt this mission.', [crossroads()]))).toEqual([[-1, 12, -1]]);
+    // The [Bor] of "Any affiliation (except [Bor])" (Bilana System) is an icon that may not attempt it.
+    expect(attrsOf(tableWith('Any affiliation (except [Bor]) may attempt this mission.', [crossroads()]))).toEqual([[-1, 12, -1]]);
+    expect(attrsOf(tableWith('Any affiliation (except [Bor] or [Dom]) may attempt this mission.', [crossroads()]))).toEqual([[-1, 12, -1]]);
   });
 
   it('adds up with Insurrection', () => {

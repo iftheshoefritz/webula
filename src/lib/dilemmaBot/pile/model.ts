@@ -649,10 +649,11 @@ export interface RequirementRaise {
 
 /**
  * The affiliation icons of a mission's printed `Affiliation` column (#1846, #3267): its bracketed tokens, `[Baj][Fed]` 2.
- * "Any affiliation may attempt this mission." holds none, so it counts 0, which fits Crossroads' "except those in game
- * text".
+ * "Any affiliation may attempt this mission." counts 0, which fits Crossroads' "except those in game text", and so does
+ * "Any affiliation (except [Bor]) may attempt this mission.": its `[Bor]` is the one affiliation that may not attempt it.
  */
-export const affiliationIconsOf = (affiliation: unknown): number => (String(affiliation ?? '').match(/\[[^\]]+\]/g) ?? []).length;
+export const affiliationIconsOf = (affiliation: unknown): number =>
+  /^\s*any affiliation/i.test(String(affiliation ?? '')) ? 0 : (String(affiliation ?? '').match(/\[[^\]]+\]/g) ?? []).length;
 
 /**
  * What `raises` add to a printed attribute requirement `printed` at a mission worth `points` with `icons` affiliation
