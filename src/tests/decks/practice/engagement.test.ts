@@ -107,19 +107,21 @@ const weaponsOf = (t: TableState, id: string) =>
 
 describe('staffed (Execute Orders, p. 10)', () => {
   it('needs each staffing icon from its own unstopped personnel, [Cmd] for [Stf], and one of the ship’s affiliation', () => {
-    expect(isStaffed(ship('k1', [OFFICER(), STAFF()]))).toBe(true);
+    expect(isStaffed(ship('k1', [OFFICER(), STAFF()]), { core: [] })).toBe(true);
     // A [Cmd] personnel can provide a [Stf], not the other way around.
-    expect(isStaffed(ship('k1', [person('a', '[Cmd]'), person('b', '[Cmd]')]))).toBe(true);
-    expect(isStaffed(ship('k1', [person('a', '[Stf]'), person('b', '[Stf]')]))).toBe(false);
+    expect(isStaffed(ship('k1', [person('a', '[Cmd]'), person('b', '[Cmd]')]), { core: [] })).toBe(true);
+    expect(isStaffed(ship('k1', [person('a', '[Stf]'), person('b', '[Stf]')]), { core: [] })).toBe(false);
     // Each personnel gives one icon.
-    expect(isStaffed(ship('k1', [OFFICER()]))).toBe(false);
+    expect(isStaffed(ship('k1', [OFFICER()]), { core: [] })).toBe(false);
     // Stopped personnel give nothing.
-    expect(isStaffed(ship('k1', [OFFICER(), person('st', '[Stf]', { stopped: true })]))).toBe(false);
+    expect(isStaffed(ship('k1', [OFFICER(), person('st', '[Stf]', { stopped: true })]), { core: [] })).toBe(false);
     // No personnel of the ship's affiliation aboard.
     expect(
-      isStaffed(ship('k1', [person('a', '[Cmd]', { affiliation: 'romulan' }), person('b', '[Stf]', { affiliation: 'romulan' })])),
+      isStaffed(ship('k1', [person('a', '[Cmd]', { affiliation: 'romulan' }), person('b', '[Stf]', { affiliation: 'romulan' })]), {
+        core: [],
+      }),
     ).toBe(false);
-    expect(isStaffed(ship('k1', [person('a', '[Cmd]', { affiliation: 'romulan' }), STAFF()]))).toBe(true);
+    expect(isStaffed(ship('k1', [person('a', '[Cmd]', { affiliation: 'romulan' }), STAFF()]), { core: [] })).toBe(true);
   });
 });
 

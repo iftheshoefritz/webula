@@ -144,6 +144,9 @@ const LATER_ROWS = new Set([
   "Satan's Robot Dangerous Minion",
   // The attributes of the costliest event of the core (#3091): `shippedDeckBatch22c.test.ts`.
   'Morik',
+  // The staffing requirements and the attributes of a staffed ship (#3271): `staffingChanges.test.ts`.
+  'Special Modifications',
+  'Wyatt Reno Defiant Helmsman',
 ]);
 // The play requirement of a title whose other rows the move recorded (#2968): `shippedDeckModifiers10a1.test.ts`.
 const LATER_PLAY_ROWS = new Set(['Biological Distinctiveness']);
@@ -268,6 +271,7 @@ describe('the order of the modifier rows (#2000)', () => {
       'keywords',
       'icons',
       'staffedByTitle',
+      'staffing',
       'commandsShipAboard',
       'hqEngagement',
       'regions',

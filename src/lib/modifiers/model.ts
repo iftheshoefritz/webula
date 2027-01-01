@@ -40,6 +40,7 @@ export type Quantity =
   | 'keywords'
   | 'icons'
   | 'staffedByTitle'
+  | 'staffing'
   | 'commandsShipAboard'
   | 'hqEngagement'
   | 'regions'
@@ -301,6 +302,18 @@ export interface IconChange {
   commanderAboard?: true;
 }
 
+/**
+ * A change of a ship's staffing requirements (#3271), plain data: "Add [Cmd] to the staffing requirements of each of
+ * your ships", "subtract a [Cmd] icon from that ship's staffing requirements". The icons are tokens, lowercased:
+ * "[cmd]". `shipClass`, lowercased as the `class` column reads, limits it to the ships of that class: "your
+ * Defiant-class ship" is "defiant class".
+ */
+export interface StaffingChange {
+  add?: string[];
+  subtract?: string[];
+  shipClass?: string;
+}
+
 /** What a row changes: each quantity with its own change. One shared change is the same function under each. */
 export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>, Partial<Record<PermissionQuantity, Permission>> {
   span?: SpanChange;
@@ -334,6 +347,8 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
    * cards, p. 18). Read by `isStaffed` through `staffedByTitleOf`.
    */
   staffedByTitle?: string;
+  /** The icons added to and subtracted from a ship's staffing requirements (#3271), read by `isStaffed` through `staffingChangesOf`. */
+  staffing?: StaffingChange;
   /**
    * The personnel is the corresponding Commander of the ship it is aboard (#3091), a non-unique ship of this affiliation,
    * lowercased: "This personnel is the corresponding Commander of your non-unique [Baj] ship that he is aboard." Read by
