@@ -43,6 +43,7 @@ import type {
   PersonnelQuantity,
   Quantity,
   SourcePlace,
+  StaffingChange,
   TargetRelation,
 } from './model';
 import { hasWord, isEquipment, isPersonnel, printedOf, rowTitleKey } from './words';
@@ -61,6 +62,7 @@ const AMOUNT_PLACES: Record<
   | 'keywords'
   | 'icons'
   | 'staffedByTitle'
+  | 'staffing'
   | 'commandsShipAboard'
   | 'hqEngagement'
   | 'regions'
@@ -170,6 +172,12 @@ const AMOUNT_PLACES: Record<
   ],
   // What staffs a ship whatever its requirements (#2840), read by `staffedByTitleOf`: the ship itself.
   staffedByTitle: [['self', 'self']],
+  // The changes of a ship's staffing requirements (#3271), read by `staffingChangesOf` while the table view is built: an
+  // unstopped personnel changes the ship it is aboard, and a core card each ship of the player's.
+  staffing: [
+    ['aboard', 'itsShip'],
+    ['core', 'shipsOnRows'],
+  ],
   // What makes a personnel the Commander of the ship it is aboard (#3091), read by `rowAboard`: the personnel itself.
   commandsShipAboard: [['self', 'self']],
   // A ship's begin of an engagement at a headquarters mission (#3068), read by `engagesAtHeadquartersOf`: the ship itself.
@@ -241,6 +249,7 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
             q === 'keywords' ||
             q === 'icons' ||
             q === 'staffedByTitle' ||
+            q === 'staffing' ||
             q === 'commandsShipAboard' ||
             q === 'hqEngagement' ||
             q === 'regions' ||
@@ -292,6 +301,9 @@ export function rowsByTitle(rows: readonly ModifierRow[]): ReadonlyMap<string, r
     // The icons are applied while the view is built, so a condition would read the view it is building (#2570).
     if (r.condition && quantities.includes('icons'))
       throw new Error(`"${r.title}" changes icons with a condition, which the table view cannot read while it builds`);
+    // So is whether a ship is staffed (#3271).
+    if (r.condition && quantities.includes('staffing'))
+      throw new Error(`"${r.title}" changes staffing requirements with a condition, which the table view cannot read while it builds`);
     // A mission's Regions are read from its instance alone, with no view (#2571).
     if (r.condition && quantities.includes('regions'))
       throw new Error(`"${r.title}" gives a Region with a condition, which the mission's row in play cannot read`);
@@ -919,6 +931,24 @@ export function rowAboard<R>(row: R, ship: any): R {
 /** The card title of the personnel that staffs the ship `ship` (a row) while aboard (#2840), or undefined for no such text. */
 export const staffedByTitleOf = (ship: any): string | undefined =>
   modifierRowsOf(rowTitleKey(ship)).find((r) => r.changes.staffedByTitle)?.changes.staffedByTitle;
+
+/**
+ * The changes of the staffing requirements of the ship `ship` (a row) (#3271): each `staffing` row of each card of the
+ * core, `core` rows, then of each of `aboard`, the rows of its unstopped personnel (a stopped one cannot use its text,
+ * Glossary › stopped, p. 20), each whose `shipClass` the ship's class passes. Plain data, as the icon changes, for the
+ * table view reads whether a ship is staffed while it builds.
+ */
+export const staffingChangesOf = (ship: any, core: readonly any[], aboard: readonly any[]): StaffingChange[] => {
+  const shipClass = String(ship?.class ?? '').toLowerCase();
+  const of = (row: any, source: SourcePlace): StaffingChange[] =>
+    row
+      ? modifierRowsOf(rowTitleKey(row)).flatMap((r) => {
+          const change = r.source === source ? r.changes.staffing : undefined;
+          return change && (!change.shipClass || change.shipClass === shipClass) ? [change] : [];
+        })
+      : [];
+  return [...core.flatMap((row) => of(row, 'core')), ...aboard.flatMap((row) => of(row, 'aboard'))];
+};
 
 /** Whether the ship `ship` (a row) may begin an engagement at a headquarters mission (#3068, Queen's Borg Cube). */
 export const engagesAtHeadquartersOf = (ship: any): boolean => modifierRowsOf(rowTitleKey(ship)).some((r) => r.changes.hqEngagement);

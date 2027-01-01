@@ -13,7 +13,8 @@
 // The offers are derived from the log (`pendingTriggersOf`), so an undo and a reload agree.
 //
 // Since #2006 the offers are those of the response window (`responseWindow.ts`): the mandatory responses first, then
-// the optional ones, with Pass, which skips them all at once. A line counts the offers that wait for a later stage.
+// the optional ones, with Pass, which skips them all at once: every offer, the start-of-turn ones too (#3279), whose
+// cards in sight also carry the ability mark (`triggerMarks.ts`). A line counts the offers that wait for a later stage.
 // While a play is pending (#2057, `TableState.heldPlay`), a line names its cards: they are being played, and enter
 // play on Skip or Pass. Both lines show in the open view.
 //

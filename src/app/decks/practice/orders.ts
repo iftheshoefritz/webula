@@ -318,7 +318,7 @@ export function costCandidates(
                 typeOf(c) === 'personnel' &&
                 downloadTakes({ test }, c.card) &&
                 (!notOwned || ownerOf(c) !== 'player') &&
-                (!engages || isStaffed({ ...ship, crew: (ship.crew ?? []).filter((o) => o.id !== c.id) })),
+                (!engages || isStaffed({ ...ship, crew: (ship.crew ?? []).filter((o) => o.id !== c.id) }, table)),
             ),
           );
       }
@@ -878,7 +878,9 @@ const lower = (value: unknown): string =>
  * With `onCoreCardTitled` (#2738, Silent Strike) the staffed ships placed on the core's cards of that title instead.
  */
 export const yourShipCandidates = (table: TableState, of: YourShipOf): CardInstance[] =>
-  of.onCoreCardTitled !== undefined ? shipsOnCoreCards(table, of.onCoreCardTitled).filter(isStaffed) : shipRowCandidates(table, of);
+  of.onCoreCardTitled !== undefined
+    ? shipsOnCoreCards(table, of.onCoreCardTitled).filter((ship) => isStaffed(ship, table))
+    : shipRowCandidates(table, of);
 
 /** The ships placed on the core's cards of the card title `title`, lower case (#2738), in core order. */
 const shipsOnCoreCards = (table: TableState, title: string): CardInstance[] =>
