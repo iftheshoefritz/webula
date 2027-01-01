@@ -269,7 +269,7 @@ describe('the download-to-a-place panel (#1811)', () => {
             onDownload,
           }}
           played={{
-            condition: 'Condition met: …',
+            condition: { shown: 'Condition met', label: 'Condition met: …' },
             started: false,
             endable: true,
             skippable: true,

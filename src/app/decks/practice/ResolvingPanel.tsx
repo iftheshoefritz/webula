@@ -13,8 +13,9 @@
 //
 // Its subject is the card whose play text is resolving: the top card of `TableState.resolving`, or else the
 // personnel or ship whose "when you play" effect is pending (#1800, `pendingPlayEffectOf`). A played card
-// stands on the table, so its card here previews on a hold and does not drag, and the panel shows the effect's
-// text, its condition, and Done and Skip in place of Resolved → Discard, Remove from game and Cancel.
+// stands on the table, so its card here previews on a hold and does not drag, and the panel shows whether its
+// condition is met (not the condition's words, which the card shows, #3261), and Done and Skip in place of
+// Resolved → Discard, Remove from game and Cancel.
 //
 // The backdrop and the panel sit below the charge chip (`LAYER_RESOLVING_PANEL`), so the chip of the
 // play and its choices stay reachable, and below the game menu splash, which covers them.
@@ -54,6 +55,7 @@ import { PANEL_SURFACE_CLASSNAME } from './CardListPanel';
 import { LandedRing, useLandedNonce } from './LandedZoneContext';
 import { PersonnelCandidate, PersonnelCandidateGroup } from './personnelChoice';
 import { printedCost } from '../../../lib/playCost';
+import type { PlayConditionView } from '../../../lib/playModels';
 import { DownloadOption } from './DownloadChoicePanel';
 import PileCarousel, { type CarouselChoice } from './PileCarousel';
 
@@ -361,8 +363,8 @@ export type ResolveStep =
  * step's own prompt names the choice, as the attempt panel's does for a dilemma.
  */
 export interface PlayedSubject {
-  // "Condition met: …", or null for a model with no condition.
-  condition: string | null;
+  // "Condition met" and its full line for a screen reader, or null for a model with no condition.
+  condition: PlayConditionView | null;
   // Whether a step was taken already: Done then ends the effect, and before it Skip does.
   started: boolean;
   // Whether Done or Skip shows: not before a first step that is no "may" (#1808), while the hand holds a card.
@@ -2869,7 +2871,7 @@ export function ResolvingPanel({
   // its Done or Skip, never its game text (#2660).
   played?: PlayedSubject;
   // The condition line of a resolving interrupt its order drives (#2659), as a played card's `condition`.
-  condition?: string | null;
+  condition?: PlayConditionView | null;
   // "Choose cards in a carousel" (#2381): a step's choice of personnel on the table is made in the carousel.
   carouselOn?: boolean;
 }) {
@@ -2941,7 +2943,11 @@ export function ResolvingPanel({
             {/* What the table checked, which the card does not say. */}
             {conditionLine && (
               <p data-testid="resolve-condition" className="text-3xs text-text-muted">
-                <IconText text={conditionLine} />
+                {/* A paragraph takes no aria-label, so the full line is a screen reader's text. */}
+                <span aria-hidden="true">
+                  <IconText text={conditionLine.shown} />
+                </span>
+                <span className="sr-only">{conditionLine.label}</span>
               </p>
             )}
             {/* A stage the table cannot show (#2660): one line from the panel, so it is never only buttons. */}

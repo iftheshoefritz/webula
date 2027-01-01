@@ -102,6 +102,9 @@ export interface CarouselChoice {
   onCancel?: () => void;
   // The line under the middle card, such as a personnel's place and cost.
   labelOf?: (instance: CardInstance) => string | undefined;
+  // The card's label for a screen reader in place of `labelOf`, where the line leaves out what the image shows
+  // (#3261): Common Purpose's personnel speaks its affiliation.
+  spokenLabelOf?: (instance: CardInstance) => string | undefined;
   // A card that cannot be picked: greyed, and a tap on it in the middle picks nothing.
   unavailable?: (instance: CardInstance) => boolean;
   // The top bar's line in place of the count, from the picks so far (#2381): Common Purpose's "3 personnel, 2
@@ -704,7 +707,7 @@ export default function PileCarousel({
                   onTap={() => (slot.distance === 0 ? tapMiddle(instance) : go(slot.index))}
                   choosing={!!choice}
                   unavailable={choice?.unavailable?.(instance) ?? false}
-                  choiceLabel={choice?.labelOf?.(instance)}
+                  choiceLabel={(choice?.spokenLabelOf ?? choice?.labelOf)?.(instance)}
                   uses={pile === 'crew' || pile === 'awayTeam'}
                 />
               );

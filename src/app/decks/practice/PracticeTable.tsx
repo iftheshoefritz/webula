@@ -126,7 +126,7 @@ import {
 import { triggerUseNeedsPick } from './triggerUsePick';
 import { TriggerOffers } from './TriggerOffers';
 import { showsOnItsCard } from './startOfTurnUses';
-import { playConditionLine, playModelOf } from '../../../lib/playModels';
+import { playConditionView, playModelOf } from '../../../lib/playModels';
 import { costNeedsPick } from '../../../lib/costSteps';
 import { windowOf } from '../../../lib/attemptAbilities';
 import { targetsChosenPersonnel } from './attemptAbilities';
@@ -1021,7 +1021,7 @@ function PracticeDrawContent() {
     (pendingTrigger.steps.length > 0 || pendingTrigger.stage.may || handHasNoneFor(pendingTrigger.stage.lead, table.hand));
   // Whether the order in progress drives the interrupt it played, in the resolving zone (#2595), and its condition line.
   const orderResolving = !!pendingOrder && table.resolving.some((c) => c.id === pendingOrder.id);
-  const orderCondition = pendingOrder?.condition ? playConditionLine(pendingOrder.model, pendingOrder.condition) : null;
+  const orderCondition = pendingOrder?.condition ? playConditionView(pendingOrder.model, pendingOrder.condition) : null;
   for (const [id, orders] of ordersByCard) {
     if (tableCardUses.has(id) || orderPlayableIds.has(id)) continue;
     const uses = orders.map((o) => ({
@@ -1073,6 +1073,7 @@ function PracticeDrawContent() {
     missionSpendOffers.set(offer.slot, {
       label: `${cardDisplayName(missions[offer.slot].mission!.card)}: ${spendLabelOf(offer.spend)}`,
       short: spendShortOf(offer.spend),
+      counters: offer.spend.counters,
       onPress: () => (offer.candidates ? setSpendPickerSlot(offer.slot) : dispatch({ type: 'missionSpend', slot: offer.slot })),
     });
   }
@@ -2719,7 +2720,7 @@ function PracticeDrawContent() {
                                     onViewTable={() => setResolvingCollapsed(true)}
                                     step={playedStep}
                                     played={{
-                                      condition: pendingPlay.condition ? playConditionLine(pendingPlay.model, pendingPlay.condition) : null,
+                                      condition: pendingPlay.condition ? playConditionView(pendingPlay.model, pendingPlay.condition) : null,
                                       started: pendingPlay.steps.length > 0,
                                       // A first step that is no "may" (#1808) has no Skip; with no card of the hand to take Done ends it.
                                       endable:

@@ -10,7 +10,7 @@ import { GameState, initialGameState } from '../../../app/decks/practice/game/st
 import { isRecordEntry, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
-import { playConditionLine, playConditionOf, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
+import { playConditionLine, playConditionOf, playConditionView, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
 import type { CostMission } from '../../../lib/costModels/model';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import type { PendingPlayEffect } from '../../../app/decks/practice/game/pending';
@@ -94,6 +94,12 @@ describe('the "when you play" model of Enabran Tain (#1800)', () => {
     expect(playConditionLine(model, met)).toBe('Condition met: each of your non-headquarters missions requires Intelligence');
     const notMet = playConditionOf(model, { missions: [costMission('p', 'intelligence'), costMission('s', 'navigation')] })!;
     expect(playConditionLine(model, notMet)).toBe('Condition not met: each of your non-headquarters missions requires Intelligence');
+    // #3261: the panel shows the status alone, and the full line is its screen reader's text.
+    expect(playConditionView(model, met)).toEqual({
+      shown: 'Condition met',
+      label: 'Condition met: each of your non-headquarters missions requires Intelligence',
+    });
+    expect(playConditionView(model, notMet).shown).toBe('Condition not met');
   });
 
   it('clamps the draw to 0..7 and the deck, and the discard to the hand', () => {
@@ -261,7 +267,7 @@ describe('the panel of a played card (#1800)', () => {
     panel({
       step: { step: 'drawUpTo', max: 7, deck: 5, onDraw },
       played: {
-        condition: 'Condition met: x',
+        condition: { shown: 'Condition met', label: 'Condition met: x' },
         started: false,
         endable: true,
         skippable: true,
@@ -272,7 +278,9 @@ describe('the panel of a played card (#1800)', () => {
     expect(screen.queryByTestId('resolve-play-text')).toBeNull();
     expect(screen.queryByText('You may draw up to seven cards.')).toBeNull();
     expect(screen.queryByTestId('resolve-by-hand')).toBeNull();
-    expect(screen.getByTestId('resolve-condition')).toHaveTextContent('Condition met: x');
+    const line = screen.getByTestId('resolve-condition');
+    expect(line.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^Condition met$/);
+    expect(line.querySelector('.sr-only')).toHaveTextContent('Condition met: x');
     expect(screen.getByTestId('resolve-draw-count')).toHaveTextContent('5');
     expect(screen.getByTestId('resolve-draw-plus')).toBeDisabled();
     fireEvent.click(screen.getByTestId('resolve-draw-minus'));
