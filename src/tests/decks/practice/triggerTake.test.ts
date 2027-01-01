@@ -79,7 +79,7 @@ describe('the take of a trigger offer (#1904)', () => {
   });
 
   it('refuses an address the table does not offer', () => {
-    const wrong = { entry: 0, source: 'nobody', row: 0, event: 0 };
+    const wrong = { entry: 0, source: 'nobody', row: 0, event: { kind: 'missionCompleted' as const, n: 0 } };
     expect(gameReducer(done, { type: 'useTrigger', target: wrong })).toBe(done);
     expect(gameReducer(done, { type: 'skipTrigger', target: wrong })).toBe(done);
   });

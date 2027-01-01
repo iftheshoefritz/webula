@@ -22,7 +22,7 @@ import {
   triggerRowsAtStep,
   triggerRowsOf,
 } from '../../../lib/triggers';
-import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
+import type { GameEvent, GameEventKind, TriggerContext, TriggerRow } from '../../../lib/triggers';
 import { costAnchoredOnSubject, type CostStep } from '../../../lib/costSteps';
 import {
   aboutToDrawEventOf,
@@ -45,7 +45,15 @@ import { gameReducer } from './game/gameReducer';
 import { effectSubjectOf, triggerPlayerSteps, type EffectSubject } from './game/pending';
 import { joinableEngagementOf, joinCandidatesOf, strengthCombatOf } from './game/combat';
 import type { GameState } from './game/state';
-import { entrySegment, type AttemptAbilityUse, type RecordEntry, type TriggerTarget } from './game/record/entries';
+import {
+  entrySegment,
+  eventAddressKey,
+  sameTriggerTarget,
+  type AttemptAbilityUse,
+  type RecordEntry,
+  type TriggerEventAddress,
+  type TriggerTarget,
+} from './game/record/entries';
 import {
   abilityUsable,
   attemptAbilityUsesOf,
@@ -316,7 +324,7 @@ function delayedOffered(log: RecordEntry[], index: number, id: string, ability: 
 // (#1946), which wait for the end of the turn. A moment of a faced dilemma (#2075) opens the "When … facing a dilemma"
 // rows of 3.i, an action of the dilemma; the 3.g rows, "about to face", wait for their own event since #2185
 // (`aboutToFaceEventOf`). A pending action of a dilemma (#2076) opens the "about to" rows of 3.i.
-const rowsAt = (event: GameEvent): readonly TriggerRow[] =>
+export const rowsAt = (event: GameEvent): readonly TriggerRow[] =>
   event.kind === 'turnStarted'
     ? [...triggerRowsAt(event), ...triggerRowsAtStep('turn.end', 'turnEnding').filter((r) => r.afterAbility !== undefined)]
     : event.kind === 'facingDilemma' || event.kind === 'aboutTo'
@@ -361,7 +369,24 @@ export const triggerViewOf = (table: TableState, log: RecordEntry[]): TableView 
   completions: gameCompletionsOf(log, table),
 });
 
-// The offers of the event `event`, the `k`th of the entry `at`, less those `records` took or skipped: each row it opens
+/**
+ * The address of each event of `events`, the list of one entry (#3260, `TriggerEventAddress`): its kind, and how many
+ * events of that kind come before it.
+ */
+export function eventAddressesOf(events: readonly GameEvent[]): TriggerEventAddress[] {
+  const seen = new Map<GameEventKind, number>();
+  return events.map(({ kind }) => {
+    const n = seen.get(kind) ?? 0;
+    seen.set(kind, n + 1);
+    return { kind, n };
+  });
+}
+
+// The address of the event of a window with no event of its own at its entry (#3260): its kind, and its round, 0 for a
+// window that has one.
+const windowAddressOf = (event: GameEvent, round = 0): TriggerEventAddress => ({ kind: event.kind, n: round });
+
+// The offers of the event `event`, at `address` of the entry `at`, less those `records` took or skipped: each row it opens
 // whose source card stands in its place, whose limit allows another use, and whose filter and condition hold. A
 // "When … facing a dilemma" row (#2075), a "When … about to face" row of 3.g (#2185) and a "When … about to be revealed"
 // row of 3.b (#2186), is also limited to one use on the dilemma, by the rule and not by its text: "Response actions triggered "when" personnel are "facing a
@@ -371,7 +396,7 @@ function eventOffers(
   log: RecordEntry[],
   at: number,
   event: GameEvent,
-  k: number,
+  address: TriggerEventAddress,
   records: (TriggerTarget | undefined)[],
   viewOf: () => TableView,
   action?: number,
@@ -391,8 +416,15 @@ function eventOffers(
     for (const { instance, slot } of sourcesOf(row, event, table)) {
       const source = instance ? instance.id : 'botDeck';
       const rule = isRuleRow(row) ? { rule: true as const } : {};
-      const target: TriggerTarget = { entry: at, source, row: rowIndex, event: k, ...(action !== undefined ? { action } : {}), ...rule };
-      if (records.some((r) => r && sameTarget(r, target))) continue;
+      const target: TriggerTarget = {
+        entry: at,
+        source,
+        row: rowIndex,
+        event: address,
+        ...(action !== undefined ? { action } : {}),
+        ...rule,
+      };
+      if (records.some((r) => r && sameTriggerTarget(r, target))) continue;
       const key = { kind: 'trigger' as const, id: source, index: rowIndex, ...rule, ...(row.limit?.allCopies ? { title: row.title } : {}) };
       if (!abilityUsable(log, table.turn, key, row.limit, limitDilemma)) continue;
       // A save from before #2140 counts a use of a whole dilemma's prevent by its `dilemmaResolved` entry alone.
@@ -690,7 +722,7 @@ export function endOfTurnOffered(state: { table: TableState; log: RecordEntry[] 
   const log = effectiveRecord(state.log);
   const event: GameEvent = { kind: 'turnEnding', turn: table.turn, step: STEP_OF_EVENT.turnEnding };
   let view: TableView | null = null;
-  return eventOffers(table, log, log.length, event, 0, [], () => (view ??= triggerViewOf(table, log))).length > 0;
+  return eventOffers(table, log, log.length, event, windowAddressOf(event), [], () => (view ??= triggerViewOf(table, log))).length > 0;
 }
 
 /**
@@ -703,10 +735,7 @@ export function endOfTurnOffered(state: { table: TableState; log: RecordEntry[] 
 export const offerSkippable = (offer: Pick<TriggerOffer, 'row' | 'event'>): boolean =>
   !(offer.event.kind === 'turnEnding' && offer.row.afterAbility === undefined && responseOfRow(offer.row).mandatory);
 
-/** Whether two offers' addresses are the same offer. */
-export const sameTriggerTarget = (a: TriggerTarget, b: TriggerTarget): boolean =>
-  a.entry === b.entry && a.source === b.source && a.row === b.row && a.event === b.event && a.action === b.action && !!a.rule === !!b.rule;
-const sameTarget = sameTriggerTarget;
+export { sameTriggerTarget };
 
 /**
  * The trigger offers of the table (#1903): the rows that the events of the last action entry of the effective log
@@ -795,10 +824,11 @@ function offersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffe
       const row = triggerRowsOf(e.card)[e.target.row];
       return !!row && responseOfRow(row).kind === 'prevent';
     };
-    const prevented = new Set(after.flatMap((e) => (prevents(e) && e.kind === 'triggerUsed' ? [e.target.event] : [])));
+    const prevented = new Set(after.flatMap((e) => (prevents(e) && e.kind === 'triggerUsed' ? [eventAddressKey(e.target.event)] : [])));
+    const addresses = eventAddressesOf(events);
     events.forEach((event, k) => {
       if (only && event.kind !== only) return;
-      if (prevented.has(k)) return;
+      if (prevented.has(eventAddressKey(addresses[k]))) return;
       // One effect that gives a card several skills (#2956, Torture's) gives a `skillGained` for each. A row that may be
       // used once and hears any of them is offered on the first alone, so one Skip ends it.
       const gainedMore =
@@ -807,7 +837,7 @@ function offersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffe
           .slice(0, k)
           .some((e) => e.kind === 'skillGained' && e.cards.some((c) => event.cards.some((d) => d.id === c.id && d.name === c.name)));
       offers.push(
-        ...eventOffers(table, log, at, event, k, records, viewOf).filter(
+        ...eventOffers(table, log, at, event, addresses[k], records, viewOf).filter(
           ({ row }) => !(gainedMore && row.limit?.times === 1 && row.event.where === undefined),
         ),
       );
@@ -869,9 +899,11 @@ export function playOffersOf(state: { table: TableState; log: RecordEntry[] }): 
   let view: TableView | null = null;
   const viewOf = () => (view ??= triggerViewOf(table, log));
   const triggerDriven = resolvingTopRecord(table)?.driver?.kind === 'trigger';
-  return gameEventsOf(log[at], table, log[at - 1]).flatMap((event, k) =>
+  const events = gameEventsOf(log[at], table, log[at - 1]);
+  const addresses = eventAddressesOf(events);
+  return events.flatMap((event, k) =>
     event.kind === 'played' && event.place === 'resolving' && (event.card.id === undefined || event.card.id === top.id)
-      ? eventOffers(table, log, at, event, k, records, viewOf).filter(
+      ? eventOffers(table, log, at, event, addresses[k], records, viewOf).filter(
           (o) => !triggerDriven || !triggerPlayerSteps(o.row).length || playsIntoResolving(o),
         )
       : [],
@@ -901,7 +933,7 @@ export function playAnswered(state: { table: TableState; log: RecordEntry[] }): 
 /**
  * The "When … about to face … dilemma" offers of step 3.g (#2185), `aboutToFaceEventOf`, whatever 3.d offers stand:
  * `pendingTriggersOf` lists them once those are gone. The step has no log entry of its own, so its offers stand at the
- * flip that revealed the dilemma, as the event after that entry's own events, and the uses, skips and effect steps
+ * flip that revealed the dilemma, addressed by its own kind (#3260), and the uses, skips and effect steps
  * follow that entry. The first action of the dilemma's Resolve ends them: it declines the optional ones (#3138), and
  * waits while a mandatory one stands (`stepHeldBy`). None for a dilemma that is never faced: prevented whole at 3.d (`revealedPreventionOf`), returned to the
  * dilemma pile (`revealedDilemmaReturnOf`), or overcome by the cost check of 3.f. Empty with no 3.g row, which reads
@@ -917,9 +949,16 @@ export function aboutToFaceTriggersOf(state: { table: TableState; log: RecordEnt
   // moment of `facingDilemmaTriggersOf` does; the once-per-dilemma limit then ends its offers.
   const flip = log.findLastIndex((e) => e.kind === 'flip');
   const at = flip >= 0 ? flip : log.length;
-  const k = flip >= 0 ? gameEventsOf(log[flip], table, log[flip - 1]).length : 0;
   let view: TableView | null = null;
-  const offers = eventOffers(table, log, at, event, k, recordsIn(log.slice(at + 1)), () => (view ??= tableViewOf(table)));
+  const offers = eventOffers(
+    table,
+    log,
+    at,
+    event,
+    windowAddressOf(event),
+    recordsIn(log.slice(at + 1)),
+    () => (view ??= tableViewOf(table)),
+  );
   if (!offers.length || revealedPreventionOf(state) || revealedDilemmaReturnOf(table)) return [];
   const resolve = botResolveOf(table);
   return resolve.resolvable && resolve.overcome ? [] : offers;
@@ -930,9 +969,9 @@ export function aboutToFaceTriggersOf(state: { table: TableState; log: RecordEnt
  * a bot attempt's stack is face down: "b. "When . . . dilemma . . . about to (be) reveal(ed)" triggers process. c.
  * Opponent reveals the top card of the dilemma stack to Active Player." (Rulebook v4, Glossary › attempting missions,
  * p. 16). The step has no log entry of its own, so its offers stand at the last action entry, the one that left the
- * card on top (the bot's Start, or the Resolve of the dilemma before it), as an event after that entry's own; the
- * uses, skips and effect steps follow that entry. Each use made there begins a new round of the event (its index
- * goes up by one), as the card on top may be another one after it: Sisko's moves it to the bottom of the stack and
+ * card on top (the bot's Start, or the Resolve of the dilemma before it), addressed by its own kind (#3260); the
+ * uses, skips and effect steps follow that entry. Each use made there begins a new round of the event (the `n` of its
+ * address goes up by one), as the card on top may be another one after it: Sisko's moves it to the bottom of the stack and
  * Picard's shuffles the stack. Each row is usable once per dilemma (`ONCE_PER_DILEMMA`, by the face-down card's id).
  * The `flip` of Reveal ends them, so a press of Reveal declines them. Empty with no 3.b row, which reads nothing.
  */
@@ -947,13 +986,20 @@ export function aboutToRevealTriggersOf(state: { table: TableState; log: RecordE
   const last = log.findLastIndex((e) => followsEntry(e) === null);
   const addressed = last < 0 ? log.map((e) => followsEntry(e)?.entry).find((i) => i !== undefined) : undefined;
   const at = last >= 0 ? last : (addressed ?? log.length);
-  const own = last >= 0 ? gameEventsOf(log[at], table, log[at - 1]).length : 0;
   const after = last >= 0 ? log.slice(at + 1) : log;
   const rounds = after.filter(
-    (e) => e.kind === 'triggerUsed' && e.target.entry === at && e.target.event >= own && e.dilemmaId !== undefined,
+    (e) => e.kind === 'triggerUsed' && e.target.entry === at && e.target.event.kind === event.kind && e.dilemmaId !== undefined,
   ).length;
   let view: TableView | null = null;
-  const offers = eventOffers(table, log, at, event, own + rounds, recordsIn(after), () => (view ??= triggerViewOf(table, log)));
+  const offers = eventOffers(
+    table,
+    log,
+    at,
+    event,
+    windowAddressOf(event, rounds),
+    recordsIn(after),
+    () => (view ??= triggerViewOf(table, log)),
+  );
   // "If you do, cards you own cannot use their abilities when that dilemma is about to be revealed" (#2194): after a
   // use on this dilemma in this attempt of a row with the `cannotUseAbilities` step, only the bot's own rows stand.
   return event.dilemma.id !== undefined && aboutToRevealBanned(log, event.dilemma.id) ? offers.filter((o) => !o.source) : offers;
@@ -963,9 +1009,9 @@ export function aboutToRevealTriggersOf(state: { table: TableState; log: RecordE
  * The "When … checking … mission requirements" offers of step 5.b (#2672), `checkingRequirementsEventOf`, while the stack
  * of an attempt in `'face'` is empty: "b. "(When/While) . . . checking . . . mission requirements" triggers process and
  * may be used until the end of the mission attempt." (Rulebook v4, Glossary › attempting missions, p. 16). The step has
- * no log entry of its own, so its offers stand at the last action entry, the one that emptied the stack, as an event
- * after that entry's own, and the uses, skips and effect steps follow that entry. Each use made there begins a new
- * round of the event (its index goes up by one): "If the mission requirements change at any point during part 5,
+ * no log entry of its own, so its offers stand at the last action entry, the one that emptied the stack, addressed by
+ * its own kind (#3260), and the uses, skips and effect steps follow that entry. Each use made there begins a new
+ * round of the event (the `n` of its address goes up by one): "If the mission requirements change at any point during part 5,
  * return to the beginning of part 5" (5.d), so a second copy is offered again. A skip of a round declines it. Empty with
  * no 5.b row, which reads nothing.
  */
@@ -978,17 +1024,16 @@ export function checkingRequirementsTriggersOf(state: { table: TableState; log: 
   // A table dealt with no action entry (a fixture) stands at the end of the log, with the whole log after it.
   const last = log.findLastIndex((e) => followsEntry(e) === null);
   const at = last >= 0 ? last : log.length;
-  const own = last >= 0 ? gameEventsOf(log[at], table, log[at - 1]).length : 0;
   const after = last >= 0 ? log.slice(at + 1) : log;
-  const rounds = after.filter((e) => e.kind === 'triggerUsed' && e.target.entry === at && e.target.event >= own).length;
+  const rounds = after.filter((e) => e.kind === 'triggerUsed' && e.target.entry === at && e.target.event.kind === event.kind).length;
   let view: TableView | null = null;
-  return eventOffers(table, log, at, event, own + rounds, recordsIn(after), () => (view ??= triggerViewOf(table, log)));
+  return eventOffers(table, log, at, event, windowAddressOf(event, rounds), recordsIn(after), () => (view ??= triggerViewOf(table, log)));
 }
 
 /**
  * The "When your … personnel is in combat" offers (#2655), `inCombatEventOf`, while a combat a card's text began waits for
  * its result: the rows its "While" opens over the span `inCombat`. They stand at the last action entry, the use of the
- * effect that began the combat, as an event after that entry's own, as the 5.b offers do
+ * effect that began the combat, addressed by its own kind and its round, as the 5.b offers do
  * (`checkingRequirementsTriggersOf`), and the uses, skips and effect steps follow that entry. Each use begins a new round
  * of the event, so another copy is offered again; a skip of a round declines it. The use plays its interrupt on top,
  * and the combat's effect waits for it (`effectSubjectOf`). A card that stays in play, I.K.S. Lukara's row (#3067), is
@@ -1003,13 +1048,20 @@ export function inCombatTriggersOf(state: { table: TableState; log: RecordEntry[
   const log = effectiveRecord(state.log);
   const last = log.findLastIndex((e) => followsEntry(e) === null);
   const at = last >= 0 ? last : log.length;
-  const own = last >= 0 ? gameEventsOf(log[at], table, log[at - 1]).length : 0;
   const after = last >= 0 ? log.slice(at + 1) : log;
-  const used = after.flatMap((e) => (e.kind === 'triggerUsed' && e.target.entry === at && e.target.event >= own ? [e.target] : []));
-  let view: TableView | null = null;
-  return eventOffers(table, log, at, event, own + used.length, recordsIn(after), () => (view ??= triggerViewOf(table, log))).filter(
-    (o) => !used.some((t) => t.source === o.target.source && t.row === o.target.row),
+  const used = after.flatMap((e) =>
+    e.kind === 'triggerUsed' && e.target.entry === at && e.target.event.kind === event.kind ? [e.target] : [],
   );
+  let view: TableView | null = null;
+  return eventOffers(
+    table,
+    log,
+    at,
+    event,
+    windowAddressOf(event, used.length),
+    recordsIn(after),
+    () => (view ??= triggerViewOf(table, log)),
+  ).filter((o) => !used.some((t) => t.source === o.target.source && t.row === o.target.row));
 }
 
 // Whether an attempt ability of the attempt in progress examined the dilemma `dilemmaId` with the 3.b ban (#2194), its
@@ -1040,7 +1092,7 @@ export function aboutToFailTriggersOf(state: { table: TableState; log: RecordEnt
   const at = log.findLastIndex((e) => e.kind === 'attemptFailing');
   if (at < 0) return [];
   let view: TableView | null = null;
-  return eventOffers(table, log, at, event, 0, recordsIn(log.slice(at + 1)), () => (view ??= tableViewOf(table)));
+  return eventOffers(table, log, at, event, windowAddressOf(event), recordsIn(log.slice(at + 1)), () => (view ??= tableViewOf(table)));
 }
 
 // The entry that began the attempt in progress: its `attemptStarted`, or -1 (a fixture's attempt, which no entry began).
@@ -1050,7 +1102,7 @@ const attemptStartEntryOf = (log: RecordEntry[]): number =>
 /**
  * The "When … about to draw dilemmas" offers of step 2.a (#2151), `aboutToDrawEventOf`, whatever 1.b offers stand:
  * `pendingTriggersOf` lists them once those are gone. The step has no log entry of its own, so its offers stand at
- * the entry that began the attempt, as the event after that entry's own events, and the uses, skips and effect steps
+ * the entry that began the attempt, addressed by its own kind (#3260), and the uses, skips and effect steps
  * follow that entry. The first draw of the choice, or the bot's, ends them. Empty with no 2.a row, which reads nothing.
  */
 export function aboutToDrawTriggersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
@@ -1061,16 +1113,23 @@ export function aboutToDrawTriggersOf(state: { table: TableState; log: RecordEnt
   const log = effectiveRecord(state.log);
   const at = attemptStartEntryOf(log);
   if (at < 0) return [];
-  const k = gameEventsOf(log[at], table, log[at - 1]).length;
   let view: TableView | null = null;
-  return eventOffers(table, log, at, event, k, recordsIn(log.slice(at + 1)), () => (view ??= triggerViewOf(table, log)));
+  return eventOffers(
+    table,
+    log,
+    at,
+    event,
+    windowAddressOf(event),
+    recordsIn(log.slice(at + 1)),
+    () => (view ??= triggerViewOf(table, log)),
+  );
 }
 
 /**
  * The "When you have drawn dilemmas" offers of a solo attempt's step 2.c (#2657), `drawnDilemmasEventOf`, whatever 2.a
  * offers stand: `pendingTriggersOf` lists them once those are gone. The step has no log entry of its own, so its offers
  * stand at the entry that finished the draw, the last draw from the dilemma pile since the attempt began, or at the
- * attempt's start when the attempt drew none, as the event after that entry's own events (and after 2.a's there). The
+ * attempt's start when the attempt drew none, addressed by its own kind (#3260). The
  * uses, skips and effect steps follow that entry. A move out of the dilemma hand (2.d) or the move to facing ends them.
  * Empty with no 2.c row, which reads nothing.
  */
@@ -1084,9 +1143,16 @@ export function drawnDilemmasTriggersOf(state: { table: TableState; log: RecordE
   if (start < 0) return [];
   const draw = log.findLastIndex((e, i) => i > start && e.kind === 'draw' && e.from === 'dilemmaPile');
   const at = draw >= 0 ? draw : start;
-  const k = gameEventsOf(log[at], table, log[at - 1]).length + (draw >= 0 ? 0 : 1);
   let view: TableView | null = null;
-  return eventOffers(table, log, at, event, k, recordsIn(log.slice(at + 1)), () => (view ??= triggerViewOf(table, log)));
+  return eventOffers(
+    table,
+    log,
+    at,
+    event,
+    windowAddressOf(event),
+    recordsIn(log.slice(at + 1)),
+    () => (view ??= triggerViewOf(table, log)),
+  );
 }
 
 /**
@@ -1206,7 +1272,16 @@ export function aboutToTriggersOf(state: { table: TableState; log: RecordEntry[]
   const at = progress >= 0 ? progress : log.findLastIndex((e) => e.kind === 'flip');
   if (at < 0) return [];
   let view: TableView | null = null;
-  return eventOffers(table, log, at, event, 0, recordsIn(log.slice(at + 1)), () => (view ??= triggerViewOf(table, log)), event.action);
+  return eventOffers(
+    table,
+    log,
+    at,
+    event,
+    windowAddressOf(event),
+    recordsIn(log.slice(at + 1)),
+    () => (view ??= triggerViewOf(table, log)),
+    event.action,
+  );
 }
 
 /**
@@ -1227,7 +1302,16 @@ export function aboutToOvercomeTriggersOf(state: { table: TableState; log: Recor
   const at = progress >= 0 ? progress : log.findLastIndex((e) => e.kind === 'flip');
   if (at < 0) return [];
   let view: TableView | null = null;
-  return eventOffers(table, log, at, event, 0, recordsIn(log.slice(at + 1)), () => (view ??= triggerViewOf(table, log)), event.action);
+  return eventOffers(
+    table,
+    log,
+    at,
+    event,
+    windowAddressOf(event),
+    recordsIn(log.slice(at + 1)),
+    () => (view ??= triggerViewOf(table, log)),
+    event.action,
+  );
 }
 
 /**
@@ -1246,7 +1330,16 @@ export function aboutToReturnTriggersOf(state: { table: TableState; log: RecordE
   const at = progress >= 0 ? progress : log.findLastIndex((e) => e.kind === 'flip');
   if (at < 0) return [];
   let view: TableView | null = null;
-  return eventOffers(table, log, at, event, 0, recordsIn(log.slice(at + 1)), () => (view ??= triggerViewOf(table, log)), event.action);
+  return eventOffers(
+    table,
+    log,
+    at,
+    event,
+    windowAddressOf(event),
+    recordsIn(log.slice(at + 1)),
+    () => (view ??= triggerViewOf(table, log)),
+    event.action,
+  );
 }
 
 /**
@@ -1264,7 +1357,15 @@ export function facingDilemmaTriggersOf(state: { table: TableState; log: RecordE
   const progress = log.findLastIndex((e) => e.kind === 'dilemmaResolved' && !!e.progress && e.dilemmaId === event.dilemma.id);
   const at = progress >= 0 ? progress : log.length;
   let view: TableView | null = null;
-  return eventOffers(table, log, at, event, 0, recordsIn(log.slice(at + 1)), () => (view ??= triggerViewOf(table, log)));
+  return eventOffers(
+    table,
+    log,
+    at,
+    event,
+    windowAddressOf(event),
+    recordsIn(log.slice(at + 1)),
+    () => (view ??= triggerViewOf(table, log)),
+  );
 }
 
 /** The response window of the standing offers (#2006, `responseWindow.ts`): the offers the player may take now. */
@@ -1391,16 +1492,17 @@ export const dilemmaPreventionOf = (state: { table: TableState; log: RecordEntry
 function standingRevealedPreventOf(table: TableState, log: RecordEntry[], top: CardInstance): TriggerOffer | null {
   const flip = log.findLastIndex((e) => e.kind === 'flip');
   let at = log.length;
-  let k = 0;
   let event: GameEvent = { ...dilemmaRevealedEventOf(table, top, []), step: STEP_OF_EVENT.dilemmaRevealed };
+  let address = windowAddressOf(event);
   if (flip >= 0) {
     const events = gameEventsOf(log[flip], table, log[flip - 1]);
-    k = events.findIndex((e) => e.kind === 'dilemmaRevealed' && e.dilemma.id === top.id);
+    const k = events.findIndex((e) => e.kind === 'dilemmaRevealed' && e.dilemma.id === top.id);
     if (k < 0) return null;
     at = flip;
     event = events[k];
+    address = eventAddressesOf(events)[k];
   }
   let view: TableView | null = null;
-  const offers = eventOffers(table, log, at, event, k, recordsIn(log.slice(at + 1)), () => (view ??= triggerViewOf(table, log)));
+  const offers = eventOffers(table, log, at, event, address, recordsIn(log.slice(at + 1)), () => (view ??= triggerViewOf(table, log)));
   return offers.find((o) => preventsRevealedDilemma(o.row) && responseOfRow(o.row).mandatory) ?? null;
 }

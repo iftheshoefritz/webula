@@ -82,7 +82,7 @@ describe('the use limit (#1834)', () => {
     const used = (dilemmaId?: string): RecordEntry =>
       ({
         kind: 'triggerUsed',
-        target: { entry: 0, source: 'src', row: 0, event: 0 },
+        target: { entry: 0, source: 'src', row: 0, event: { kind: 'played', n: 0 } },
         card: 'X',
         effect: { steps: [] },
         turn: 1,
@@ -106,7 +106,7 @@ describe('the reader of the log (#1834)', () => {
   const triggered = (turn: number, source = 'li') =>
     ({
       kind: 'triggerUsed',
-      target: { entry: 0, source, row: 0, event: 0 },
+      target: { entry: 0, source, row: 0, event: { kind: 'played', n: 0 } },
       card: 'Li Nalas',
       effect: {},
       turn,

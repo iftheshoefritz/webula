@@ -17,7 +17,7 @@ import type { AmountQuantity } from '../../../../../lib/modifiers/model';
 import type { SelectionChange } from '../../../../../lib/dilemmaBot/pile/model';
 import type { CostSource, CostTurnPlay, CostUse, CostUseEffect, LimitGrant } from '../../../../../lib/costModels/model';
 import type { PlacedTurnEndRecord } from '../../placedTurnEnd';
-import type { SkillUse } from '../../../../../lib/triggers';
+import type { GameEventKind, SkillUse } from '../../../../../lib/triggers';
 import { isKnownRecordName, recordIsValid, type InstructionRecord, type InstructionRecordName } from '../instructions';
 
 // A place a card can be, with the names the text needs captured at the time of the action, so a
@@ -665,7 +665,7 @@ export type NestedTriggerUse = TriggerUse & NestedAt;
 
 // One trigger offer of the log (#1903), addressed as `ChargeTarget` addresses a play: the index of the action's
 // entry, the instance id of the source card (`botDeck` for the bot's deck), the row among its title's rows, and the
-// event among the entry's events.
+// event (`TriggerEventAddress`).
 // `action` (#2076): for an offer of a dilemma's pending action (`aboutToTriggersOf`), which has no entry of its own, the
 // action's index in the dilemma's list; `entry` is then the dilemma's entry in progress, or the flip that revealed it.
 // `rule` (#2188): the row is a rule of the table's (`RULE_TRIGGER_ROWS`), and `source` the card it acts on, such as the
@@ -680,10 +680,41 @@ export interface TriggerTarget {
   entry: number;
   source: string;
   row: number;
-  event: number;
+  event: TriggerEventAddress;
   action?: number;
   rule?: true;
 }
+
+/**
+ * The event of an offer at its entry (#3260): its kind, and `n`, its index among the events of that kind there, in the
+ * list `pendingTriggersOf` reads for the entry. The order of the event readers is then no part of a save: only the
+ * order within one kind is, and a reader that gives several kinds stays whole (#3184). A window with no event of its
+ * own at the entry, such as 3.g at the flip, addresses its own kind, with `n` 0, or the round for the windows that
+ * begin a new round with each use (3.b, 5.b, a combat). A save before version 7 held the event's position in that
+ * list; `savedTargetMigration.ts` turns it into this.
+ */
+export interface TriggerEventAddress {
+  kind: GameEventKind;
+  n: number;
+}
+
+export const isTriggerEventAddress = (a: unknown): a is TriggerEventAddress => {
+  const x = a as Partial<TriggerEventAddress> | null | undefined;
+  return !!x && typeof x === 'object' && typeof x.kind === 'string' && !!x.kind && isIndex(x.n);
+};
+
+/** Whether two offers' addresses are the same offer. */
+export const sameTriggerTarget = (a: TriggerTarget, b: TriggerTarget): boolean =>
+  a.entry === b.entry &&
+  a.source === b.source &&
+  a.row === b.row &&
+  a.event.kind === b.event.kind &&
+  a.event.n === b.event.n &&
+  a.action === b.action &&
+  !!a.rule === !!b.rule;
+
+/** A key of an event's address, for a set or a React key. */
+export const eventAddressKey = (a: TriggerEventAddress): string => `${a.kind}#${a.n}`;
 
 // What the use cost of a trigger did (#1904): its card destroyed or discarded, its card stopped, or the names of the
 // cards of the hand it discarded.
@@ -1060,7 +1091,7 @@ export const isTriggerTarget = (t: unknown): t is TriggerTarget => {
     isIndex(x.entry) &&
     typeof x.source === 'string' &&
     isIndex(x.row) &&
-    isIndex(x.event) &&
+    isTriggerEventAddress(x.event) &&
     (x.action === undefined || isIndex(x.action)) &&
     (x.rule === undefined || x.rule === true)
   );

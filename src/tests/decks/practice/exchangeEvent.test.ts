@@ -180,7 +180,7 @@ describe('the exchange event (#2303)', () => {
     const used: RecordEntry = {
       kind: 'triggerUsed',
       turn: 1,
-      target: { entry: 0, source: 'src', row: 0, event: 0 },
+      target: { entry: 0, source: 'src', row: 0, event: { kind: 'aboutToOvercome', n: 0 } },
       card: 'src',
       effect: effect(record),
     };
@@ -194,7 +194,7 @@ describe('the exchange event (#2303)', () => {
     const more: RecordEntry = {
       kind: 'triggerEffect',
       turn: 1,
-      target: { entry: 0, source: 'src', row: 0, event: 0 },
+      target: { entry: 0, source: 'src', row: 0, event: { kind: 'aboutToOvercome', n: 0 } },
       card: 'src',
       effect: effect(record),
     };
