@@ -21,7 +21,9 @@ export type RuleWarning =
   | { rule: 'spendToDraw'; title: string; condition: string }
   // The words of a play place's rule, or of an attempt's (#1917).
   | { rule: 'playPlace'; title: string; condition: string }
-  | { rule: 'attempt'; title: string; condition: string };
+  | { rule: 'attempt'; title: string; condition: string }
+  // The words of a card placed on a ship that forbids its move to a different mission (#3283, Chaotic Space).
+  | { rule: 'move'; title: string; condition: string };
 
 /** The words of "You cannot spend counters to draw cards" (Rule of Acquisition #6), as its warning reads them. */
 export const SPEND_TO_DRAW_WORDS = 'you cannot spend counters to draw cards';
@@ -140,6 +142,17 @@ export function ruleWarningsOf(table: TableState, instance: CardInstance, landed
       warnings.push({ rule: 'playPlace', title, condition: r.words ?? '' });
     }
   }
+  // A ship's move, or placement, at a different mission (#3283): each card placed on it whose row forbids that. A move
+  // within its mission, or out of play, is at no different mission.
+  const from = table.missions.findIndex((s) => s.ships.some((ship) => ship.id === instance.id));
+  const to = slotOfZone(table, landed);
+  if (from >= 0 && to !== null && to !== from) {
+    for (const placed of instance.placedOn ?? []) {
+      for (const r of forbiddenBy(view, placed.card, 'placedOnShip', 'move')) {
+        warnings.push({ rule: 'move', title: titleOf(placed.card), condition: r.condition?.text(view) || r.words || '' });
+      }
+    }
+  }
   const target = placedOnTarget(table, landed);
   if (target) {
     const limited = target.kind === 'mission' ? limitsOnePerMission(instance.card) : limitsOnePerShip(instance.card);
@@ -178,6 +191,7 @@ export function ruleWarningText(warning: RuleWarning): string {
     case 'spendToDraw':
     case 'playPlace':
     case 'attempt':
+    case 'move':
       return `${warning.title}: ${warning.condition}`;
   }
 }
@@ -191,7 +205,7 @@ export function isRuleWarning(value: unknown): value is RuleWarning {
   const w = value as RuleWarning | null | undefined;
   if (!w || typeof w.title !== 'string') return false;
   if (w.rule === 'unique') return true;
-  if (w.rule === 'playRequirement' || w.rule === 'spendToDraw' || w.rule === 'playPlace' || w.rule === 'attempt')
+  if (w.rule === 'playRequirement' || w.rule === 'spendToDraw' || w.rule === 'playPlace' || w.rule === 'attempt' || w.rule === 'move')
     return typeof w.condition === 'string' && w.condition !== '';
   return (w.rule === 'limitPerMission' || w.rule === 'limitPerShip') && typeof w.place === 'string';
 }

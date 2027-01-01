@@ -185,10 +185,20 @@ describe('the unless titles of 60S', () => {
     expect(r.resolvable && r.destination).toBe('core');
   });
 
-  it('Chaotic Space stops nobody and goes under', () => {
+  it('Chaotic Space stops nobody, and is placed on the ship unless the crew has either set of skills (#3283)', () => {
     const { r } = resolve('Chaotic Space', four());
     expect(r.resolvable && r.changes).toEqual([]);
-    expect(r.resolvable && r.destination).toBe('under');
+    expect(r.resolvable && r.destination).toBe('placedOnShip');
+    const physics = [{ skills: 'Anthropology Physics' }, { skills: 'Anthropology Physics' }, {}, {}];
+    expect(resolve('Chaotic Space', physics).r).toMatchObject({ destination: 'under' });
+    const honor = (cunning: number) => [
+      { skills: 'Honor Science', attrs: [5, cunning, 5] as [number, number, number] },
+      { skills: 'Security' },
+      {},
+      {},
+    ];
+    expect(resolve('Chaotic Space', honor(20)).r).toMatchObject({ destination: 'under' });
+    expect(resolve('Chaotic Space', honor(5)).r).toMatchObject({ destination: 'placedOnShip' });
   });
 
   it("Major-General's Song stops everyone without the skills, and only those who use them otherwise", () => {
