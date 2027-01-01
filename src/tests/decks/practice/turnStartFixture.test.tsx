@@ -115,7 +115,7 @@ describe('?fixture=turnstart (#2162)', () => {
     expect(order(saved())).toEqual(before);
   });
 
-  // #3115: an optional start-of-turn offer shows as the ability mark of its card, not as a chip.
+  // #3279: every offer shows in the closed stack, and its card in sight carries the ability mark too (#3115).
   // The closed hand is one button, so it holds a mark, and the open one the icon button.
   const badgeNames = () => {
     const { table, nameOf } = saved();
@@ -129,7 +129,10 @@ describe('?fixture=turnstart (#2162)', () => {
   };
   const badgeOf = (name: RegExp) => screen.getAllByTestId('table-card-use').find((b) => name.test(b.getAttribute('aria-label') ?? ''))!;
 
-  it('offers Forge Settlement, Boreth, Kreetassa and Levin at Draw 7, and only Forge Settlement at the next turn', async () => {
+  const stackCount = () => screen.getByTestId('trigger-offers-count').textContent;
+  const playableIds = () => new Set([...document.querySelectorAll('[data-playable]')].map((el) => el.getAttribute('data-playable')));
+
+  it('offers Forge Settlement, Boreth, Kreetassa and Levin at Draw 7 in the closed stack and on their cards, and only Forge Settlement at the next turn', async () => {
     await deal();
     fireEvent.click(screen.getByTestId('draw-opening-hand'));
     expect(badgeNames()).toEqual([
@@ -138,13 +141,47 @@ describe('?fixture=turnstart (#2162)', () => {
       'Kreetassa Perform Intricate Ritual',
       'Levin',
     ]);
+    // The stack is closed: an optional offer never opens it by itself.
+    expect(stackCount()).toBe('4');
+    expect(screen.queryByTestId('trigger-offers')).toBeNull();
     expect(chipNames()).toEqual([]);
-    expect(screen.queryByTestId('trigger-offers-stack')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Go to orders' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next turn' }));
     expect(badgeNames()).toEqual(['Ceti Alpha V Forge Settlement']);
-    expect(chipNames()).toEqual([]);
+    expect(screen.getByTestId('trigger-offers-stack')).toBeTruthy();
+    expect(screen.queryByTestId('trigger-offers')).toBeNull();
     expect(JSON.parse(localStorage.getItem(KEY)!).log.map((e: { kind: string }) => e.kind)).not.toContain('triggerSkipped');
+  });
+
+  it('declines every offer with one Pass, which leaves the counters and the segment, and one undo brings them back', async () => {
+    await deal();
+    fireEvent.click(screen.getByTestId('draw-opening-hand'));
+    const before = saved().table;
+    const logLength = JSON.parse(localStorage.getItem(KEY)!).log.length;
+    const ringsBefore = playableIds().size;
+    fireEvent.click(screen.getByTestId('trigger-offers-open'));
+    fireEvent.click(screen.getByTestId('trigger-offers-pass'));
+    expect(screen.queryByTestId('trigger-offers-stack')).toBeNull();
+    expect(badgeNames()).toEqual([]);
+    const after = saved().table;
+    expect(after.segment).toBe(before.segment);
+    // The counters derive from the log, and Pass adds one `triggersPassed` entry, which spends none.
+    const log = JSON.parse(localStorage.getItem(KEY)!).log as { kind: string }[];
+    expect(log.slice(logLength).map((e) => e.kind)).toEqual(['triggersPassed']);
+    // The hand reads as in play and draw: more cards ring than the one source card of the start of the turn (#3259).
+    expect(playableIds().size).toBeGreaterThan(ringsBefore);
+    fireEvent.click(screen.getByRole('button', { name: /^Undo/ }));
+    expect(stackCount()).toBe('4');
+    expect(badgeNames()).toHaveLength(4);
+  });
+
+  it('takes an offer with Use in the stack, which clears the mark of its card', async () => {
+    await deal();
+    fireEvent.click(screen.getByTestId('draw-opening-hand'));
+    fireEvent.click(screen.getByTestId('trigger-offers-open'));
+    fireEvent.click(screen.getByRole('button', { name: 'Use Levin' }));
+    expect(badgeNames()).not.toContain('Levin');
+    expect(chipNames()).not.toContain('Levin');
   });
 
   it('takes the offer with a tap on the badge, which then goes, and the others stay', async () => {
@@ -154,6 +191,7 @@ describe('?fixture=turnstart (#2162)', () => {
     fireEvent.click(badgeOf(/^Levin:/));
     expect(saved().table.hand.map(saved().nameOf)).not.toContain('Levin');
     expect(badgeNames()).not.toContain('Levin');
+    expect(screen.queryByTestId('trigger-offers-open')?.getAttribute('aria-label') ?? '').not.toContain('Levin');
   });
 
   it('ends the offers with the next action, and logs no skip', async () => {
@@ -161,6 +199,7 @@ describe('?fixture=turnstart (#2162)', () => {
     fireEvent.click(screen.getByTestId('draw-opening-hand'));
     fireEvent.click(screen.getByRole('button', { name: 'Go to orders' }));
     expect(badgeNames()).toEqual([]);
+    expect(screen.queryByTestId('trigger-offers-stack')).toBeNull();
     expect(JSON.parse(localStorage.getItem(KEY)!).log.map((e: { kind: string }) => e.kind)).not.toContain('triggerSkipped');
   });
 });

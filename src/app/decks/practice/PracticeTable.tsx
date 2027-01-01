@@ -125,7 +125,7 @@ import {
 } from './triggers';
 import { triggerUseNeedsPick } from './triggerUsePick';
 import { TriggerOffers } from './TriggerOffers';
-import { showsOnItsCard } from './startOfTurnUses';
+import { markableOnItsCard } from './triggerMarks';
 import { playConditionView, playModelOf } from '../../../lib/playModels';
 import { costNeedsPick } from '../../../lib/costSteps';
 import { windowOf } from '../../../lib/attemptAbilities';
@@ -1053,13 +1053,12 @@ function PracticeDrawContent() {
         onUse: () => setRowAbilityOpen(ability.key),
       })),
     );
-  // The optional start-of-turn offers show on their cards (#3115, `startOfTurnUses.ts`), and every other one in the stack of trigger offers (#3137).
+  // Every offer shows in the stack of trigger offers (#3137), and on its card too when it is markable there (#3279, `triggerMarks.ts`).
   const takeTrigger = (offer: TriggerOffer) =>
     triggerUseNeedsPick(offer, table) ? setTriggerChoice({ target: offer.target }) : dispatch({ type: 'useTrigger', target: offer.target });
   const windowOffers = triggerWindow?.offers ?? [];
-  const stackOffers = windowOffers.filter((offer) => !showsOnItsCard(table, offer));
   for (const offer of windowOffers) {
-    if (!offer.source || !showsOnItsCard(table, offer)) continue;
+    if (!offer.source || !markableOnItsCard(table, offer)) continue;
     addCardUses(offer.source.id, [{ label: `${offer.name}: ${offer.row.text}`, short: 'Use', onUse: () => takeTrigger(offer) }]);
   }
   const openRowAbility = [...rowAbilities.values()].flat().find((ability) => ability.key === rowAbilityOpen);
@@ -2923,10 +2922,10 @@ function PracticeDrawContent() {
                                 )}
                                 {/* The trigger offers of the last action (#1904), a stack of card images above the dilemma pile (#3137). */}
                                 <TriggerOffers
-                                  offers={stackOffers}
+                                  offers={windowOffers}
                                   playing={(table.heldPlay?.moves ?? []).map((m) => pickName(m.id))}
                                   waiting={triggerOffers.length - (triggerWindow?.offers.length ?? 0)}
-                                  passable={stackOffers.some((offer) => triggerWindow?.pass.includes(offer))}
+                                  passable={!!triggerWindow?.pass.length}
                                   onPass={() => dispatch({ type: 'passTriggers' })}
                                   hidden={draggingInstance !== null}
                                   escapeActive={!menuShown}

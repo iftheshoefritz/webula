@@ -97,8 +97,10 @@ The other cards are not dimmed; a drag of one shows a red no entry sign over the
 **A response is offered.** `TriggerOffers` (`src/app/decks/practice/TriggerOffers.tsx`): a small stack
 of card images with an amber border, directly above the dilemma pile (#3137). A tap opens a `Popover`
 to Use or Skip each offer (#3155): a large card image over Use and Skip, with no name and no trigger
-text, since the image carries them (#3258). A mandatory response opens by itself, and dims the table. See it on
-`/decks/practice?fixture=bot-responses`.
+text, since the image carries them (#3258). Every trigger offer shows in it, the start-of-turn ones too, and its
+Pass declines every optional one (#3279). A card in sight that is the source of an offer also carries the ability
+mark of "An ability is available", except a hand card's response, which already shimmers. Only a mandatory response
+opens by itself, and dims the table. See it on `/decks/practice?fixture=bot-responses`.
 
 **The cost of a play.** `ChargeChip` (in `src/app/decks/practice/TurnCounters.tsx`): one line to the
 left of the ability stack, with each card and its cost (#3139). A tap opens a `Popover` titled Cost,

@@ -1,12 +1,13 @@
 import type { CardDefinition } from '../../../lib/cards';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
-import { pendingPlayEffectOf, pendingTriggerOf } from '../../../app/decks/practice/game/pending';
+import { countersLeftOf, pendingPlayEffectOf, pendingTriggerOf } from '../../../app/decks/practice/game/pending';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { pendingTriggersOf, triggerWindowOf } from '../../../app/decks/practice/triggers';
-import { showsOnItsCard } from '../../../app/decks/practice/startOfTurnUses';
+import { pendingTriggersOf, triggerWindowOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
+import { markableOnItsCard } from '../../../app/decks/practice/triggerMarks';
+import { handPlayableOf } from '../../../app/decks/practice/handPlayable';
 import { tableViewOf } from '../../../app/decks/practice/tableView';
 import { anyOpponentHasHadTurn } from '../../../lib/tableView';
 import { renderHook } from '@testing-library/react';
@@ -112,29 +113,66 @@ const skip = (game: GameState, source: string) =>
   send(game, { type: 'skipTrigger', target: pendingTriggersOf(game)[indexOfOffer(game, source)].target });
 const lastText = (game: GameState) => logEntryText(game.log[game.log.length - 1]);
 
-// Issue #3115: where an offer shows, as the badge of its card or as a chip.
-describe('the badge of an optional start-of-turn offer (#3115)', () => {
-  const badges = (game: GameState) => (triggerWindowOf(game)?.offers ?? []).filter((o) => showsOnItsCard(game.table, o)).map((o) => o.name);
-  const chips = (game: GameState) => (triggerWindowOf(game)?.offers ?? []).filter((o) => !showsOnItsCard(game.table, o)).map((o) => o.name);
+// Issue #3279: every offer shows in the stack, and Pass declines every optional one; the mark on a card in sight is a
+// shortcut (`triggerMarks.ts`).
+describe('one stack and one Pass for every trigger offer (#3279)', () => {
+  const stack = (game: GameState) => (triggerWindowOf(game)?.offers ?? []).map((o) => o.name);
+  const marked = (game: GameState) =>
+    (triggerWindowOf(game)?.offers ?? []).filter((o) => markableOnItsCard(game.table, o)).map((o) => o.name);
   const sailor = (id: string) => card(id, { type: 'personnel', name: 'invented sailor', originalName: 'Invented Sailor' });
+  const ensign = card('ensign', { type: 'personnel', name: 'invented ensign', originalName: 'Invented Ensign', cost: '1' });
   const withTeam = (t: TableState): TableState => ({
     ...t,
     missions: t.missions.map((m, i) => (i === 1 ? { ...m, awayTeam: [sailor('sailor')] } : m)),
   });
+  const playable = (game: GameState, triggerWindow = triggerWindowOf(game)) =>
+    handPlayableOf({
+      table: game.table,
+      log: game.log,
+      resolveEvents: true,
+      checkRules: false,
+      orderPlayableIds: new Set(),
+      abilityOffers: [],
+      triggerWindow,
+    }).get(ensign.id);
 
-  it('keeps a mandatory offer a chip, and shows the badges once it is answered', () => {
+  it('marks a mandatory offer of a card in sight, holds Pass while it stands, then offers the optional ones', () => {
     const game = nextTurn(initialGameState(table([HQ, OUTPOST], { core: [event('beacon', 'Invented Beacon')] })));
-    expect([chips(game), badges(game)]).toEqual([['Invented Beacon'], []]);
+    expect([stack(game), marked(game)]).toEqual([['Invented Beacon'], ['Invented Beacon']]);
+    expect(send(game, { type: 'passTriggers' })).toBe(game);
     const answered = skip(game, 'beacon');
-    expect([chips(answered), badges(answered)]).toEqual([[], ['Invented Outpost']]);
+    expect([stack(answered), marked(answered)]).toEqual([['Invented Outpost'], ['Invented Outpost']]);
   });
 
-  it('keeps the chip of a card out of sight, in an away team, and Pass skips that chip alone', () => {
-    const game = nextTurn(initialGameState(withTeam(table([HQ, OUTPOST]))));
-    expect([chips(game), badges(game)]).toEqual([['Invented Sailor'], ['Invented Outpost']]);
+  it('declines the offers of cards in sight and out of sight in one Pass, which one undo takes back', () => {
+    const game = nextTurn(initialGameState(withTeam(table([HQ, OUTPOST], { hand: [ensign] }))));
+    expect([stack(game).sort(), marked(game)]).toEqual([['Invented Outpost', 'Invented Sailor'], ['Invented Outpost']]);
+    expect(playable(game)).toEqual({ playable: false, reason: expect.stringContaining('Start of turn') });
     const passed = send(game, { type: 'passTriggers' });
-    expect([chips(passed), badges(passed)]).toEqual([[], ['Invented Outpost']]);
+    const entry = passed.log[passed.log.length - 1];
+    expect(entry.kind).toBe('triggersPassed');
+    expect(entry.kind === 'triggersPassed' && entry.targets.map((t) => t.source).sort()).toEqual(['outpost', 'sailor']);
+    expect(passed.log).toHaveLength(game.log.length + 1);
+    expect(stack(passed)).toEqual([]);
+    expect([countersLeftOf(passed), passed.table.segment]).toEqual([countersLeftOf(game), game.table.segment]);
+    // The hand reads as in play and draw again: no start-of-turn reason (#3259).
+    expect(playable(passed)).toEqual(playable(passed, null));
+    expect(JSON.stringify(playable(passed))).not.toContain('Start of turn');
     expect(send(passed, { type: 'passTriggers' })).toBe(passed);
+    expect(stack(send(passed, { type: 'undo' })).sort()).toEqual(['Invented Outpost', 'Invented Sailor']);
+  });
+
+  it('marks an offer of any event on a card in sight, but a hand card only for the start of the turn', () => {
+    const game = nextTurn(initialGameState(table([HQ, OUTPOST], { hand: [ensign] })));
+    const [offer] = triggerWindowOf(game)!.offers;
+    const inHand = { ...offer, source: ensign };
+    const ending = { ...offer, event: { kind: 'turnEnding' } } as TriggerOffer;
+    expect(markableOnItsCard(game.table, ending)).toBe(true);
+    expect(markableOnItsCard(game.table, inHand)).toBe(true);
+    expect(markableOnItsCard(game.table, { ...ending, source: ensign })).toBe(false);
+    expect(markableOnItsCard(game.table, { ...offer, row: { ...offer.row, source: 'botDeck' } })).toBe(false);
+    expect(markableOnItsCard(game.table, { ...offer, target: { ...offer.target, rule: true } } as TriggerOffer)).toBe(false);
+    expect(markableOnItsCard(game.table, { ...offer, source: sailor('away') })).toBe(false);
   });
 });
 
@@ -186,10 +224,10 @@ describe('the start of the turn (#2149)', () => {
     expect(window?.pass).toEqual([]);
     // Pass skips nothing while the mandatory row stands.
     expect(send(game, { type: 'passTriggers' })).toBe(game);
-    // Skip is kept; then the optional stage, whose offer shows on its card, so Pass leaves it (#3115).
+    // Skip is kept; then the optional stage, which Pass declines (#3279).
     const skipped = skip(game, 'beacon');
     expect(triggerWindowOf(skipped)?.stage).toBe('optional');
-    expect(send(skipped, { type: 'passTriggers' })).toBe(skipped);
+    expect(offered(send(skipped, { type: 'passTriggers' }))).toEqual([]);
     expect(offered(skip(skipped, 'outpost'))).toEqual([]);
   });
 
