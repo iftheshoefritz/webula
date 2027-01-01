@@ -4,6 +4,10 @@
 // order the table offers; in an attempt or a response window an interrupt the window offers from the hand.
 import { deckFromTsv, extractDilemmas, extractDrawDeck, extractMissions } from '../../../app/decks/deckBuilderUtils';
 import type { AttemptAbilityOffer } from '../../../app/decks/practice/attemptAbilities';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { pendingTriggerOf } from '../../../app/decks/practice/game/pending';
+import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { handPlayableOf } from '../../../app/decks/practice/handPlayable';
 import { playPlacesOf } from '../../../app/decks/practice/playPlaces';
 import type { ResponseWindow } from '../../../app/decks/practice/responseWindow';
@@ -14,7 +18,7 @@ import {
   type CardInstance,
   type TableState,
 } from '../../../app/decks/practice/tableReducer';
-import type { TriggerOffer } from '../../../app/decks/practice/triggers';
+import { pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { PRACTICE_DECK_TSV } from '../../../lib/practiceDeck';
 import { cardData } from '../../fixtures/botFixtureTables';
 
@@ -143,5 +147,40 @@ describe('the playable cards of the hand (#2998)', () => {
     expect([...(playPlacesOf(kati.card, withEvent([hell]))?.awayTeams ?? [])]).toEqual([0]);
     expect(placed.get(enterprise.id)).toEqual({ playable: false, reason: 'No place to play it' });
     expect(of(withEvent(undefined)).get(kati.id)).toEqual({ playable: false, reason: 'No place to play it' });
+  });
+
+  it('while an effect in progress waits for a choice, only a card an offer names is playable (#3265)', () => {
+    // Ceti Alpha V Forge Settlement at the start of the turn: its discard paid, its download waits for the player.
+    const hell = instance('d-hell', rowNamed('To Rule in Hell'));
+    const filler = instance('h-filler', rowNamed('Tricorder'));
+    const ceti = instance('m-ceti', rowNamed('Ceti Alpha V Forge Settlement'));
+    // Ceti Alpha V alone, and none of the piles deal's cards: its Energize in the core makes a mandatory offer of its own
+    // at the turn's start.
+    const start = initialGameState({
+      ...initialTableState,
+      hand: [SIMMONS, instance('h-hell', hell.card), HORSES, filler],
+      drawDeck: [hell, instance('d-1', rowNamed('Tricorder')), instance('d-2', rowNamed('Simmons'))],
+      missions: [{ mission: ceti, ships: [], awayTeam: [], underMission: [] }],
+    });
+    const send = (game: GameState, action: GameAction): GameState => gameReducer(game, withShuffleOrders(game.table, action, game.log));
+    const turn = send(start, { type: 'nextTurn' });
+    const [offer] = pendingTriggersOf(turn);
+    expect(offer.target.source).toBe(ceti.id);
+    const taken = send(turn, { type: 'useTrigger', target: offer.target, ids: [filler.id] });
+    expect(pendingTriggerOf(taken)).not.toBeNull();
+    const resolving = { playable: false, reason: 'Something is resolving' };
+    const waiting = of(taken.table, { log: taken.log });
+    expect(waiting.get(SIMMONS.id)).toEqual(resolving);
+    expect(waiting.get('h-hell')).toEqual(resolving);
+    const named = { row: { source: 'hand' }, source: HORSES } as unknown as TriggerOffer;
+    const window: ResponseWindow = { stage: 'response' as ResponseWindow['stage'], offers: [named], pass: [named] };
+    expect(of(taken.table, { log: taken.log, triggerWindow: window }).get(HORSES.id)).toEqual({ playable: true });
+    // Once the download is done, the hand reads as in play and draw: on this table, with no headquarters, Simmons has no
+    // place, and To Rule in Hell plays on Ceti Alpha V.
+    const done = send(taken, { type: 'effectStep', ids: [hell.id] });
+    expect(pendingTriggerOf(done)).toBeNull();
+    const after = of(done.table, { log: done.log });
+    expect(after.get(SIMMONS.id)).toEqual({ playable: false, reason: 'No place to play it' });
+    expect(after.get('h-hell')).toEqual({ playable: true });
   });
 });

@@ -5,8 +5,8 @@
 // | Moment                                         | Playable                                                       |
 // |------------------------------------------------|----------------------------------------------------------------|
 // | Play and draw: no attempt, nothing resolving,  | Personnel, ships, equipment and events whose charge fits the   |
-// | no play held for its prevents                  | counters left; an event that resolves at once only while       |
-// |                                                | `playTargetEligible` shows the Play target for it.             |
+// | no effect waiting for a choice, no play held   | counters left; an event that resolves at once only while       |
+// | for its prevents (#3265)                       | `playTargetEligible` shows the Play target for it.             |
 // | The start of the turn: the window holds a      | Only the source card in the hand of such an offer. The next     |
 // | `turnStarted` offer (a Use badge, or a         | action ends the rest (`startOfTurnUses.ts`), so a play is not   |
 // | mandatory one in the stack)                    | refused, but nothing else rings (#3259).                       |
@@ -31,7 +31,7 @@ import { moveCharge, resolvesOnPlay, resolvesThenCore, type CostPlace } from '..
 import { rowTitleKey } from '../../../lib/modifiers/words';
 import type { AttemptAbilityOffer } from './attemptAbilities';
 import { costFactsOf } from './costFacts';
-import { countersLeftOf } from './game/pending';
+import { countersLeftOf, pendingOrderOf, pendingPlayEffectOf, pendingTriggerOf } from './game/pending';
 import { pendingDiscountsOf, turnPlaysOf } from './game/record/facts';
 import { costDestination } from './game/record/entryFor';
 import type { RecordEntry } from './game/record/entries';
@@ -111,6 +111,9 @@ export function handPlayableOf({
   // "When your turn begins, you may complete any actions that happen 'at the start of each of your turns.'" (Rulebook
   // v4, Turn Sequence, p. 8): while such an offer stands, only its source card in the hand rings (#3259).
   const turnStarting = (triggerWindow?.offers ?? []).some((o) => o.event?.kind === 'turnStarted');
+  // An effect in progress that waits for the player's choice, as the turn button reads it (`useTurnControls`): the
+  // download panel of Ceti Alpha V Forge Settlement, say. Nothing but an offer rings until it ends (#3265).
+  const effectWaits = !!(pendingPlayEffectOf({ table, log }) || pendingOrderOf({ table, log }) || pendingTriggerOf({ table, log }));
 
   let facts: ReturnType<typeof costFactsOf> | null = null;
   let left: number | null = null;
@@ -165,7 +168,7 @@ export function handPlayableOf({
       out.set(instance.id, not('Not during an attempt'));
       continue;
     }
-    if (table.resolving.length) {
+    if (table.resolving.length || effectWaits) {
       out.set(instance.id, not('Something is resolving'));
       continue;
     }
