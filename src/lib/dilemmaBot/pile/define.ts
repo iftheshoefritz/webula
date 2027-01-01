@@ -117,11 +117,14 @@ export function raiseRequirements(raise: RequirementRaise): Play {
     const points = s.attempt.mission.points;
     if (points < raise.minPoints) return;
     if ((s.attempt.table.onMission ?? []).some((t) => modelOf(t)?.raisesRequirements === raise)) return;
+    const icons = s.attempt.mission.affiliationIcons ?? 0;
+    if (raise.perIcon && !icons) return;
     s.requirements = s.requirements.map((b) => ({
       ...b,
-      attrs: b.attrs.map((t) => t + requirementRaiseOf([raise], points, t)) as [number, number, number],
+      attrs: b.attrs.map((t) => t + requirementRaiseOf([raise], points, t, icons)) as [number, number, number],
     }));
-    s.trace?.(`  each attribute requirement below ${raise.below} is ${raise.amount} more`);
+    const amount = raise.amount * (raise.perIcon ? icons : 1);
+    s.trace?.(`  each attribute requirement${Number.isFinite(raise.below) ? ` below ${raise.below}` : ''} is ${amount} more`);
   };
 }
 

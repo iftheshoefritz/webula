@@ -318,7 +318,12 @@ describe('the trigger offers (#1903)', () => {
   it('offers Distant Exploration for a completion in another quadrant, and none in its own', () => {
     const game = initialGameState(table({}, [{ mission: { ...HQ, placedOn: [DISTANT] } }]));
     expect(offered(complete(game, 1))).toEqual(['Distant Exploration@dx']);
-    expect(pendingTriggersOf(complete(game, 1))[0].target).toEqual({ entry: 0, source: 'dx', row: 0, event: 0 });
+    expect(pendingTriggersOf(complete(game, 1))[0].target).toEqual({
+      entry: 0,
+      source: 'dx',
+      row: 0,
+      event: { kind: 'missionCompleted', n: 0 },
+    });
     expect(offered(complete(game, 2))).toEqual([]);
   });
 
@@ -349,13 +354,17 @@ describe('the trigger offers (#1903)', () => {
     const other = event('dx2', 'Distant Exploration');
     const done = complete(initialGameState(table({}, [{ mission: { ...HQ, placedOn: [DISTANT, other] } }])), 1);
     expect(offered(done)).toEqual(['Distant Exploration@dx', 'Distant Exploration@dx2']);
-    const skipped = entry({ kind: 'triggerSkipped', target: { entry: 0, source: 'dx', row: 0, event: 0 }, card: 'Distant Exploration' });
+    const skipped = entry({
+      kind: 'triggerSkipped',
+      target: { entry: 0, source: 'dx', row: 0, event: { kind: 'missionCompleted', n: 0 } },
+      card: 'Distant Exploration',
+    });
     expect(isRecordEntry(skipped)).toBe(true);
     expect(logEntryText(skipped)).toBe('Skipped Distant Exploration');
     expect(offered({ ...done, log: [...done.log, skipped] })).toEqual(['Distant Exploration@dx2']);
     const used = entry({
       kind: 'triggerUsed',
-      target: { entry: 0, source: 'dx2', row: 0, event: 0 },
+      target: { entry: 0, source: 'dx2', row: 0, event: { kind: 'missionCompleted', n: 0 } },
       card: 'Distant Exploration',
       effect: { steps: [{ step: 'score', points: 5 }] },
     });

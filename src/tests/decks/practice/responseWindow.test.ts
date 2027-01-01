@@ -25,7 +25,7 @@ afterEach(() => Object.keys(mockKinds).forEach((k) => delete mockKinds[k]));
 
 const offer = (title: string, source: TriggerRow['source'] = 'core', k = 0): TriggerOffer =>
   ({
-    target: { entry: 0, source: `${title}-${k}`, row: 0, event: 0 },
+    target: { entry: 0, source: `${title}-${k}`, row: 0, event: { kind: 'played', n: 0 } },
     row: { title, source } as TriggerRow,
     event: { kind: 'played' },
     source: null,

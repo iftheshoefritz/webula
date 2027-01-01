@@ -63,7 +63,7 @@ function attemptTable(
   };
 }
 
-const target = { entry: 0, source: 'src', row: 0, event: 0 };
+const target = { entry: 0, source: 'src', row: 0, event: { kind: 'aboutToOvercome' as const, n: 0 } };
 const used = (fields: { dilemmaId?: string; eventDilemma?: string }): RecordEntry => ({
   kind: 'triggerUsed',
   turn: 1,

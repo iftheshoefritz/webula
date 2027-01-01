@@ -173,7 +173,7 @@ describe('Medical Teams', () => {
     const used: RecordEntry = {
       kind: 'triggerUsed',
       turn: 1,
-      target: { entry: 0, source: 'x', row: 0, event: 0 },
+      target: { entry: 0, source: 'x', row: 0, event: { kind: 'played', n: 0 } },
       card: 'x',
       effect: { steps: [ran.record] },
     };
