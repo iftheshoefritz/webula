@@ -23,6 +23,7 @@ import johnHarrimanCaptainOfTheEnterprise from './john-harriman-captain-of-the-e
 import sybokFanaticalMissionary from './sybok-fanatical-missionary';
 import tugat from './tugat';
 import benjaminMaxwellMisguidedMaverick from './benjamin-maxwell-misguided-maverick';
+import specialModifications from './special-modifications';
 
 export const TITW: CardDefinition[] = [
   kasidyYatesFreighterCaptain,
@@ -46,4 +47,5 @@ export const TITW: CardDefinition[] = [
   sybokFanaticalMissionary,
   tugat,
   benjaminMaxwellMisguidedMaverick,
+  specialModifications,
 ];

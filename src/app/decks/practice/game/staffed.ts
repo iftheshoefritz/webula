@@ -5,11 +5,15 @@
 //    provide a [Stf] icon, but not the other way around.
 //  - You have your unstopped personnel of the ship's affiliation aboard that ship."
 //
+// The staffing requirements are the printed icons after the changes of the core's cards and of the personnel aboard
+// (#3271, `staffingChangesOf`): each added icon joins, then each subtracted icon leaves once, if it is there. A change
+// never lifts the affiliation rule.
+//
 // The table's other readings of "staffed", a crew that holds a personnel, are looser and stay as they are.
 
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
-import { staffedByTitleOf } from '../../../../lib/modifiers';
-import type { CardInstance } from '../tableReducer';
+import { staffedByTitleOf, staffingChangesOf } from '../../../../lib/modifiers';
+import type { CardInstance, TableState } from '../tableReducer';
 
 const iconsOf = (value: unknown): string[] =>
   String(value ?? '')
@@ -31,11 +35,29 @@ function matches(needs: readonly string[], providers: readonly Set<string>[], us
   return providers.some((p, i) => !used[i] && p.has(need) && matches(rest, providers, Object.assign([...used], { [i]: true })));
 }
 
+// The staffing requirements of `ship` after the changes of `core` and of `aboard`, its unstopped personnel (#3271).
+function requirementsOf(ship: CardInstance, core: TableState['core'], aboard: readonly CardInstance[]): string[] {
+  const needs = iconsOf(ship.card?.staff);
+  const changes = staffingChangesOf(
+    ship.card,
+    core.map((c) => c.card),
+    aboard.map((p) => p.card),
+  );
+  for (const c of changes) needs.push(...(c.add ?? []));
+  for (const c of changes)
+    for (const icon of c.subtract ?? []) {
+      const at = needs.indexOf(icon);
+      if (at >= 0) needs.splice(at, 1);
+    }
+  return needs;
+}
+
 /**
  * Whether `ship` is staffed by its unstopped personnel aboard (Execute Orders, p. 10), or by its own text (#2840): "While your
- * Borg Queen is aboard this ship, it is staffed." A stopped ship cannot use its text (Glossary › stopped, p. 20).
+ * Borg Queen is aboard this ship, it is staffed." A stopped ship cannot use its text (Glossary › stopped, p. 20), but
+ * the cards of `table.core` and its personnel still change its requirements (#3271).
  */
-export function isStaffed(ship: CardInstance): boolean {
+export function isStaffed(ship: CardInstance, table: Pick<TableState, 'core'>): boolean {
   const aboard = (ship.crew ?? []).filter((c) => c.card?.type === 'personnel' && !c.stopped);
   const staffedBy = ship.card && !ship.stopped ? staffedByTitleOf(ship.card) : undefined;
   if (staffedBy !== undefined && aboard.some((p) => rowCardTitleOf(p.card!).toLowerCase() === staffedBy)) return true;
@@ -50,6 +72,6 @@ export function isStaffed(ship: CardInstance): boolean {
   )
     return false;
   // The [Cmd] icons first, which fewer personnel can provide, for a shorter search.
-  const needs = iconsOf(ship.card?.staff).sort((a, b) => Number(b === '[cmd]') - Number(a === '[cmd]'));
+  const needs = requirementsOf(ship, table.core, aboard).sort((a, b) => Number(b === '[cmd]') - Number(a === '[cmd]'));
   return needs.length <= aboard.length && matches(needs, aboard.map(providesOf));
 }

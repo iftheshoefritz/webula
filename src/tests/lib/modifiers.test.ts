@@ -76,6 +76,7 @@ describe('the modifier rows give what the hook readers gave (#1887)', () => {
       'resistance rifle',
       'roganil nebula collect omicron particles',
       "satan's robot dangerous minion",
+      'special modifications',
       'tr-116 rifle',
       'travis mayweather space boomer',
       "u.s.s. enterprise earth's savior",

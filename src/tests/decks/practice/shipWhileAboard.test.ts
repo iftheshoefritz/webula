@@ -25,18 +25,18 @@ describe("Queen's Borg Sphere Contingency Vessel (#2840)", () => {
   it('quotes its clause', () => quotes(SPHERE, 'While your Borg Queen is aboard this ship, it is staffed.'));
 
   it('is staffed by the Borg Queen alone, and not by another [Bor] personnel alone', () => {
-    expect(isStaffed(sphere([queen()]))).toBe(true);
-    expect(isStaffed(sphere([inst('d', 'Annexation Drone')]))).toBe(false);
+    expect(isStaffed(sphere([queen()]), { core: [] })).toBe(true);
+    expect(isStaffed(sphere([inst('d', 'Annexation Drone')]), { core: [] })).toBe(false);
   });
 
   it('is not while she is stopped, or the ship is', () => {
-    expect(isStaffed(sphere([queen({ stopped: true })]))).toBe(false);
-    expect(isStaffed(sphere([queen()], { stopped: true }))).toBe(false);
+    expect(isStaffed(sphere([queen({ stopped: true })]), { core: [] })).toBe(false);
+    expect(isStaffed(sphere([queen()], { stopped: true }), { core: [] })).toBe(false);
   });
 
   it('is staffed by its icons too, and another ship is not staffed by her', () => {
-    expect(isStaffed(sphere(['1', '2', '3', '4'].map((id) => inst(id, 'Annexation Drone'))))).toBe(true);
-    expect(isStaffed(inst('r', 'Rokassa Tampering Vessel', { crew: [queen()] }))).toBe(false);
+    expect(isStaffed(sphere(['1', '2', '3', '4'].map((id) => inst(id, 'Annexation Drone'))), { core: [] })).toBe(true);
+    expect(isStaffed(inst('r', 'Rokassa Tampering Vessel', { crew: [queen()] }), { core: [] })).toBe(false);
   });
 });
 

@@ -61,18 +61,27 @@ export const viewCardOf = (c: CardInstance): ViewCard => ({
   cost: printedCostOf(c),
   // The kept affiliation in place (#2025): every reader of the view reads the affiliation of a card in play here.
   row: inPlayRowOf(c),
-  placedOn: (c.placedOn ?? []).map(placedViewCardOf),
+  placedOn: (c.placedOn ?? []).map((p) => placedViewCardOf(p, NO_CORE)),
   ...(c.named ? { named: c.named } : {}),
   ...(c.named && c.namedTurn !== undefined ? { namedTurn: c.namedTurn } : {}),
   ...(c.notInPlay ? { notInPlay: true as const } : {}),
   ...(c.placedTurn !== undefined ? { placedTurn: c.placedTurn } : {}),
 });
 
+// No core, for a card the view builds with no table.
+const NO_CORE: Pick<TableState, 'core'> = { core: [] };
+
 // A card placed on another (#2738): a ship on a core card keeps its crew, which the view does not read there, so it
-// says whether the ship is staffed, "your staffed ship" on {Engage Cloak}.
-const placedViewCardOf = (c: CardInstance): ViewCard => ({
+// says whether the ship is staffed, "your staffed ship" on {Engage Cloak}, with the core's staffing changes (#3271).
+const placedViewCardOf = (c: CardInstance, table: Pick<TableState, 'core'>): ViewCard => ({
   ...viewCardOf(c),
-  ...(c.crew?.length && isStaffed(c) ? { staffed: true as const } : {}),
+  ...(c.crew?.length && isStaffed(c, table) ? { staffed: true as const } : {}),
+});
+
+// A card of the core, the ships placed on it staffed as the core changes their requirements (#3271).
+const coreViewCardOf = (c: CardInstance, table: Pick<TableState, 'core'>): ViewCard => ({
+  ...viewCardOf(c),
+  placedOn: (c.placedOn ?? []).map((p) => placedViewCardOf(p, table)),
 });
 
 const pileCardOf = (c: CardInstance): ViewPileCard => ({ ...viewCardOf(c), ...(c.removedFromGame ? { removedFromGame: true } : {}) });
@@ -142,16 +151,22 @@ export const cardAboard = (p: CardInstance, ship: CardInstance): CardInstance =>
   return card === p.card ? p : { ...p, card };
 };
 
-const shipOf = (c: CardInstance, missionIndex: number, icons: readonly IconChange[]): ViewShip[] => {
+const shipOf = (c: CardInstance, missionIndex: number, icons: readonly IconChange[], table: Pick<TableState, 'core'>): ViewShip[] => {
   const crewIcons = [...icons, ...crewIconChangesOf(c)];
   return tableCardOf(c, missionIndex, undefined, icons).map((ship) => ({
     ...ship,
-    ...(c.crew?.length && isStaffed(c) ? { staffed: true as const } : {}),
+    ...(c.crew?.length && isStaffed(c, table) ? { staffed: true as const } : {}),
     crew: (c.crew ?? []).flatMap((p) => tableCardOf(cardAboard(p, c), missionIndex, c.id, crewIcons)),
   }));
 };
 
-function missionOf(slot: MissionSlot, index: number, requirements: string, icons: readonly IconChange[]): ViewMission {
+function missionOf(
+  slot: MissionSlot,
+  index: number,
+  requirements: string,
+  icons: readonly IconChange[],
+  table: Pick<TableState, 'core'>,
+): ViewMission {
   const card = slot.mission?.card;
   const points = Number.parseInt(String(card?.points ?? ''), 10);
   return {
@@ -182,7 +197,7 @@ function missionOf(slot: MissionSlot, index: number, requirements: string, icons
     })),
     placedOn: (slot.mission?.placedOn ?? []).map(viewCardOf),
     awayTeam: slot.awayTeam.flatMap((c) => tableCardOf(c, index, undefined, icons)),
-    ships: slot.ships.flatMap((c) => shipOf(c, index, icons)),
+    ships: slot.ships.flatMap((c) => shipOf(c, index, icons, table)),
   };
 }
 
@@ -239,7 +254,8 @@ export type TableViewInput = Pick<TableState, 'missions' | 'core' | 'hand' | 'di
 export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount[] = [], plays: CostTurnPlay[] = []): TableView {
   // The requirements as the cards in play change them (#1828, Crescent Nebula), as the bot reads them.
   // A card of the core with a requirement row adds its recorded choice (#1837, Renewal Scroll).
-  const core = (table.core ?? []).map(viewCardOf);
+  const inCore = { core: table.core ?? [] };
+  const core = inCore.core.map((c) => coreViewCardOf(c, inCore));
   const requirements = requirementTextsOf(
     table.missions.map((m) => m.mission?.card),
     core,
@@ -248,7 +264,7 @@ export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount
   const icons = iconChangesOfCore((table.core ?? []).map((c) => c.card));
   const involved = involvedInProgressOf({ effect: table.effect, missions: table.missions });
   const view: TableView = {
-    missions: table.missions.map((slot, i) => missionOf(slot, i, text(requirements[i]), icons)),
+    missions: table.missions.map((slot, i) => missionOf(slot, i, text(requirements[i]), icons, inCore)),
     core,
     hand: (table.hand ?? []).map(pileCardOf),
     discard: (table.discard ?? []).map(pileCardOf),
