@@ -170,6 +170,8 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Torture 0': '#2605',
   'Condition Captive 0': '#2605',
   'Forcing Their Way 0': '#2605',
+  // A gain of the skills of a crew member at a space mission (#3274): `tarquinLonelyExile.test.ts`.
+  'Tarquin Lonely Exile 0': '#3274',
   // Two places, a place of a ship and two orders of a ship at a span 4 mission (#2623): `ownTableInterrupts16b.test.ts`.
   'Invasive Transporters 0': '#2623',
   'Dimensional Shifting 0': '#2623',

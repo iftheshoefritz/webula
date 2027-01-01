@@ -71,9 +71,22 @@ export function sourceCardsOf(table: TableState, source: CardSource, sourceId?: 
       if (here === undefined) return [];
       return here === null ? table.missions.flatMap((slot) => slot.underMission) : (table.missions[here]?.underMission ?? []);
     }
-    case 'commandedPersonnel':
+    case 'commandedPersonnel': {
       // Symbol of Devotion (#2619): the personnel the player commands, stopped ones too, as `commandedNotOwnedOf` reads.
-      return commandedCardsOf(table, { stopped: true }).filter((c) => String(c.card?.type ?? '').toLowerCase() === 'personnel');
+      // Tarquin Lonely Exile (#3274), `aboardShipAtSpaceMission`: only those in the crew of a ship the player commands at
+      // a space mission (`missiontype` `s`, lower-cased by `parseCardData`), never an away team, the core or the brig.
+      const aboard = source.aboardShipAtSpaceMission
+        ? new Set(
+            table.missions
+              .filter((slot) => slot.mission?.card?.missiontype === 's')
+              .flatMap((slot) => slot.ships.filter((ship) => commanderInPlayOf(ship) === 'player').flatMap((ship) => ship.crew ?? []))
+              .map((c) => c.id),
+          )
+        : null;
+      return commandedCardsOf(table, { stopped: true }).filter(
+        (c) => String(c.card?.type ?? '').toLowerCase() === 'personnel' && (!aboard || aboard.has(c.id)),
+      );
+    }
     case 'core':
       return table.core;
     case 'onYourEvents':

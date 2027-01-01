@@ -877,7 +877,9 @@ export type CardSource =
   // (#3061), only those beneath the mission the ability's own card is at, in an away team, a ship row or a crew: Solace
   // Bio-Matter Collector's "a dilemma beneath this mission".
   | { kind: 'beneathYourMissions'; here?: true }
-  | { kind: 'commandedPersonnel' }
+  // With `aboardShipAtSpaceMission` (#3274), only the crews of the ships the player commands at space missions: Tarquin
+  // Lonely Exile's "one of your personnel aboard your ship at a space mission".
+  | { kind: 'commandedPersonnel'; aboardShipAtSpaceMission?: true }
   // The cards "here" of a mission's "When you complete this mission" (#2822): those of the away team and the crews at the
   // mission the player completed last, stopped ones too. With `aboardCompletingShip`, only the crew and the equipment of
   // "the completing ship", the one the involved personnel are aboard; at a planet mission there is none.
@@ -909,7 +911,7 @@ export const cardSourceText = (source: CardSource): string => {
     case 'beneathYourMissions':
       return source.here ? 'beneath this mission' : 'beneath your missions';
     case 'commandedPersonnel':
-      return 'the personnel you command';
+      return source.aboardShipAtSpaceMission ? 'your personnel aboard your ships at space missions' : 'the personnel you command';
     case 'drawnDilemmas':
       return 'the dilemmas you drew';
     case 'core':
