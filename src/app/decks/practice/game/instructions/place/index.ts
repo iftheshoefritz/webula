@@ -32,7 +32,7 @@ import { dilemmasPrompt, dilemmasRecords, type DilemmasRecord } from './dilemmas
 import { handPrompt, handRecords, type HandRecord } from './hand';
 import { inPlayPrompt, inPlayRecords, type InPlayRecord } from './inPlay';
 import { placeRecordName, runPlaceStage } from './run';
-import { shipsPrompt, shipsRecords, type ShipRecord } from './ships';
+import { shipsPrompt, shipsRecords, shipsRoll, type ShipRecord } from './ships';
 import { sourcePrompt, sourceRecords, type SourceRecord } from './source';
 
 export { placeRecordName, runPlace, type PlacePick } from './run';
@@ -77,6 +77,11 @@ export const placeRunner: InstructionRunner<PlaceInstruction, PlaceRecord, 'from
   leadsWithoutInput: placeNeedsNoPick,
   run: runPlaceStage,
   prompt: placePrompt,
+  // The warnings of a place of a ship at a different mission (#3283).
+  roll: (step, table, action, stage) =>
+    (step.of.kind === 'costShip' || step.of.kind === 'yourShip') && stage.steps[0] === step
+      ? shipsRoll(step, table, action, stage)
+      : undefined,
   records: {
     ...handRecords,
     ...sourceRecords,
