@@ -21,12 +21,12 @@ import {
   type EffectStepRecord,
   type PlayEffectRecord,
   type RecordEntry,
-  type TriggerTarget,
   isIndex,
   moveCosts,
   playCostsOf,
   moveEffects,
   sameTarget,
+  sameTriggerTarget,
 } from './record/entries';
 
 // The table with the effect of `kind` set to `value`, or cleared when it is undefined. The same table when nothing
@@ -96,7 +96,7 @@ export function withEffectHeld(table: TableState, id: string): TableState {
   if (!own || !driver) return table;
   const order = driver.kind === 'order' && table.effect?.order?.entry === driver.entry ? table.effect.order : undefined;
   const trigger =
-    driver.kind === 'trigger' && table.effect?.trigger && sameOffer(table.effect.trigger.target, driver.target)
+    driver.kind === 'trigger' && table.effect?.trigger && sameTriggerTarget(table.effect.trigger.target, driver.target)
       ? table.effect.trigger
       : undefined;
   if (!order && !trigger) return table;
@@ -108,10 +108,6 @@ export function withEffectHeld(table: TableState, id: string): TableState {
   const cleared = order ? withOrderInProgress(recorded, undefined) : recorded;
   return trigger ? withTriggerInProgress(cleared, undefined) : cleared;
 }
-
-// Whether two offers' addresses are the same offer, as `sameTriggerTarget` (`triggers.ts`, which imports this module).
-const sameOffer = (a: TriggerTarget, b: TriggerTarget): boolean =>
-  a.entry === b.entry && a.source === b.source && a.row === b.row && a.event === b.event && a.action === b.action && !!a.rule === !!b.rule;
 
 // The table with the effect in progress the top resolving card holds (#2675, `withEffectHeld`) back in
 // `EffectInProgress`, once the response on top of it has left. The same table when it holds none.

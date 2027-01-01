@@ -60,7 +60,7 @@ const table = (): TableState => ({
 const used = (record: EffectStepRecord): RecordEntry => ({
   kind: 'triggerUsed',
   turn: 1,
-  target: { entry: 0, source: 'ev', row: 0, event: 0 },
+  target: { entry: 0, source: 'ev', row: 0, event: { kind: 'played', n: 0 } },
   card: 'ev',
   effect: { steps: [record] },
 });

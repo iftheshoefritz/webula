@@ -44,7 +44,7 @@ function table(): TableState {
   };
 }
 
-const target = { entry: 0, source: 'ev', row: 0, event: 0 };
+const target = { entry: 0, source: 'ev', row: 0, event: { kind: 'played' as const, n: 0 } };
 const used = (record: EffectStepRecord, eventDilemma?: string): RecordEntry => ({
   kind: 'triggerUsed',
   turn: 1,

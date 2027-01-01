@@ -1,10 +1,11 @@
-// Issue #3256 (batch 0 of #3184): the order of the events of one log entry, frozen. A saved game's trigger addresses an
-// event by its place in the list its entry gives (`TriggerTarget.entry` and `TriggerTarget.event`), so a reorder would
-// point an old save's offers and uses at another event. The order stays frozen until #3260 replaces that place with a
-// stable address; this test then reads `legacyEventsOf`, its frozen copy that converts old saves, and the order of
-// `gameEventsOf` is free. Each case covers an entry kind of `entryEvents`, or a mix of kinds in one entry, and asserts the
-// exact sequence of `kind`. The cards are invented.
-import { continuedEventsOf, gameEventsOf } from '../../../app/decks/practice/gameEvents';
+// Issue #3256 (batch 0 of #3184): the order of the events of one log entry, frozen. A save before version 7 addressed an
+// offer's event by its place in the list its entry gave (`TriggerTarget.entry` and the old numeric `TriggerTarget.event`),
+// so the conversion of such a save (#3260, `savedTargetMigration.ts`) needs that order exactly. This test reads
+// `legacyGameEventsOf`, the frozen copy that converts old saves, and the order of `gameEventsOf` is free. Each case covers
+// an entry kind of `entryEvents`, or a mix of kinds in one entry, and asserts the exact sequence of `kind`. The cards are
+// invented.
+import { continuedEventsOf } from '../../../app/decks/practice/gameEvents';
+import { legacyGameEventsOf } from '../../../app/decks/practice/savedTargetMigration';
 import type { EffectStepRecord, PlayEffectRecord, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 
@@ -47,7 +48,7 @@ const at = (attempt: Partial<NonNullable<TableState['attempt']>>): Partial<Table
 const entry = (e: Record<string, unknown>): RecordEntry => ({ turn: 2, segment: 'orders', ...e }) as unknown as RecordEntry;
 const effect = (...steps: Record<string, unknown>[]): PlayEffectRecord => ({ steps: steps as unknown as EffectStepRecord[] });
 const kinds = (e: RecordEntry, t: TableState = table(), previous: RecordEntry = entry({ kind: 'segment', to: 'orders' })) =>
-  gameEventsOf(e, t, previous).map((ev) => ev.kind);
+  legacyGameEventsOf(e, t, previous).map((ev) => ev.kind);
 
 describe('the order of the events of one log entry (#3256)', () => {
   it('a move: a play, a ship’s move, a download with play, then the effect of its play', () => {
@@ -85,7 +86,7 @@ describe('the order of the events of one log entry (#3256)', () => {
     expect(kinds(entry({ kind: 'draw', from: 'drawDeck', to: 'hand' }))).toEqual(['drew']);
     expect(kinds(entry({ kind: 'draw', from: 'dilemmaPile', to: 'dilemmaHand' }))).toEqual([]);
     const opening = entry({ kind: 'openingHand', count: 7, segment: undefined });
-    expect(gameEventsOf(opening, table()).map((e) => e.kind)).toEqual(['turnStarted', 'segmentStarted', 'drew']);
+    expect(legacyGameEventsOf(opening, table()).map((e) => e.kind)).toEqual(['turnStarted', 'segmentStarted', 'drew']);
   });
 
   it('the next turn, and an entry that changes the segment', () => {
@@ -259,7 +260,7 @@ describe('the order of the events of one log entry (#3256)', () => {
   it('a trigger with a prevent’s stop instead, an exchange and the overcome it transferred', () => {
     const used = entry({
       kind: 'triggerUsed',
-      target: { entry: 0, source: 'int', row: 0, event: 0 },
+      target: { entry: 0, source: 'int', row: 0, event: { kind: 'played', n: 0 } },
       card: 'Snap Decision',
       cost: { killedPersonnel: ['Cal'], played: true, discardedTop: ['Top Card'], discarded: ['Held Card'] },
       prevented: { op: 'kill', cards: ['Bea'], instead: 'stop' },

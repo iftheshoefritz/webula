@@ -33,8 +33,9 @@ import { OVERWHELMED } from '../../../lib/dilemmaBot/pile/titles/championshipBat
 import { drawSpend } from './drawSpend';
 import { rebuildSavedHistory, savedHistoryJson } from './gameHistory';
 import { withSavedEffects } from './savedEffectMigration';
+import { withSavedTargets } from './savedTargetMigration';
 
-export const SAVED_GAME_VERSION = 6;
+export const SAVED_GAME_VERSION = 7;
 
 export type SavedGameSource = 'builder' | 'drive';
 
@@ -216,6 +217,10 @@ const MIGRATIONS: Record<number, (save: any) => any> = {
   // progress. The restore reads a single card or null as a list (`restoreResolving`), as the saved history's deltas
   // still hold it, and the card takes its record from the log (`withSavedEffects`).
   5: (save) => ({ ...save, version: 6 }),
+  // Version 7 (#3260) addresses an offer's event by its kind and its index among the events of that kind
+  // (`TriggerEventAddress`), in place of its position in the list of the entry's events. The conversion reads the
+  // restored table and the list as version 6 built it, so it runs once restored (`withSavedTargets`, the frozen order).
+  6: (save) => ({ ...save, version: 7 }),
 };
 
 const migrate = (save: any): SavedGame | null => {
@@ -710,11 +715,11 @@ export function fromSavedGame(json: string, currentDeck: DeckList, historyJson?:
       redo = [];
     }
   }
-  // A save of version 2 to 5 (#2220, #2594) takes the effects in progress it lacks from the record.
-  const game =
-    typeof parsed.version === 'number' && parsed.version < 6
-      ? withSavedEffects({ table, log, undo, redo }, parsed.version)
-      : { table, log, undo, redo };
+  // A save before version 7 (#3260) takes the addresses of version 7 first; then a save of version 2 to 5 (#2220,
+  // #2594) takes the effects in progress it lacks from the record, which it finds by those addresses.
+  const version = typeof parsed.version === 'number' ? parsed.version : SAVED_GAME_VERSION;
+  const addressed = version < 7 ? withSavedTargets({ table, log, undo, redo }) : { table, log, undo, redo };
+  const game = version < 6 ? withSavedEffects(addressed, version) : addressed;
   return {
     table: game.table,
     dealtDeck,
@@ -723,7 +728,7 @@ export function fromSavedGame(json: string, currentDeck: DeckList, historyJson?:
     ...(save.driveFileId ? { driveFileId: save.driveFileId } : {}),
     ...(save.dilemmaDriveFileId ? { dilemmaDriveFileId: save.dilemmaDriveFileId } : {}),
     ...(typeof save.driveFileName === 'string' && save.driveFileName ? { driveFileName: save.driveFileName } : {}),
-    log,
+    log: game.log,
     undo: game.undo,
     redo: game.redo,
     maxInstanceId: restorer.maxInstanceId(),

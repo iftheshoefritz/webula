@@ -47,7 +47,7 @@ function table(): TableState {
   };
 }
 
-const target = { entry: 0, source: 'src', row: 0, event: 0 };
+const target = { entry: 0, source: 'src', row: 0, event: { kind: 'dilemmasChosen' as const, n: 0 } };
 const used: RecordEntry = { kind: 'triggerUsed', turn: 1, target, card: 'src', effect: { steps: [] }, eventUnchosen: ['u1', 'u3', 'u2'] };
 const effect = (...steps: EffectStepRecord[]) => ({ steps });
 

@@ -217,7 +217,7 @@ describe('Emanations: the take from the discard pile, prevented (#2439)', () => 
     const entry = {
       kind: 'triggerUsed' as const,
       turn: 1,
-      target: { entry: 0, source: 'src', row: 0, event: 0 },
+      target: { entry: 0, source: 'src', row: 0, event: { kind: 'played' as const, n: 0 } },
       card: 'src',
       effect: { steps: [ran.record] },
     };
