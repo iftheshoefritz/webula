@@ -22,7 +22,7 @@ const INVENTED_DEVICE = card('device', 'Invented Device', 'equipment');
 // The entry of a use, as a log written before the change holds it.
 const used = (cardName: string, cost: TriggerCostRecord): Extract<RecordEntry, { kind: 'triggerUsed' }> => ({
   kind: 'triggerUsed',
-  target: { entry: 0, source: 'src', row: 0, event: 0 },
+  target: { entry: 0, source: 'src', row: 0, event: { kind: 'played', n: 0 } },
   card: cardName,
   cost,
   effect: { steps: [] },

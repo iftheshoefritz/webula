@@ -54,7 +54,7 @@ const run = (t: TableState, step: PlaceInstruction, picked: unknown) =>
 const entry = (record: EffectStepRecord): RecordEntry => ({
   kind: 'triggerUsed',
   turn: 1,
-  target: { entry: 0, source: 'src', row: 0, event: 0 },
+  target: { entry: 0, source: 'src', row: 0, event: { kind: 'played', n: 0 } },
   card: 'src',
   effect: { steps: [record] },
 });

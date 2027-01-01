@@ -12,7 +12,7 @@ const row = (title: string) => TRIGGER_ROWS.find((r) => r.title === title)!;
 const optionalRow = TRIGGER_ROWS.find((r) => !responseOfRow(r).mandatory)!;
 const mandatoryRow = TRIGGER_ROWS.find((r) => responseOfRow(r).mandatory)!;
 const offer = (title: string, source: string, r = row(title)): TriggerOffer => ({
-  target: { entry: 3, source, row: 0, event: 0 },
+  target: { entry: 3, source, row: 0, event: { kind: 'missionCompleted', n: 0 } },
   row: r,
   event: { kind: 'missionCompleted', missionIndex: 1, quadrant: 'g', type: 'p', requirements: '', involved: [] },
   source: null,
