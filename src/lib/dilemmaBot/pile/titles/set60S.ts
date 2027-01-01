@@ -2,7 +2,6 @@ import {
   both,
   botChooses,
   keywordIs,
-  noEffect,
   playerStops,
   req,
   selectRandom,
@@ -113,9 +112,19 @@ dilemma('Urgent Search', D, 4, 'random-select', (s) => {
 
 // ---- Unless ----
 
-dilemma('Chaotic Space', S, 2, 'unless', unless('2 Anthropology and 2 Physics or Honor, Science, Security, and Cunning>34', noEffect), {
-  gap: 'it is placed on your ship with its Damage, which the table does not model; it goes under',
-});
+// "Unless you have 2 Anthropology and 2 Physics or Honor, Science, Security, and Cunning>34, place this card on your
+// ship." A space dilemma, so the attempt is always aboard a ship. Its Damage, that the ship cannot move to a different
+// mission, is the row of src/lib/cards/60s/chaotic-space.ts (#3283).
+dilemma(
+  'Chaotic Space',
+  S,
+  2,
+  'unless',
+  unless('2 Anthropology and 2 Physics or Honor, Science, Security, and Cunning>34', (s) =>
+    s.notPlacedUnder('on your ship', 'placedOnShip'),
+  ),
+  { gap: 'the spend of four counters that removes it from the game is not modelled (#3284)' },
+);
 
 // goesUnder: false, never beneath this mission: each is placed in your core.
 dilemma('Face Your Fate', S, 2, 'unless', unless('Law', stopRandom(1)), {
