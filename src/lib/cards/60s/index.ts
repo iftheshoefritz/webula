@@ -25,6 +25,7 @@ import aBritishTar from './a-british-tar';
 import crossroads from './crossroads';
 import tarquinLonelyExile from './tarquin-lonely-exile';
 import wyattRenoDefiantHelmsman from './wyatt-reno-defiant-helmsman';
+import hijackedPrototype from './hijacked-prototype';
 
 export const SET_60S: CardDefinition[] = [
   enduringLove,
@@ -50,4 +51,5 @@ export const SET_60S: CardDefinition[] = [
   crossroads,
   tarquinLonelyExile,
   wyattRenoDefiantHelmsman,
+  hijackedPrototype,
 ];
