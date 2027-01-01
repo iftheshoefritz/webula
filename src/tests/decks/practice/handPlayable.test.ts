@@ -5,6 +5,7 @@
 import { deckFromTsv, extractDilemmas, extractDrawDeck, extractMissions } from '../../../app/decks/deckBuilderUtils';
 import type { AttemptAbilityOffer } from '../../../app/decks/practice/attemptAbilities';
 import { handPlayableOf } from '../../../app/decks/practice/handPlayable';
+import { playPlacesOf } from '../../../app/decks/practice/playPlaces';
 import type { ResponseWindow } from '../../../app/decks/practice/responseWindow';
 import {
   createCardInstances,
@@ -108,5 +109,39 @@ describe('the playable cards of the hand (#2998)', () => {
     const heldPlay = { moves: [{ type: 'move' as const, id: SIMMONS.id, from: 'hand' as const, to: 'core' as const }] };
     const table = tableWithHand([SIMMONS, TRICORDER], { heldPlay });
     for (const c of [SIMMONS, TRICORDER]) expect(of(table).get(c.id)).toEqual({ playable: false, reason: 'A play waits for a response' });
+  });
+
+  it('at the start of the turn: only the source in the hand of a start-of-turn offer rings (#3259)', () => {
+    const table = tableWithHand([SIMMONS, TRICORDER, HORSES]);
+    const reason = { playable: false, reason: 'Start of turn: use or pass its actions first' };
+    const fromTable = { row: { source: 'core' }, source: instance('c-1', rowNamed('Tricorder')), event: { kind: 'turnStarted' } };
+    const window = (offers: unknown[]): ResponseWindow => ({
+      stage: 'response' as ResponseWindow['stage'],
+      offers: offers as TriggerOffer[],
+      pass: offers as TriggerOffer[],
+    });
+    const starting = of(table, { triggerWindow: window([fromTable]) });
+    for (const c of [SIMMONS, TRICORDER, HORSES]) expect(starting.get(c.id)).toEqual(reason);
+    const fromHand = { row: { source: 'hand' }, source: SIMMONS, event: { kind: 'turnStarted' } };
+    const withHand = of(table, { triggerWindow: window([fromTable, fromHand]) });
+    expect(withHand.get(SIMMONS.id)).toEqual({ playable: true });
+    expect(withHand.get(TRICORDER.id)).toEqual(reason);
+    expect(of(table).get(TRICORDER.id)).toEqual({ playable: true });
+  });
+
+  it('a card placed on a mission adds its "at this mission" place: To Rule in Hell on Ceti Alpha V (#3259)', () => {
+    const kati = instance('h-kati', rowNamed('Kati'));
+    const enterprise = instance('h-ent', rowNamed('U.S.S. Enterprise Superior Starship'));
+    const hell = instance('p-hell', rowNamed('To Rule in Hell'));
+    const withEvent = (placedOn: CardInstance[] | undefined): TableState => {
+      const base = tableWithHand([kati, enterprise]);
+      const ceti = { ...instance('m-ceti', rowNamed('Ceti Alpha V Forge Settlement')), ...(placedOn ? { placedOn } : {}) };
+      return { ...base, missions: [{ mission: ceti, ships: [], awayTeam: [], underMission: [] }] };
+    };
+    const placed = of(withEvent([hell]));
+    expect(placed.get(kati.id)).toEqual({ playable: true });
+    expect([...(playPlacesOf(kati.card, withEvent([hell]))?.awayTeams ?? [])]).toEqual([0]);
+    expect(placed.get(enterprise.id)).toEqual({ playable: false, reason: 'No place to play it' });
+    expect(of(withEvent(undefined)).get(kati.id)).toEqual({ playable: false, reason: 'No place to play it' });
   });
 });
