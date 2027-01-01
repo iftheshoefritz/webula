@@ -1,23 +1,33 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { TableCardUseBadge, TableCardUseProvider, type TableCardUse } from '../../../app/decks/practice/TableCardUseContext';
+import {
+  TableCardUseBadge,
+  TableCardUseMark,
+  TableCardUseProvider,
+  type TableCardUse,
+} from '../../../app/decks/practice/TableCardUseContext';
 
-// A card with two orders (#2023, Seven of Nine Efficient Analyst) shows a badge for each, and each badge uses its own.
+// A card with two orders (#2023, Seven of Nine Efficient Analyst) shows an icon for each, and each icon uses its own.
+// #3258: an amber border and an icon with no word; the ability's text is only the icon's `aria-label`.
 
 describe('TableCardUseBadge', () => {
-  it('shows one badge for a card with one use', () => {
+  it('shows a border and one icon with no text for a card with one use', () => {
     const onUse = jest.fn();
     render(
       <TableCardUseProvider value={new Map([['c1', { label: 'Order of A: draw', short: 'Order', onUse }]])}>
         <TableCardUseBadge id="c1" />
       </TableCardUseProvider>,
     );
-    expect(screen.getAllByTestId('table-card-use').map((b) => b.textContent)).toEqual(['Order']);
-    fireEvent.click(screen.getByTestId('table-card-use'));
+    const button = screen.getByTestId('table-card-use');
+    expect(button.textContent).toBe('');
+    expect(button).toHaveAttribute('aria-label', 'Order of A: draw');
+    expect(button).not.toHaveAttribute('title');
+    expect(screen.getByTestId('table-card-use-border')).toHaveClass('ring-amber-400', 'pointer-events-none');
+    fireEvent.click(screen.getByRole('button', { name: 'Order of A: draw' }));
     expect(onUse).toHaveBeenCalledTimes(1);
   });
 
-  it('shows a badge for each use of a card with several, and a tap takes that one', () => {
+  it('shows a numbered icon for each use of a card with several, and a tap takes that one', () => {
     const first = jest.fn();
     const second = jest.fn();
     const use: TableCardUse = {
@@ -31,9 +41,32 @@ describe('TableCardUseBadge', () => {
         <TableCardUseBadge id="c1" />
       </TableCardUseProvider>,
     );
-    expect(screen.getAllByTestId('table-card-use').map((b) => b.textContent)).toEqual(['Order 1', 'Order 2']);
+    expect(screen.getAllByTestId('table-card-use').map((b) => b.textContent)).toEqual(['1', '2']);
+    expect(screen.getAllByTestId('table-card-use-border')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Order of A: exchange' }));
     expect(second).toHaveBeenCalledTimes(1);
     expect(first).not.toHaveBeenCalled();
+  });
+
+  it('draws nothing for a card with no use', () => {
+    render(
+      <TableCardUseProvider value={new Map()}>
+        <TableCardUseBadge id="c1" />
+        <TableCardUseMark id="c1" />
+      </TableCardUseProvider>,
+    );
+    expect(screen.queryByTestId('table-card-use-border')).toBeNull();
+    expect(screen.queryByTestId('table-card-use')).toBeNull();
+    expect(screen.queryByTestId('table-card-use-mark')).toBeNull();
+  });
+
+  it('marks a card of the closed hand with the border and the icon, no text', () => {
+    render(
+      <TableCardUseProvider value={new Map([['c1', { label: 'Levin: draw', onUse: jest.fn() }]])}>
+        <TableCardUseMark id="c1" />
+      </TableCardUseProvider>,
+    );
+    expect(screen.getByTestId('table-card-use-mark').textContent).toBe('');
+    expect(screen.getByTestId('table-card-use-border')).toBeInTheDocument();
   });
 });

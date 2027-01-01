@@ -1,5 +1,5 @@
 // The inline icons of the practice table's controls (#722): the game menu, fullscreen, undo, redo, the
-// game log, a pile's Download and the eyes that hide a panel to show the table. Plain SVG, not react-icons: `DownloadIcon` says why.
+// game log, a pile's Download, the eyes that hide a panel to show the table, and the bolt of an available ability. Plain SVG, not react-icons: `DownloadIcon` says why.
 
 // A plain inline hamburger icon (#722), not react-icons: see `DownloadIcon`'s comment below for
 // why a react-icons import here would need every test mock of `react-icons/fa` in this file's own
@@ -152,6 +152,15 @@ export function EyeOffIcon({ className }: { className?: string }) {
       <path d="M2 12s3.5-7 10-7c2 0 3.7.6 5.1 1.5M22 12s-3.5 7-10 7c-2 0-3.7-.6-5.1-1.5" />
       <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
       <path d="M3 3l18 18" />
+    </svg>
+  );
+}
+
+// A lightning bolt: an ability a card offers now (#3258), the icon of `TableCardUseBadge`, with no word.
+export function AbilityIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5" aria-hidden="true">
+      <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
     </svg>
   );
 }

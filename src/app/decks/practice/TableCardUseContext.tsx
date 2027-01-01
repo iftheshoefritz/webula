@@ -3,14 +3,18 @@
 // The uses the cards on the table offer for this turn's plays (#1713), by the instance id of the card:
 // Delivery Boy in the core, Nathan Samuels or Guinan in an away team or a crew. `PracticeTable` provides
 // the open, available uses of the current turn's charges, the latest charge first, and each card that
-// has one shows `TableCardUseBadge`, a button of its own, so the card's tap, hold and drag stay as they are.
-// In the orders segment the same map holds the orders of the cards (#1866), each badge reading "Order".
+// has one shows `TableCardUseBadge`: an amber border on the card and an icon button of its own, so the card's tap, hold
+// and drag stay as they are. In the orders segment the same map holds the orders of the cards (#1866).
+// No text where the card image explains what to do (#3258): the icon carries no word, and the ability's text is
+// only its `aria-label`; a press and hold on the card reads it.
 
 import { createContext, useContext } from 'react';
+import { AbilityIcon } from './practiceIcons';
 
 export interface TableCardUse {
+  // The ability's text: the icon's `aria-label`, never visible (#3258).
   label: string;
-  // The badge's own text (#1866), "Order"; absent, the cost change of the label, "−3", or "Use".
+  // A short name of the use (#1866), "Order" or "Use 1", for the log and the tests; the icon shows none of it.
   short?: string;
   onUse: () => void;
   // The other uses of the same card (#2023), each a badge beside the first: the second order of a card with two.
@@ -30,44 +34,81 @@ export function useTableCardUse(id: string): TableCardUse | undefined {
   return useContext(TableCardUseContext).get(id);
 }
 
-// The badge at the top left of a card that offers a use: a tap takes it. It carries no `data-zone` and
-// no `data-card-id`, and a press on it starts no drag of the card under it.
-// A ship (#1866) puts it at the bottom left, clear of its crew badge and its placed-on pill.
-export function TableCardUseBadge({ id, corner = 'topLeft' }: { id: string; corner?: 'topLeft' | 'bottomLeft' }) {
+// The mark of a card that offers a use (#3258): a still, solid amber border over the card's box, and at its top left
+// a round amber icon button that takes the use. Neither carries a `data-zone` or a `data-card-id`, the border takes
+// no pointer events, and a press on the icon starts no drag of the card under it. The border is amber and still, so it
+// reads apart from the moving blue shimmer of a playable card (`HandPlayableRing`) and the green of a selection, and it
+// stacks with both. A card with several uses shows an icon for each, numbered "1", "2": the only text of the mark.
+// A ship (#1866) puts the icon at the bottom left, clear of its crew badge and its placed-on pill. A turned mission
+// passes its `turnedScale`, so the border turns with the card.
+export function TableCardUseBadge({
+  id,
+  corner = 'topLeft',
+  turnedScale,
+}: {
+  id: string;
+  corner?: 'topLeft' | 'bottomLeft';
+  turnedScale?: number;
+}) {
   const use = useTableCardUse(id);
   if (!use) return null;
   const position = `absolute ${corner === 'topLeft' ? 'top-0.5' : 'bottom-0.5'} left-0.5 z-10`;
-  if (!use.more?.length) return <UseButton id={id} use={use} className={position} />;
+  const uses = [use, ...(use.more ?? [])];
   return (
-    <div className={`${position} flex gap-0.5`}>
-      {[use, ...use.more].map((u) => (
-        <UseButton key={u.label} id={id} use={u} />
-      ))}
-    </div>
+    <>
+      <TableCardUseBorder id={id} turnedScale={turnedScale} />
+      {uses.length === 1 ? (
+        <UseButton id={id} use={use} className={position} />
+      ) : (
+        <div className={`${position} flex gap-0.5`}>
+          {uses.map((u, i) => (
+            <UseButton key={u.label} id={id} use={u} number={i + 1} />
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
-// The badge as a mark (#3115), for a card inside a button of its own: the closed hand, whose tap opens the hand, where the
-// badge is a button. Without it an offer of a hand card, such as a start-of-turn one, shows nowhere while the hand is closed.
+// The border alone, over the box of the card's wrapper, the same pattern as `HandPlayableRing`.
+function TableCardUseBorder({ id, turnedScale }: { id: string; turnedScale?: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="table-card-use-border"
+      data-use-card={id}
+      className={`pointer-events-none absolute inset-0 rounded-sm ${BORDER_CLASSNAME}`}
+      style={turnedScale !== undefined ? { transform: `rotate(90deg) scale(${turnedScale})` } : undefined}
+    />
+  );
+}
+
+// The mark as a mark (#3115), for a card inside a button of its own: the closed hand, whose tap opens the hand, where the
+// icon is no button. Without it an offer of a hand card, such as a start-of-turn one, shows nowhere while the hand is closed.
 export function TableCardUseMark({ id }: { id: string }) {
   const use = useTableCardUse(id);
   if (!use) return null;
   return (
-    <span
-      data-testid="table-card-use-mark"
-      data-use-card={id}
-      className={`absolute top-0.5 left-0.5 ${BADGE_CLASSNAME} flex items-center justify-center`}
-    >
-      {shortOf(use)}
-    </span>
+    <>
+      <TableCardUseBorder id={id} />
+      <span
+        data-testid="table-card-use-mark"
+        data-use-card={id}
+        aria-hidden="true"
+        className={`absolute top-0.5 left-0.5 ${ICON_CLASSNAME} flex items-center justify-center`}
+      >
+        <AbilityIcon />
+      </span>
+    </>
   );
 }
 
-const BADGE_CLASSNAME =
-  'min-w-6 h-6 px-1 rounded-full border border-amber-200 bg-amber-500 text-3xs font-bold leading-none text-black shadow-md';
-const shortOf = (use: TableCardUse): string => use.short ?? use.label.match(/−\d+$/)?.[0] ?? 'Use';
+// The amber of an available ability: the border of the card and its icon.
+const BORDER_CLASSNAME = 'ring-2 ring-amber-400';
+const ICON_CLASSNAME =
+  'min-w-6 h-6 px-1 gap-px rounded-full border border-amber-200 bg-amber-500 text-3xs font-bold leading-none text-black shadow-md';
 
-function UseButton({ id, use, className = '' }: { id: string; use: TableCardUse; className?: string }) {
+function UseButton({ id, use, number, className = '' }: { id: string; use: TableCardUse; number?: number; className?: string }) {
   return (
     <button
       type="button"
@@ -79,10 +120,10 @@ function UseButton({ id, use, className = '' }: { id: string; use: TableCardUse;
         use.onUse();
       }}
       aria-label={use.label}
-      title={use.label}
-      className={`${className} ${BADGE_CLASSNAME}`}
+      className={`${className} ${ICON_CLASSNAME} flex items-center justify-center`}
     >
-      {shortOf(use)}
+      <AbilityIcon />
+      {number !== undefined && <span aria-hidden="true">{number}</span>}
     </button>
   );
 }

@@ -168,6 +168,6 @@ describe('The crew and the away team offer the same actions in the grid and in t
     const holder = carousel ? card.closest('[data-testid="pile-carousel-card"]')! : card.parentElement!;
     const uses = Array.from(holder.querySelectorAll('[data-testid="table-card-use"]'));
     expect(uses).toHaveLength(1);
-    expect(uses[0]).toHaveTextContent('Order');
+    expect(uses[0].getAttribute('aria-label')).toMatch(/^Order of /);
   });
 });
