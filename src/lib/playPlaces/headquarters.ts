@@ -6,7 +6,8 @@
 //
 // A deck with no headquarters has the `reportsto:` values of the cards that grant one (#2107), "While you do not
 // command a headquarters mission, you may play this ship at {Caretaker's Array}.": a `reportsTo` field of a `place`
-// ability, with the cards of the host clause the card prints. Only the deck builder reads them.
+// ability, with the cards of the host clause the card prints. Only the deck builder reads them; the practice table reads
+// the clause from the text of the card placed on its mission (#3259, `playPlacesOfRow`).
 //
 // The definitions import it (Saavik Seeking Possibilities, Olarra Chariot of Light), and it reads the definitions,
 // so it reads them only when it is called, never while the modules load (`src/lib/cards/model.ts` says why).

@@ -7,6 +7,9 @@
 // | Play and draw: no attempt, nothing resolving,  | Personnel, ships, equipment and events whose charge fits the   |
 // | no play held for its prevents                  | counters left; an event that resolves at once only while       |
 // |                                                | `playTargetEligible` shows the Play target for it.             |
+// | The start of the turn: the window holds a      | Only the source card in the hand of such an offer. The next     |
+// | `turnStarted` offer (a Use badge, or a         | action ends the rest (`startOfTurnUses.ts`), so a play is not   |
+// | mandatory one in the stack)                    | refused, but nothing else rings (#3259).                       |
 // | Orders                                         | The interrupts whose order `availableOrdersOf` offers.         |
 // | An attempt, where hand abilities open          | Each interrupt `attemptAbilitiesOf` offers with `source: hand`. |
 // | A response window                              | Each card that is the source of a `source: 'hand'` offer of    |
@@ -105,6 +108,9 @@ export function handPlayableOf({
     if (title) offeredTitles.add(title);
   }
   const ordered = new Set(orderCardsOf(table).map((o) => o.instance.id));
+  // "When your turn begins, you may complete any actions that happen 'at the start of each of your turns.'" (Rulebook
+  // v4, Turn Sequence, p. 8): while such an offer stands, only its source card in the hand rings (#3259).
+  const turnStarting = (triggerWindow?.offers ?? []).some((o) => o.event?.kind === 'turnStarted');
 
   let facts: ReturnType<typeof costFactsOf> | null = null;
   let left: number | null = null;
@@ -136,6 +142,10 @@ export function handPlayableOf({
     const type = typeOf(instance);
     if (orderPlayableIds.has(instance.id) || offeredTitles.has(rowTitleKey(instance.card))) {
       out.set(instance.id, PLAYABLE);
+      continue;
+    }
+    if (turnStarting) {
+      out.set(instance.id, not('Start of turn: use or pass its actions first'));
       continue;
     }
     if (type === 'interrupt') {

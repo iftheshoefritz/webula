@@ -24,6 +24,7 @@ export function placeTableOf(table: TableState): PlaceTable {
       mission: slot.mission?.card ?? null,
       completed: !!slot.completed,
       awayTeam: rows(slot.awayTeam),
+      ...(slot.mission?.placedOn?.length ? { placedOn: rows(slot.mission.placedOn) } : {}),
       ships: slot.ships.map((ship) => ({
         id: ship.id,
         card: inPlayRowOf(ship) ?? {},
