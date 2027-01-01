@@ -3,6 +3,9 @@
 // alone, and the table it left supplies the card instances, so an undo, a redo and a reload agree, as with
 // `pendingPlayEffectOf`. Most entries name cards by display name; the table finds the instance again where it
 // still holds it, and an event keeps the name alone where it does not.
+//
+// The readers of one entry are exported for `savedTargetMigration.ts` too (#3260), whose frozen copy of `entryEvents`
+// calls them in the order of version 6, to convert an old save's addresses. Nothing else calls that copy.
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { rowCardTitleOf } from '../../../lib/cardTitle';
@@ -117,7 +120,7 @@ function playedInstance(table: TableState, name: string, to: RecordPlace): Locat
 }
 
 // A card the log named, with its instance id where `pick` finds it, the last such card of the place.
-function namedCard(table: TableState, name: string, pick: (f: Located) => boolean): GameEventCard {
+export function namedCard(table: TableState, name: string, pick: (f: Located) => boolean): GameEventCard {
   const found = locatedCards(table).filter((f) => nameOf(f.instance) === name && pick(f));
   const last = found[found.length - 1];
   return last ? { id: last.instance.id, name } : { name };
@@ -125,7 +128,7 @@ function namedCard(table: TableState, name: string, pick: (f: Located) => boolea
 
 // The cards of a list of names (#2626): a name repeated m times takes the last m cards of that name, the k-th repeat the
 // k-th of them in the table's order, so two copies in one op name two cards. A single name takes the last, as namedCard.
-function namedCards(table: TableState, cardNames: string[], pick: (f: Located) => boolean): GameEventCard[] {
+export function namedCards(table: TableState, cardNames: string[], pick: (f: Located) => boolean): GameEventCard[] {
   const counts = new Map<string, number>();
   for (const n of cardNames) counts.set(n, (counts.get(n) ?? 0) + 1);
   const taken = new Map<string, number>();
@@ -138,15 +141,15 @@ function namedCards(table: TableState, cardNames: string[], pick: (f: Located) =
   });
 }
 
-const onTable = (f: Located): boolean => f.place === 'awayTeam' || f.place === 'crew' || f.place === 'shipRow';
+export const onTable = (f: Located): boolean => f.place === 'awayTeam' || f.place === 'crew' || f.place === 'shipRow';
 
-const names = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
+export const names = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
 
 const isTurnPlay = (play: unknown): play is CostTurnPlay =>
   typeof play === 'object' && play !== null && typeof (play as CostTurnPlay).type === 'string';
 
 // The plays of a move: each card whose cost is a number. A move of an entry from before #1703 has no `plays`.
-function playedEvents(table: TableState, move: RecordMove): GameEvent[] {
+export function playedEvents(table: TableState, move: RecordMove): GameEvent[] {
   if (!Array.isArray(move.costs)) return [];
   return move.costs.flatMap((cost, c) => {
     const name = move.cards[c];
@@ -179,7 +182,7 @@ function playedEvents(table: TableState, move: RecordMove): GameEvent[] {
  * A card a prevent took out of the play is in none of the moves still pending, so its event keeps the name alone; none
  * once the play is no longer pending.
  */
-function aboutToPlayEvents(table: TableState, moves: RecordMove[]): GameEvent[] {
+export function aboutToPlayEvents(table: TableState, moves: RecordMove[]): GameEvent[] {
   const held = table.heldPlay;
   if (!held) return [];
   const { heldPlay: _pending, ...unheld } = table;
@@ -195,7 +198,7 @@ function aboutToPlayEvents(table: TableState, moves: RecordMove[]): GameEvent[] 
  * recorded (`RecordMove.range`), in the orders segment. The same drag in play and draw or in discard is a fix of the
  * table and gives no event, nor does a move of a crew or an away team.
  */
-function shipMovedEvents(table: TableState, move: RecordMove, segment: GameEventSegment): GameEvent[] {
+export function shipMovedEvents(table: TableState, move: RecordMove, segment: GameEventSegment): GameEvent[] {
   const { from, to } = move;
   if (segment !== 'orders' || from.kind !== 'shipRow' || to.kind !== 'shipRow' || from.mission === to.mission || !Array.isArray(move.range))
     return [];
@@ -220,7 +223,7 @@ function shipMovedEvents(table: TableState, move: RecordMove, segment: GameEvent
 
 // The start of an attempt: the slot and the ship from the attempt in progress, or, after it ended, the slot of the
 // mission's name with no ship; the attempting personnel only while it is in progress.
-function attemptEvent(table: TableState, mission: string, bot: boolean): GameEvent {
+export function attemptEvent(table: TableState, mission: string, bot: boolean): GameEvent {
   const { attempt } = table;
   const missionIndex = attempt ? attempt.missionIndex : table.missions.findIndex((s) => s.mission && nameOf(s.mission) === mission);
   const row = attempt ? (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? []) : [];
@@ -242,7 +245,7 @@ function attemptEvent(table: TableState, mission: string, bot: boolean): GameEve
  * leaves the event as it was; an entry from before #2176 recorded none. It fires with no unchosen dilemma too: the step
  * still happens.
  */
-function chosenEvent(table: TableState, mission: string, unchosen: unknown, bot: boolean): GameEvent {
+export function chosenEvent(table: TableState, mission: string, unchosen: unknown, bot: boolean): GameEvent {
   const missionIndex = table.attempt
     ? table.attempt.missionIndex
     : table.missions.findIndex((s) => s.mission && nameOf(s.mission) === mission);
@@ -266,7 +269,7 @@ function usedSkillsOf(entry: Extract<RecordEntry, { kind: 'missionCompleted' }>)
   return entry.usedSkills.flatMap((u) => (u && typeof u.id === 'string' ? [{ id: u.id, skills: names(u.skills) }] : []));
 }
 
-function completedEvent(table: TableState, entry: Extract<RecordEntry, { kind: 'missionCompleted' }>): GameEvent | null {
+export function completedEvent(table: TableState, entry: Extract<RecordEntry, { kind: 'missionCompleted' }>): GameEvent | null {
   const { mission } = entry;
   const usedSkills = usedSkillsOf(entry);
   const missionIndex = table.missions.findIndex((s) => s.mission && nameOf(s.mission) === mission);
@@ -287,7 +290,7 @@ function completedEvent(table: TableState, entry: Extract<RecordEntry, { kind: '
 }
 
 // The top card of the facing stack, revealed by this flip: face up, named by the entry, in `'face'`.
-function revealedEvent(table: TableState, entry: Extract<RecordEntry, { kind: 'flip' }>): GameEvent | null {
+export function revealedEvent(table: TableState, entry: Extract<RecordEntry, { kind: 'flip' }>): GameEvent | null {
   const top = table.dilemmaStack[0];
   if (table.attempt?.phase !== 'face' || !top || top.face !== 'up') return null;
   const name = nameOf(top);
@@ -720,7 +723,7 @@ export function aboutToReturnEventOf(table: TableState, prevented: string | null
  * `exchangeDilemma` record of its use: The Trial Never Ended's "(The new dilemma is overcome.)". The faced dilemma went
  * to the dilemma pile, not beneath the mission, so it gives none.
  */
-function exchangedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
+export function exchangedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
   const steps = Array.isArray(entry.effect?.steps) ? entry.effect.steps : [];
   return steps.flatMap((s) => {
     if (s?.step !== 'exchangeDilemma' || 'skipped' in s || typeof s.took !== 'string' || typeof s.mission !== 'string') return [];
@@ -1280,7 +1283,7 @@ function skillLevelsNowOf(table: TableState, id: string | undefined, skill: stri
 
 // One `skillGained` for each skill of `gained` (a skill once per level), of the card `card` (#2331, #2956). The card had
 // the skill already (#2974) when it has more levels of it on the table now than the gain gave.
-const skillGainedOf = (table: TableState, card: GameEventCard, gained: string[]): GameEvent[] =>
+export const skillGainedOf = (table: TableState, card: GameEventCard, gained: string[]): GameEvent[] =>
   [...new Set(gained)].map((skill) => ({
     kind: 'skillGained' as const,
     cards: [card],
@@ -1528,7 +1531,7 @@ const effectRecordEventsOf = (
 
 // The dilemma a 3.b prevent overcame before it was revealed (#2186, James T. Kirk Original Thinker), beneath the
 // attempted mission, prevented by the trigger's card, as a 3.d prevent's Resolve gives it.
-function unrevealedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
+export function unrevealedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
   const steps = Array.isArray(entry.effect?.steps) ? entry.effect.steps : [];
   return steps.flatMap((s) => {
     if (
@@ -1551,7 +1554,7 @@ function unrevealedOvercomeEvents(table: TableState, entry: Extract<RecordEntry,
 // (#2069), whose dilemma has actions left, gives only the stops, kills and brigs applied so far, so the step stays in
 // the facing of the dilemma until its last action applies. Its first event is the moment it stopped at (#2075), while
 // the table still faces its dilemma, so the "When … facing a dilemma" offers keep one address through its parts.
-function resolvedEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dilemmaResolved' }>): GameEvent[] {
+export function resolvedEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dilemmaResolved' }>): GameEvent[] {
   const facing = entry.progress ? facingDilemmaEventOf(table) : null;
   const events: GameEvent[] = entry.progress
     ? facing && facing.kind === 'facingDilemma' && facing.dilemma.id === entry.dilemmaId
@@ -1577,7 +1580,7 @@ export function continuedEventsOf(table: TableState, entry: RecordEntry): GameEv
 // end of the attempt has cleared before its fail's stop. A kill names it too (#2866, #2882): the personnel a
 // dilemma killed stood in that group. A play names it too (#2950): K'rad's "When you play an interrupt, if this
 // personnel is attempting a mission".
-function withAttemptInProgress(table: TableState, events: GameEvent[]): GameEvent[] {
+export function withAttemptInProgress(table: TableState, events: GameEvent[]): GameEvent[] {
   const { attempt } = table;
   if (!attempt) return events;
   const at = { missionIndex: attempt.missionIndex, ...(attempt.shipId ? { shipId: attempt.shipId } : {}) };
@@ -1637,7 +1640,7 @@ function partEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dile
 
 // The kill of a cost of the player's own personnel, of a trigger (#2397, Bridge Officer's Test) or an order (#2618, Left
 // with No Choice): the verb kill's event, by the player, not by the dilemma.
-const costKills = (table: TableState, killed: unknown): GameEvent[] =>
+export const costKills = (table: TableState, killed: unknown): GameEvent[] =>
   names(killed).length ? [{ kind: 'killed', cards: namedCards(table, names(killed), (f) => f.place === 'discard'), byDilemma: false }] : [];
 
 // The discard of the top of the draw deck of a cost (#2958), of an order, a trigger, an attempt ability or a play's choice
@@ -1645,7 +1648,7 @@ const costKills = (table: TableState, killed: unknown): GameEvent[] =>
 // cards, top first, found in the discard pile. It goes after the entry's other events, so an older save's records keep
 // their addresses.
 // An order's cost of several parts names them in its `parts`.
-function costTopDiscards(table: TableState, cost: unknown): GameEvent[] {
+export function costTopDiscards(table: TableState, cost: unknown): GameEvent[] {
   const of = (r: unknown): string[] => (r && typeof r === 'object' ? names((r as { discardedTop?: unknown }).discardedTop) : []);
   const parts = cost && typeof cost === 'object' ? (cost as { parts?: unknown }).parts : undefined;
   const cards = [...of(cost), ...(Array.isArray(parts) ? parts.flatMap(of) : [])];
@@ -1659,7 +1662,7 @@ function costTopDiscards(table: TableState, cost: unknown): GameEvent[] {
 // hand or deck" (Play and Draw Cards › Important Game Terms, p. 9). The record's `discarded` names the cards, in a
 // one-step record or any part of a list; the ability's own card, `own`, which a cost of "discard this card" names, is not
 // one of them. It goes after the entry's other events, as `costTopDiscards` does.
-function costHandDiscards(table: TableState, cost: unknown, own: string): GameEvent[] {
+export function costHandDiscards(table: TableState, cost: unknown, own: string): GameEvent[] {
   const of = (r: unknown): string[] => (r && typeof r === 'object' ? names((r as { discarded?: unknown }).discarded) : []);
   const parts = cost && typeof cost === 'object' ? (cost as { parts?: unknown }).parts : undefined;
   const cards = [...of(cost), ...(Array.isArray(parts) ? parts.flatMap(of) : [])].filter((n) => n !== own);
@@ -1697,7 +1700,7 @@ const overcomeEvent = (
  * Execute Orders › Facing Dilemmas, p. 12). A dilemma in progress, placed on the mission, in the core or returned to the
  * pile gives none.
  */
-function resolvedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dilemmaResolved' }>): GameEvent[] {
+export function resolvedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dilemmaResolved' }>): GameEvent[] {
   if (entry.progress || typeof entry.went !== 'string' || !entry.went.startsWith('goes under ')) return [];
   const name = String(entry.dilemma ?? '');
   const snapshotId = table.attempt?.revealSnapshot?.dilemmaId;
@@ -1735,7 +1738,7 @@ function resolvedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, {
  * attempt faces dilemmas, the player's 4.a. A bot game overcomes by its Resolve, and the same move outside the facing is
  * a fix of the table.
  */
-function movedOvercomeEvents(table: TableState, move: RecordMove): GameEvent[] {
+export function movedOvercomeEvents(table: TableState, move: RecordMove): GameEvent[] {
   const attempt = table.attempt;
   if (!attempt || attempt.phase !== 'face' || attempt.botSpend !== undefined) return [];
   if (move.from.kind !== 'dilemmaStack' || move.to.kind !== 'underMission' || move.to.mission !== missionName(table, attempt.missionIndex))
@@ -1750,7 +1753,7 @@ function movedOvercomeEvents(table: TableState, move: RecordMove): GameEvent[] {
  * opponent's dilemma stack are overcome" (Rulebook v4, 2. Execute Orders › Facing Dilemmas, p. 12). One action, with
  * one event per dilemma.
  */
-function endedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'attemptEnded' }>): GameEvent[] {
+export function endedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'attemptEnded' }>): GameEvent[] {
   const moved = names(entry.moved);
   const missionIndex = table.missions.findIndex((s) => s.mission && nameOf(s.mission) === entry.mission);
   if (!moved.length || missionIndex < 0) return [];
@@ -1765,7 +1768,7 @@ function endedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { ki
  * is the action that is part of it, so the fail comes first and a "When … stopped" row hears the stop after it. An
  * attempt with no one left fails with none involved and stops no one.
  */
-function failedEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'attemptEnded' }>): GameEvent[] {
+export function failedEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'attemptEnded' }>): GameEvent[] {
   if (entry.failed !== true) return [];
   const missionIndex = table.missions.findIndex((s) => s.mission && nameOf(s.mission) === entry.mission);
   if (missionIndex < 0) return [];
@@ -1790,22 +1793,22 @@ function failedEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'at
 }
 
 // The personnel a prevent stopped in the prevented action's place (#2083, Escape): the card's stop, not the dilemma's.
-const insteadStopped = (prevented: { cards?: unknown; instead?: unknown } | undefined): string[] =>
+export const insteadStopped = (prevented: { cards?: unknown; instead?: unknown } | undefined): string[] =>
   prevented?.instead === 'stop' ? names(prevented.cards) : [];
 
 // The personnel a prevent killed in the prevented action's place (#2617, Twist of Fate): the card's kill, not the dilemma's.
-const insteadKilled = (prevented: { instead?: unknown; killedInstead?: unknown } | undefined): string[] =>
+export const insteadKilled = (prevented: { instead?: unknown; killedInstead?: unknown } | undefined): string[] =>
   prevented?.instead === 'killRandomPresent' ? names(prevented.killedInstead) : [];
 
 // The personnel a prevent removed from the game in the prevented action's place (#2868, Future Enterprise Displaced
 // Starship): the card's removal, not the dilemma's, each found in the discard pile, flagged.
-const insteadRemoved = (table: TableState, prevented: { cards?: unknown; instead?: unknown } | undefined): GameEvent[] => {
+export const insteadRemoved = (table: TableState, prevented: { cards?: unknown; instead?: unknown } | undefined): GameEvent[] => {
   const cards = prevented?.instead === 'remove' ? names(prevented.cards) : [];
   const removed = table.discard.filter((c) => c.removedFromGame);
   return cards.length ? [{ kind: 'removedFromGame', from: 'instead', cards: cards.map((n) => heldCard(removed, n)) }] : [];
 };
 
-const stoppedByPlayer = (table: TableState, cards: string[]): GameEvent[] =>
+export const stoppedByPlayer = (table: TableState, cards: string[]): GameEvent[] =>
   cards.length ? [{ kind: 'stopped', cards: namedCards(table, cards, onTable), byDilemma: false }] : [];
 
 // The events of the entry itself, before those of a change of segment.
@@ -1963,14 +1966,14 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
 // you play it." (Types of Cards › Interrupt, p. 5) It is the play's own event, so the rows that hear a play hear it, in
 // the resolving zone, where the card is while its window stands. It goes after the entry's other events, so the records
 // of an older save keep their addresses. An attempt ability's interrupt gives it too (#2675).
-function interruptPlayedEvents(table: TableState, id: string, name: string): GameEvent[] {
+export function interruptPlayedEvents(table: TableState, id: string, name: string): GameEvent[] {
   const card = findInstanceAnywhere(table, id)?.instance.card;
   const traits = turnPlayOf(card);
   return [{ kind: 'played', card: { id, name }, type: traits.type || 'interrupt', traits, place: 'resolving' }];
 }
 
 // The kills of a bot dilemma's end-of-turn clause (#2191, Nanite Attack), by that dilemma, its offer's source.
-function placedDilemmaKills(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
+export function placedDilemmaKills(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
   const killed = names(entry.placedDilemma?.killed);
   if (!killed.length) return [];
   const dilemma = typeof entry.target?.source === 'string' ? { dilemma: { id: entry.target.source, name: String(entry.card ?? '') } } : {};

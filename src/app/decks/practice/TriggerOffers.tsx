@@ -34,9 +34,10 @@ import CountBadge from './CountBadge';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
 import { NO_CALLOUT_STYLE, useCardHold } from './useCardHold';
 import type { CardInstance } from './tableReducer';
+import { eventAddressKey } from './game/record/entries';
 
 const offerKey = (o: TriggerOffer): string =>
-  `${o.target.entry}:${o.target.source}:${o.target.row}:${o.target.event}${o.target.rule ? ':rule' : ''}`;
+  `${o.target.entry}:${o.target.source}:${o.target.row}:${eventAddressKey(o.target.event)}${o.target.rule ? ':rule' : ''}`;
 
 const isMandatory = (o: TriggerOffer): boolean => responseOfRow(o.row).mandatory;
 

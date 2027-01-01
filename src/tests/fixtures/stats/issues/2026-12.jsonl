@@ -1,0 +1,2 @@
+{"repository":"example/repo","date":"2026-12-01","counts":{"completed":10,"not_planned":2,"open-no-status":5,"ready-for-dev":1},"open_prs":{"draft":2,"ready":1}}
+{"repository":"example/repo","date":"2026-12-02","counts":{"completed":12,"not_planned":2,"open-no-status":4,"needs-human-input":1},"open_prs":{"draft":1,"ready":2}}

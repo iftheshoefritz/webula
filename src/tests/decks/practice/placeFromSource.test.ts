@@ -55,7 +55,7 @@ function table(extra: Partial<TableState> = {}): TableState {
 const used = (eventUsers: string[], record: EffectStepRecord = { step: 'fromBotBrig', cards: [] }): RecordEntry => ({
   kind: 'triggerUsed',
   turn: 1,
-  target: { entry: 0, source: 'akr', row: 0, event: 0 },
+  target: { entry: 0, source: 'akr', row: 0, event: { kind: 'missionCompleted', n: 0 } },
   card: 'akr',
   effect: { steps: [record] },
   eventUsers,
