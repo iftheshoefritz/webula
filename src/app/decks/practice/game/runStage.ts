@@ -53,8 +53,9 @@ export function runStage(
     get at() {
       return subject.kind === 'play' ? subject.pending.at : undefined;
     },
+    // A state effect's own card (#3277, Hijacked Prototype's "remove this event from the game") is its source too.
     get sourceId() {
-      return subject.kind === 'trigger' ? subject.pending.target.source : undefined;
+      return subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'state' ? subject.id : undefined;
     },
     costBound: (bound: CostBound) => (orderUsed?.kind === 'orderUsed' ? costRecordBound(orderUsed.cost, bound) : 0),
   };
