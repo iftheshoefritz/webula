@@ -130,5 +130,22 @@ export function playConditionLine(model: Pick<PlayModel, 'condition'>, state: Pl
   return `Condition not checked: ${needs}`;
 }
 
+/**
+ * The condition line of the resolving panel (#3261): `shown` is the status alone, "Condition met" or "Condition not
+ * met", since the card image beside it prints the condition's words; an unchecked one keeps the reason the table cannot
+ * read it, which the card does not say. `label`, the full `playConditionLine`, is the line's accessible name.
+ */
+export interface PlayConditionView {
+  shown: string;
+  label: string;
+}
+
+export function playConditionView(model: Pick<PlayModel, 'condition'>, state: PlayConditionState): PlayConditionView {
+  const label = playConditionLine(model, state);
+  if (state.status === 'met') return { shown: 'Condition met', label };
+  if (state.status === 'notMet') return { shown: 'Condition not met', label };
+  return { shown: label, label };
+}
+
 export type { PlayedAt } from '../effectSteps';
 export { downloadTakes, examineTakes, examineTakeMax, examineTakeMin, examineCount } from '../effectSteps';

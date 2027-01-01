@@ -58,7 +58,10 @@ that the card image beside it already shows: the card image gets the space, a pr
 previews it (`useCardHold`, `CardPreview`), and the text stays only as an `aria-label` for a screen
 reader. A colour or an icon helps the player instead. Keep a short text only where the image cannot
 tell two things apart, such as a number on two abilities of one card. See it in **An ability is
-available** and **A response is offered**.
+available**, **A response is offered**, the resolving panel's condition line (the status alone, #3261),
+and the carousel of Common Purpose (the place alone; the affiliation is in the `aria-label`). A text
+with no image of its card beside it, such as a row of a list or a button for a card in the core or
+the hand, keeps its name: nothing else says what it is.
 
 ## The practice table
 
@@ -78,8 +81,9 @@ its X collapses the step's carousel to the small card, which a tap opens again.
 border on the card and a round amber icon button with no word at its corner, `TableCardUseBadge` of
 `src/app/decks/practice/TableCardUseContext.tsx` (#3125, #3258). A tap on the icon takes the use; the
 card's own tap, hold and drag stay as they are. A card with several uses shows an icon for each,
-numbered. Amber is for an available ability, green for a selection. See it on
-`/decks/practice?fixture=turnstart`.
+numbered. A mission's spend of counters (`MissionSpendButton`, #3261) is the same amber icon with the
+number of counters it costs. Amber is for an available ability, green for a selection. See it on
+`/decks/practice?fixture=turnstart`, and the spend on `/decks/practice?fixture=missions`.
 
 **A card can be played.** A hand card the player can play now shimmers in blue, the `playable` theme
 colour (#2998, #3234): a thin ring, a slow glow pulse and a faint light band around the edge, softer on the

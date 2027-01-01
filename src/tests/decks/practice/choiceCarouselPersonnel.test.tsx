@@ -239,7 +239,9 @@ describe("Common Purpose's choice in the carousel (#2381)", () => {
     expect(screen.getByTestId('pile-carousel-task')).toHaveTextContent('Common Purpose: stop personnel');
     expect(screen.getByTestId('pile-carousel-choice-summary')).toHaveTextContent('0 personnel, 0 affiliations: +0');
     pickInCarousel('Ann Invented');
-    expect(screen.getByTestId('pile-carousel-label')).toHaveTextContent('Moab IV · federation');
+    // #3261: the line names the place alone, since the image shows the affiliation, and a screen reader hears it.
+    expect(screen.getByTestId('pile-carousel-label')).toHaveTextContent(/^Moab IV$/);
+    expect(screen.getByRole('button', { name: 'Unpick Ann Invented, Moab IV · federation' })).toBeInTheDocument();
     pickInCarousel('Bo Invented');
     expect(screen.getByTestId('pile-carousel-choice-summary')).toHaveTextContent('2 personnel, 2 affiliations: +2');
     fireEvent.click(screen.getByTestId('pile-carousel-confirm'));

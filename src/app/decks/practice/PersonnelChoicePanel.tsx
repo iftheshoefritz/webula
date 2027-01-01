@@ -97,7 +97,8 @@ export function PersonnelChoicePanel({
  * A choice of the personnel on the table in the choice mode of the carousel (#2381, of #2363): the one choice UI of
  * the resolving panel's `draw`, `download` and the table side of `exchange`, of These Are The Voyages' draw
  * (`ResolveChoiceCarousel`), and of Common Purpose. The label under the middle card is the personnel's place, then
- * the caller's `note` (its printed cost, "copy in deck", "to the hand", its affiliation). The picks are the caller's,
+ * the caller's `note` (its printed cost, "copy in deck", "to the hand"), if any. `spokenNote` is a note for a screen
+ * reader only, which the card image shows (#3261): Common Purpose's affiliation. The picks are the caller's,
  * in tap order. `onClose` is Close, the backdrop and Escape: the caller says what they do.
  */
 export function PersonnelChoiceCarousel({
@@ -112,6 +113,7 @@ export function PersonnelChoiceCarousel({
   onCancel,
   onClose,
   note,
+  spokenNote,
   unavailable,
   summary,
   hidden = false,
@@ -127,7 +129,8 @@ export function PersonnelChoiceCarousel({
   onConfirm: (picks: string[]) => void;
   onCancel?: () => void;
   onClose: () => void;
-  note: (candidate: PersonnelCandidate) => string;
+  note?: (candidate: PersonnelCandidate) => string;
+  spokenNote?: (candidate: PersonnelCandidate) => string;
   unavailable?: (candidate: PersonnelCandidate) => boolean;
   summary?: (picks: PersonnelCandidate[]) => string;
   hidden?: boolean;
@@ -136,6 +139,12 @@ export function PersonnelChoiceCarousel({
   const candidates = groups.flatMap((g) => g.cards.map((candidate) => ({ candidate, place: g.place ?? g.label })));
   const byId = new Map(candidates.map((c) => [c.candidate.id, c]));
   const cards: CardInstance[] = candidates.map((c) => c.candidate.card);
+  const lineOf = (instance: CardInstance, noteOf?: (candidate: PersonnelCandidate) => string) => {
+    const c = byId.get(instance.id);
+    if (!c) return undefined;
+    const text = noteOf?.(c.candidate);
+    return text ? `${c.place} · ${text}` : c.place;
+  };
   return (
     <PileCarousel
       pile="resolveChoice"
@@ -153,10 +162,8 @@ export function PersonnelChoiceCarousel({
         confirm,
         onConfirm,
         onCancel,
-        labelOf: (instance) => {
-          const c = byId.get(instance.id);
-          return c ? `${c.place} · ${note(c.candidate)}` : undefined;
-        },
+        labelOf: (instance) => lineOf(instance, note),
+        ...(spokenNote ? { spokenLabelOf: (instance: CardInstance) => lineOf(instance, spokenNote) } : {}),
         unavailable: unavailable
           ? (instance) => {
               const c = byId.get(instance.id);
@@ -171,7 +178,7 @@ export function PersonnelChoiceCarousel({
 
 /**
  * Common Purpose's choice (#1712) in the carousel (#2381), while "Choose cards in a carousel" is on: any number of
- * the personnel, each labelled with its place and affiliation, the summary ("3 personnel, 2 affiliations: +2") in the
+ * the personnel, each labelled with its place (its image shows its affiliation, which a screen reader hears), the summary ("3 personnel, 2 affiliations: +2") in the
  * top bar, and Confirm, which hands the chosen ids to the page as the panel's did. Close, the backdrop, Escape and
  * Cancel close it with no change, as the panel's Cancel does.
  */
@@ -204,7 +211,7 @@ export function PersonnelChoiceCarouselPanel({
       onConfirm={onConfirm}
       onCancel={onClose}
       onClose={onClose}
-      note={(c) => c.affiliation || 'No affiliation'}
+      spokenNote={(c) => c.affiliation || 'No affiliation'}
       summary={personnelChoiceSummary}
       hidden={hidden}
       escapeActive={escapeActive}

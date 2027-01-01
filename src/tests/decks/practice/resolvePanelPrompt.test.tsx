@@ -72,7 +72,7 @@ describe('the resolve panel shows the prompt, not the game text (#2660)', () => 
         setOpenHand: jest.fn(),
       }),
     );
-    renderPanel(result.current.orderStep, { ...played, condition: 'Condition met: x' });
+    renderPanel(result.current.orderStep, { ...played, condition: { shown: 'Condition met', label: 'Condition met: x' } });
     const panel = screen.getByTestId('resolving-panel');
     // #2661: the [Rom] token shows as the Romulan icon.
     expect(screen.getAllByText(/^Replace a personnel you command/)).toHaveLength(1);
@@ -80,7 +80,10 @@ describe('the resolve panel shows the prompt, not the game text (#2660)', () => 
     expect(panel).not.toHaveTextContent('Place the personnel you replaced in your discard pile.');
     expect(panel).not.toHaveTextContent('Order -');
     expect(screen.queryByTestId('resolve-play-text')).toBeNull();
-    expect(screen.getByTestId('resolve-condition')).toHaveTextContent('Condition met: x');
+    // #3261: the status shows, and the condition's words, which the card shows, are a screen reader's only.
+    const line = screen.getByTestId('resolve-condition');
+    expect(line.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^Condition met$/);
+    expect(line.querySelector('.sr-only')).toHaveTextContent('Condition met: x');
     expect(screen.queryByTestId('resolve-by-hand')).toBeNull();
   });
 

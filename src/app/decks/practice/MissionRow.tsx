@@ -1805,7 +1805,7 @@ export function MissionCard({
                 style={{ width: visualWidth, height: visualHeight }}
               >
                 {mission.card.backimagefile && <MissionFlipButton mission={mission} height={badgeHeight} onFlip={onFlipMission} />}
-                <MissionSpendButton missionIndex={missionIndex} height={badgeHeight} />
+                <MissionSpendButton missionIndex={missionIndex} missionId={mission.id} />
                 {countsOnCard && (
                   <MissionCountsOnCard {...counts} cardWidth={visualWidth} cardHeight={visualHeight} uprightHeight={cardArtHeight} />
                 )}

@@ -10,7 +10,15 @@ import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
 import type { CommandedTraits, CostMission } from '../../../lib/costModels/model';
-import { PlayConditionFacts, playConditionLine, playConditionOf, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
+import {
+  PlayConditionFacts,
+  playConditionLine,
+  playConditionOf,
+  playConditionView,
+  playModelOf,
+  PlayModel,
+  playStagesOf,
+} from '../../../lib/playModels';
 import { playModelCoverage } from '../../../lib/playModels/coverage';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 
@@ -121,6 +129,8 @@ describe('the score models (#1812)', () => {
     const state = playConditionOf(kira, { missions: [] })!;
     expect(state.status).toBe('unchecked');
     expect(playConditionLine(kira, state)).toBe("Condition not checked: needs the opponent's score");
+    // #3261: an unchecked condition keeps its reason on the panel, which the card does not say.
+    expect(playConditionView(kira, state).shown).toBe("Condition not checked: needs the opponent's score");
   });
 
   it('Eris, Klaa and Brunt read the commanded species, the events and the missions', () => {
@@ -204,7 +214,7 @@ describe('the score panel (#1812)', () => {
           onViewTable={jest.fn()}
           step={{ step: 'score', points: 5, onScore }}
           played={{
-            condition: playConditionLine(kira, playConditionOf(kira, { missions: [] })!),
+            condition: playConditionView(kira, playConditionOf(kira, { missions: [] })!),
             started: false,
             endable: true,
             skippable: true,
@@ -213,7 +223,8 @@ describe('the score panel (#1812)', () => {
         />
       </DndContext>,
     );
-    expect(screen.getByTestId('resolve-condition')).toHaveTextContent("Condition not checked: needs the opponent's score");
+    const line = screen.getByTestId('resolve-condition');
+    expect(line.querySelector('[aria-hidden="true"]')).toHaveTextContent("Condition not checked: needs the opponent's score");
     expect(screen.getByTestId('resolving-skip')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('resolve-score'));
     expect(onScore).toHaveBeenCalled();

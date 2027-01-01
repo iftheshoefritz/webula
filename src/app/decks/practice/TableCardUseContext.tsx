@@ -95,7 +95,7 @@ export function TableCardUseMark({ id }: { id: string }) {
         data-testid="table-card-use-mark"
         data-use-card={id}
         aria-hidden="true"
-        className={`absolute top-0.5 left-0.5 ${ICON_CLASSNAME} flex items-center justify-center`}
+        className={`absolute top-0.5 left-0.5 ${ABILITY_ICON_CLASSNAME} flex items-center justify-center`}
       >
         <AbilityIcon />
       </span>
@@ -103,9 +103,10 @@ export function TableCardUseMark({ id }: { id: string }) {
   );
 }
 
-// The amber of an available ability: the border of the card and its icon.
+// The amber of an available ability: the border of the card and its icon, which a mission's spend of counters shares
+// (`MissionSpendButton`, #3261).
 const BORDER_CLASSNAME = 'ring-2 ring-amber-400';
-const ICON_CLASSNAME =
+export const ABILITY_ICON_CLASSNAME =
   'min-w-6 h-6 px-1 gap-px rounded-full border border-amber-200 bg-amber-500 text-3xs font-bold leading-none text-black shadow-md';
 
 function UseButton({ id, use, number, className = '' }: { id: string; use: TableCardUse; number?: number; className?: string }) {
@@ -120,7 +121,7 @@ function UseButton({ id, use, number, className = '' }: { id: string; use: Table
         use.onUse();
       }}
       aria-label={use.label}
-      className={`${className} ${ICON_CLASSNAME} flex items-center justify-center`}
+      className={`${className} ${ABILITY_ICON_CLASSNAME} flex items-center justify-center`}
     >
       <AbilityIcon />
       {number !== undefined && <span aria-hidden="true">{number}</span>}
