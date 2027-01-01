@@ -636,14 +636,30 @@ export interface DilemmaModel {
 export interface RequirementRaise {
   /** The mission's points, as they stand, from which it holds. */
   minPoints: number;
-  /** What it adds to each printed attribute requirement below `below`. */
+  /** What it adds to each printed attribute requirement below `below`; with `perIcon`, for each affiliation icon. */
   amount: number;
   below: number;
+  /**
+   * `amount` for each affiliation icon of the mission (#3267, Crossroads' "For each affiliation icon on this mission that
+   * may be used to attempt it (except those in game text), add 2"): its printed icons, `affiliationIconsOf`. No card of
+   * the table adds a mission icon, so the printed ones are all there are.
+   */
+  perIcon?: true;
 }
 
-/** What `raises` add to a printed attribute requirement `printed` at a mission worth `points` (#3190): their sum. */
-export const requirementRaiseOf = (raises: readonly RequirementRaise[], points: number, printed: number): number =>
-  raises.reduce((t, r) => t + (points >= r.minPoints && printed >= 0 && printed < r.below ? r.amount : 0), 0);
+/**
+ * The affiliation icons of a mission's printed `Affiliation` column (#1846, #3267): its bracketed tokens, `[Baj][Fed]` 2.
+ * "Any affiliation may attempt this mission." holds none, so it counts 0, which fits Crossroads' "except those in game
+ * text".
+ */
+export const affiliationIconsOf = (affiliation: unknown): number => (String(affiliation ?? '').match(/\[[^\]]+\]/g) ?? []).length;
+
+/**
+ * What `raises` add to a printed attribute requirement `printed` at a mission worth `points` with `icons` affiliation
+ * icons (#3190, #3267): their sum.
+ */
+export const requirementRaiseOf = (raises: readonly RequirementRaise[], points: number, printed: number, icons = 0): number =>
+  raises.reduce((t, r) => t + (points >= r.minPoints && printed >= 0 && printed < r.below ? r.amount * (r.perIcon ? icons : 1) : 0), 0);
 
 /** The steps of `TimingEvent` a placed dilemma acts at (#2102). */
 export type PlacedStep = Extract<

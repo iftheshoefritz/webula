@@ -543,9 +543,6 @@ const ALLOWED = new Map<string, string>([
   ['place.of placedShipCrew', 'one personnel picked from the crew of the ship the effect placed (#2674)'], // Warp Speed Transfer; none in the data yet
   // Exceed Engine Output (#2559): its "then place this event on that ship".
   ['place.to onPlacedShip', '"then place this event on that ship", the ship the place before it placed (#2559)'], // Exceed Engine Output; Disable Shields
-  // A British Tar (#2644): "place the top two cards of the opponent on your left's dilemma pile face up beneath that
-  // mission", the mission of the failed attempt.
-  ['place.to beneathEventMission', 'beneath the mission of the trigger\'s event, "that mission" (#2644)'], // A British Tar; U.S.S. Sutherland
   // Opportunity Seized (#2624): "discard a card from beneath your {Ferenginar}", a cost's pick of the player's own cards
   // beneath a mission of a title.
   [

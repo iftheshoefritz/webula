@@ -37,7 +37,7 @@ export function placeOnDrawDeckTop(table: TableState, ids: readonly string[]): T
  * it and its record (`runPlace`), or null for another pair.
  */
 export function runDeckTopPlace(args: PlaceArgs): PlaceRan | null {
-  const { table, source, step, pair } = args;
+  const { table, used, source, step, pair } = args;
   if (pair === 'thisCard>beneathMission' && step.to.kind === 'beneathMission' && 'title' in step.to) {
     // Oo-mox: the trigger's card, while in the core, beneath the first slot of the player's mission of that title.
     if (source === undefined) return null;
@@ -49,6 +49,25 @@ export function runDeckTopPlace(args: PlaceArgs): PlaceRan | null {
     return {
       table: moved ?? table,
       record: { step: 'beneath', card: cardName(table, source), ...(moved ? { mission: missionName(table, slot) } : {}) },
+    };
+  }
+  if (pair === 'thisCard>beneathEventMission') {
+    // (#3267) The trigger's card, while it lies on the mission of the trigger's event (the mission card's `placedOn`), beneath that
+    // mission: a dilemma placed on the mission is overcome there as it is completed. "A dilemma being placed beneath a
+    // mission for any reason is being overcome" (Glossary › dilemmas, p. 17). Gone from there, it stays.
+    if (source === undefined) return null;
+    const slot = used?.kind === 'triggerUsed' ? used.eventMission : undefined;
+    const moved =
+      slot !== undefined && table.missions[slot]?.mission?.placedOn?.some((c) => c.id === source)
+        ? moveCards(table, [source], { to: { zone: 'missionPile', missionIndex: slot, pile: 'underMission' }, face: 'up' })
+        : null;
+    return {
+      table: moved ?? table,
+      record: {
+        step: 'dilemmasBeneath',
+        cards: moved ? [cardName(table, source)] : [],
+        ...(moved ? { mission: missionName(table, slot!) } : {}),
+      },
     };
   }
   if (pair === 'thisCard>drawDeck') {
