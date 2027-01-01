@@ -127,6 +127,18 @@ describe('Crossroads', () => {
     expect(r.resolvable && r.modifiers?.requirements).toEqual(parseRequirementBranches('Physics and Cunning>26'));
   });
 
+  // #3267: a copy that lay on the mission as the attempt began is in the table's requirements already
+  // (`missionRowOnTable`), so the faced one adds nothing: the raise counts once.
+  it('adds nothing when a copy already lies on the mission', () => {
+    const three = missionRow('p', { affiliation: '[baj][car][fed]' });
+    const { r } = resolve('Crossroads', four(), {
+      mission: three,
+      placedOn: [{ type: 'dilemma', name: 'crossroads', originalName: 'Crossroads' }],
+    });
+    expect(r.resolvable && r.modifiers).toBeUndefined();
+    expect(r.resolvable && r.destination).toBe('placedOn');
+  });
+
   it('changes nothing with no icon', () => {
     const { r } = resolve('Crossroads', four());
     expect(r.resolvable && r.modifiers).toBeUndefined();

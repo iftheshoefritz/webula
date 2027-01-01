@@ -15,7 +15,7 @@ import {
 } from '../families';
 import { PileAttempt } from '../model';
 import { Attr, ATTR_NAMES, PlayState } from '../play';
-import { D, P, S, dilemmaList } from '../define';
+import { D, P, S, dilemmaList, raiseRequirements } from '../define';
 
 // The dilemmas of set 67, 60S (#1845, part 1 of #1825): the 15 titles that fit the families and read no new
 // fact of the table, and the six that read a new fact or use a new Resolve op (#1846, part 2).
@@ -194,27 +194,15 @@ dilemma(
 
 // ---- A new fact of the table or a new Resolve op (#1846) ----
 
-// goesUnder: false: it is placed on the mission, as Insurrection is.
-dilemma(
-  'Crossroads',
-  D,
-  1,
-  'changes-later',
-  (s) => {
-    const icons = s.attempt.mission.affiliationIcons ?? 0;
-    if (!icons) return;
-    s.requirements = s.requirements.map((b) => ({
-      ...b,
-      attrs: b.attrs.map((t) => (t >= 0 ? t + 2 * icons : t)) as [number, number, number],
-    }));
-    s.trace?.(`  each attribute requirement is ${2 * icons} more`);
-  },
-  {
-    goesUnder: false,
-    placement: 'placedOn',
-    gap: 'it is overcome when you complete the mission, which is past the attempt',
-  },
-);
+// goesUnder: false: it is placed on the mission, as Insurrection is. Its +2 for each affiliation icon lasts as long as it
+// lies there (#3267, `raisesRequirements`): a later attempt there and the completion read it. The completion half, "When
+// you complete this mission, this dilemma is overcome", is its card definition (`src/lib/cards/60s/crossroads.ts`).
+const CROSSROADS_RAISE = { minPoints: 0, amount: 2, below: Infinity, perIcon: true as const };
+dilemma('Crossroads', D, 1, 'changes-later', raiseRequirements(CROSSROADS_RAISE), {
+  goesUnder: false,
+  placement: 'placedOn',
+  raisesRequirements: CROSSROADS_RAISE,
+});
 
 /** "Unless you have three personnel who do not have an attribute>6." */
 const threeOfSixOrLess = (s: PlayState) => s.unstopped().filter((k) => ATTRS.every((a) => s.attr(k, a) <= 6)).length >= 3;

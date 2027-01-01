@@ -907,6 +907,8 @@ const CHANGES_GROUP_SINCE = ['Kravin', 'Orta Resistance Leader', 'Revised Neelix
 const PLACED_DILEMMAS_SINCE = ['Nanite Attack', 'Programmed Compulsion', 'Instigate Dissension'];
 // A win of an engagement places the top dilemma beneath a mission (#3062): `engagementWinBeneath.test.ts`.
 const ENGAGEMENT_WIN_BENEATH_SINCE = ['Delta Pavonis Secure Expansion', 'Nine of Seventeen Multiplexor Drone', 'Kerla Military Advisor'];
+// A bot dilemma on the mission overcome as the mission is completed (#3267): `crossroadsOnMission.test.ts`.
+const OVERCOME_ON_COMPLETION_SINCE = ['Crossroads'];
 
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
   it('the trigger rows', () => {
@@ -928,6 +930,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...RETURN_SINCE,
             ...CHOSEN_SINCE,
             ...ENGAGEMENT_WIN_BENEATH_SINCE,
+            ...OVERCOME_ON_COMPLETION_SINCE,
             ...ABOUT_TO_FACE_SINCE,
             ...ABOUT_TO_REVEAL_SINCE,
             ...FAILED_SINCE,
@@ -1147,6 +1150,8 @@ describe('the order of the trigger chips (#1999)', () => {
       // The mandatory rows before the optional ones (#2097); the window offers them so, so no chip moved.
       [
         'Distant Exploration',
+        // A bot dilemma on the mission, overcome as it is completed (#3267), mandatory: 60S.
+        'Crossroads',
         // A user of the cover (#2264), mandatory: ALPU.
         'Paul Mayweather Burdened with Command',
         // A user of the cover (#2284), mandatory: BoT.
