@@ -22,7 +22,9 @@ import theCrossing from './the-crossing';
 import blueSkies from './blue-skies';
 import slitheringEscape from './slithering-escape';
 import aBritishTar from './a-british-tar';
+import crossroads from './crossroads';
 import tarquinLonelyExile from './tarquin-lonely-exile';
+import wyattRenoDefiantHelmsman from './wyatt-reno-defiant-helmsman';
 
 export const SET_60S: CardDefinition[] = [
   enduringLove,
@@ -45,5 +47,7 @@ export const SET_60S: CardDefinition[] = [
   blueSkies,
   slitheringEscape,
   aBritishTar,
+  crossroads,
   tarquinLonelyExile,
+  wyattRenoDefiantHelmsman,
 ];

@@ -151,7 +151,7 @@ describe('the registry of attribute models (#1664)', () => {
   // personnel whose own gain of attributes the table counts (#2110). Satan's Robot's Strength in combat (#3067). Morik's
   // cost of his costliest core event (#3091).
   it('holds one model per title', () => {
-    expect(ATTRIBUTE_REGISTRY.size).toBe(99);
+    expect(ATTRIBUTE_REGISTRY.size).toBe(100);
     expect(attributeModelOf(personnel('Nobody'))).toBeUndefined();
   });
 });

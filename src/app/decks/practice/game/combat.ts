@@ -66,7 +66,7 @@ export function engagementShipsOf(table: TableState, step: Pick<CombatInstructio
     !slot.mission
       ? []
       : slot.ships.flatMap((ship): CombatGroup[] => {
-          if (!isStaffed(ship)) return [];
+          if (!isStaffed(ship, table)) return [];
           if (isHeadquarters(slot.mission!.card) && !(ship.card && engagesAtHeadquartersOf(ship.card))) return [];
           const involved = unstoppedPersonnel(ship.crew ?? []);
           return [ship, ...involved].filter(passes).length >= step.involving.count ? [{ missionIndex, shipId: ship.id, involved }] : [];
@@ -264,7 +264,7 @@ export function joinCandidatesOf(table: TableState, step: Pick<JoinInstruction, 
   return (table.missions[begin.missionIndex]?.ships ?? []).filter(
     (ship) =>
       !involved.has(ship.id) &&
-      isStaffed(ship) &&
+      isStaffed(ship, table) &&
       (step.ship === 'another' || (!!sourceId && (ship.crew ?? []).some((c) => c.id === sourceId))),
   );
 }

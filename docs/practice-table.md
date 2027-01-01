@@ -621,7 +621,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `card.source onYourEvents` | Susan Khouri Humane Caregiver (#3053) | Fifth Neonatal Drone, Samantha Wildman First Mother on Voyager |
 | `place.of placedShipCrew` | Warp Speed Transfer (#2674) | none in the data yet |
 | `place.to onPlacedShip` | Exceed Engine Output | Disable Shields |
-| `place.to beneathEventMission` | A British Tar (#2644) | U.S.S. Sutherland |
 | `kill.of captive` | Face Off | Corbin Entek Undercover Operations Supervisor |
 | `remove.of beneathMission` | Reyga Young Scientist (#3024) | Farek Distrusting Doctor |
 | `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |

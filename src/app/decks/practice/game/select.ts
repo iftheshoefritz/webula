@@ -153,7 +153,7 @@ export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined,
     case 'staffedShipsHere':
       // Sherman's Planet (#2857): the staffed ships the player commands at the source's mission.
       return (sourceSlotOf(table, used, sourceId)?.ships ?? [])
-        .filter((ship) => !ship.notInPlay && commanderInPlayOf(ship) === 'player' && isStaffed(ship))
+        .filter((ship) => !ship.notInPlay && commanderInPlayOf(ship) === 'player' && isStaffed(ship, table))
         .map((ship) => ship.id);
     case 'awayTeamHere':
       // Genesis Planet (#2857): the away team at the source's mission, the cards "on this planet".

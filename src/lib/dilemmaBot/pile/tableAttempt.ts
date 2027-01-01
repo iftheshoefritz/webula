@@ -1,7 +1,7 @@
 import { AttemptedMission, BotTableFacts, attemptedMissionOf, grantsStopImmunityOf } from '../gains';
 import { RequirementBranch, parseRequirementBranches } from '../requirements';
 import { partnerGroupOf } from '../simulator';
-import { PileAttempt, PileShip } from './model';
+import { affiliationIconsOf, PileAttempt, PileShip } from './model';
 import { pileHandPersonnelOf, pilePersonnelOf, pilePrintedSkillsOf } from './pile';
 import { pileTitleOf } from './registry';
 
@@ -144,7 +144,7 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
   const requirements = parseRequirementBranches(String(mission.skills ?? ''));
   const attempted = attemptedMissionAt(input);
   const kind = mission.missiontype === 's' ? 'space' : 'planet';
-  const affiliationIcons = (String(mission.affiliation ?? '').match(/\[[^\]]+\]/g) ?? []).length;
+  const affiliationIcons = affiliationIconsOf(mission.affiliation);
   const ship: PileShip | undefined =
     kind === 'space' && input.ship
       ? {
