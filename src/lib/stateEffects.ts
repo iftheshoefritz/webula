@@ -20,12 +20,14 @@ export interface StateEffectRow {
 }
 
 /**
- * Whether a step of a state effect runs with no input of the player. Only the place of the selected cards into the
- * discard pile for now, "place this personnel in her owner's discard pile"; widen it, with the reducer's test, when a
- * card needs another step.
+ * Whether a step of a state effect runs with no input of the player: the place of the selected cards into the discard
+ * pile, "place this personnel in her owner's discard pile", and the removal of the effect's own card from the game
+ * (#3277), Hijacked Prototype's "remove this event from the game", wherever the card is. Widen it, with the reducer's
+ * test, when a card needs another step.
  */
 export const runsWithNoInput = (step: Instruction): boolean =>
-  step.kind === 'place' && step.of.kind === 'selected' && step.to.kind === 'discardPile';
+  (step.kind === 'place' && step.of.kind === 'selected' && step.to.kind === 'discardPile') ||
+  (step.kind === 'removeFromGame' && step.of.kind === 'sourceCard');
 
 // Definition order; the reducer runs the rows of the cards in play in the order of the table.
 export const STATE_EFFECT_ROWS: readonly StateEffectRow[] = indexOf('stateEffect');
