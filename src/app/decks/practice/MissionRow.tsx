@@ -1691,24 +1691,27 @@ export function MissionCard({
         <div className="relative z-10 w-full flex items-center justify-center">
           {mission ? (
             <>
-              <TableCard
-                instance={mission}
-                width={cardWidth}
-                artHeight={cardArtHeight}
-                uncropped={uncropped}
-                completed={completed}
-                turnedScale={completed ? turnedScale : undefined}
-                turnable
-                onClick={onMissionClick}
-              />
+              {/* The box of the card alone, for the border of its order (#3258). */}
+              <div className="relative">
+                <TableCard
+                  instance={mission}
+                  width={cardWidth}
+                  artHeight={cardArtHeight}
+                  uncropped={uncropped}
+                  completed={completed}
+                  turnedScale={completed ? turnedScale : undefined}
+                  turnable
+                  onClick={onMissionClick}
+                />
+                {/* An order of the mission card itself (#2857, Genesis Planet). */}
+                <TableCardUseBadge id={mission.id} turnedScale={completed ? turnedScale : undefined} />
+              </div>
               <MissionToggleButton
                 mission={mission}
                 missionIndex={missionIndex}
                 completed={completed}
                 onSetCompleted={onSetMissionCompleted}
               />
-              {/* An order of the mission card itself (#2857, Genesis Planet). */}
-              <TableCardUseBadge id={mission.id} />
               <MissionHalfTarget
                 setNodeRef={setOnNodeRef}
                 isOver={onIsOver}

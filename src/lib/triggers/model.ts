@@ -13,6 +13,7 @@ import type { CostTurnPlay } from '../costModels/model';
 import type { Cost } from '../costSteps';
 import type { Condition, MissionQuery, TableView, ViewCard, ViewMission, ViewTableCard } from '../tableView';
 import type { UseLimit } from '../useLimit';
+import { EVENT_SPECS, isKnownEvent, type EventSpec } from './events';
 
 /** A card an event names: its display name as the log keeps it, and its instance id where the table still holds it. */
 export interface GameEventCard {
@@ -448,64 +449,14 @@ export type OvercomeHow = 'faced' | 'noOneLeft' | 'copy' | 'wrongType' | 'overCo
 export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'holdInCore' | 'returnToHand' | 'topOfDeck';
 
 /**
- * The step each kind of event is (#2005): Glossary › playing a card, step 8 (p. 18), for a play; Glossary › attempting
- * missions (pp. 15–16): 1.b, 2.a, 2.c, 2.e, 3.b, 3.d, 3.g, 3.i, 4.a (and just before it), 5.b and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
+ * The step each kind of event is (#2005), built from the registry (`EVENT_SPECS` in `events/index.ts`): Glossary ›
+ * playing a card, step 8 (p. 18), for a play; Glossary › attempting missions (pp. 15–16): 1.b, 2.a, 2.c, 2.e, 3.b, 3.d,
+ * 3.g, 3.i, 4.a (and just before it), 5.b and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
  * Discard Excess Cards, p. 13); a ship's move (2. Execute Orders › Order – Move a Ship, p. 10).
  */
-export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
-  played: 'play.played',
-  aboutToPlay: 'play.prevent',
-  aboutToDrawCard: 'cards.aboutToDraw',
-  drew: 'cards.drawn',
-  attemptStarted: 'attempt.begins',
-  aboutToDrawDilemmas: 'attempt.aboutToDrawDilemmas',
-  dilemmasDrawn: 'attempt.drawnDilemmas',
-  dilemmasChosen: 'attempt.chosenDilemmas',
-  aboutToRevealDilemma: 'dilemma.aboutToReveal',
-  dilemmaRevealed: 'dilemma.revealed',
-  aboutToFaceDilemma: 'dilemma.aboutToFace',
-  dilemmaResolved: 'dilemma.resolved',
-  facingDilemma: 'dilemma.action',
-  aboutTo: 'dilemma.action',
-  aboutToOvercome: 'dilemma.aboutToOvercome',
-  aboutToReturn: 'dilemma.aboutToReturn',
-  dilemmaOvercome: 'dilemma.overcome',
-  missionCompleted: 'mission.completed',
-  checkingRequirements: 'attempt.checkingRequirements',
-  aboutToFail: 'attempt.aboutToFail',
-  attemptFailed: 'attempt.failed',
-  shipMoved: 'ship.moved',
-  combatBegan: 'combat.begins',
-  inCombat: 'combat.inProgress',
-  combatResult: 'combat.result',
-  combatEnded: 'combat.ends',
-  engagementBegan: 'engagement.begins',
-  engagementResult: 'engagement.result',
-  engagementEnded: 'engagement.ends',
-  exchanged: 'cards.exchanged',
-  placed: 'cards.placed',
-  aboutToTake: 'cards.aboutToTake',
-  taken: 'cards.taken',
-  cardsExamined: 'cards.examined',
-  cardsRevealed: 'cards.revealed',
-  destroyed: 'cards.destroyed',
-  returned: 'cards.returned',
-  discarded: 'cards.discarded',
-  removedFromGame: 'cards.removedFromGame',
-  damageRemoved: 'damage.removed',
-  downloaded: 'cards.downloaded',
-  shuffled: 'cards.shuffled',
-  skillGained: 'skill.gained',
-  stopped: 'stopped',
-  unstopped: 'unstopped',
-  killed: 'killed',
-  brigged: 'brigged',
-  commandLost: 'command.lost',
-  turnStarted: 'turn.start',
-  segmentStarted: 'segment.started',
-  segmentEnded: 'segment.ended',
-  turnEnding: 'turn.end',
-};
+export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = Object.fromEntries(
+  Object.entries(EVENT_SPECS).map(([kind, spec]) => [kind, spec.step]),
+) as Record<GameEventKind, TimingEvent>;
 
 /** The step of an event: its own, or its kind's. */
 export const stepOfEvent = (event: GameEvent): TimingEvent => event.step ?? STEP_OF_EVENT[event.kind];
@@ -513,101 +464,17 @@ export const stepOfEvent = (event: GameEvent): TimingEvent => event.step ?? STEP
 /** The event of kind `K`. */
 export type GameEventOf<K extends GameEventKind> = Extract<GameEvent, { kind: K }>;
 
-/**
- * The cards an event is about, for "this personnel": the played card, the stopped, killed, placed in the brig or taken command of, the
- * personnel facing a dilemma or about to face one (#2185), the attempting personnel about to have dilemmas drawn against them (#2151), the dilemma
- * overcome ("When this dilemma is overcome", #2087).
- */
+// The spec of a known event's kind (`EVENT_SPECS`), typed for the event; none for a kind the code does not know.
+const specOfEvent = <E extends GameEvent>(event: E): EventSpec<E> | undefined =>
+  isKnownEvent(event) ? (EVENT_SPECS[event.kind as E['kind']] as unknown as EventSpec<E>) : undefined;
+
+/** The cards an event is about, for "this personnel": its kind's `subjects` (`EVENT_SPECS`); none for an unknown kind. */
 export function eventSubjects(event: GameEvent): GameEventCard[] {
-  switch (event.kind) {
-    case 'played':
-    case 'aboutToPlay':
-      return [event.card];
-    case 'stopped':
-    case 'killed':
-    case 'brigged':
-    case 'commandLost':
-    case 'aboutTo':
-    case 'aboutToFail':
-      return event.cards;
-    case 'dilemmaRevealed':
-      return [event.dilemma, ...(event.facing ?? [])];
-    case 'dilemmaResolved':
-    case 'dilemmaOvercome':
-    case 'aboutToOvercome':
-    case 'aboutToReturn':
-      return [event.dilemma];
-    case 'facingDilemma':
-    case 'aboutToRevealDilemma':
-    case 'aboutToFaceDilemma':
-    case 'aboutToDrawDilemmas':
-    case 'checkingRequirements':
-      return event.personnel;
-    case 'attemptFailed':
-      return event.involved;
-    case 'combatBegan':
-    case 'inCombat':
-    case 'combatResult':
-    case 'combatEnded':
-      return event.personnel;
-    case 'engagementBegan':
-    case 'engagementResult':
-    case 'engagementEnded':
-      return [...event.ships, ...event.personnel];
-    case 'shipMoved':
-      return [event.ship];
-    case 'exchanged':
-      return [...event.original, ...event.replacement];
-    case 'placed':
-    case 'taken':
-    case 'returned':
-    case 'aboutToTake':
-    case 'destroyed':
-      return event.cards;
-    case 'discarded':
-      // The discarded cards (#2958), "When you discard this personnel from the top of your deck".
-      return event.cards ?? [];
-    case 'cardsRevealed':
-    case 'removedFromGame':
-    case 'damageRemoved':
-    case 'skillGained':
-    case 'unstopped':
-      return event.cards;
-    default:
-      return [];
-  }
+  return specOfEvent(event)?.subjects(event) ?? [];
 }
 
-/** The mission slot an event is at, where it has one: a moved ship's destination. */
-export const eventMissionIndex = (event: GameEvent): number | undefined => {
-  if (event.kind === 'shipMoved') return event.to.missionIndex;
-  return event.kind === 'missionCompleted' ||
-    event.kind === 'attemptFailed' ||
-    event.kind === 'aboutToFail' ||
-    event.kind === 'checkingRequirements' ||
-    event.kind === 'attemptStarted' ||
-    event.kind === 'aboutToDrawDilemmas' ||
-    event.kind === 'dilemmasChosen' ||
-    event.kind === 'played' ||
-    event.kind === 'aboutToPlay' ||
-    event.kind === 'facingDilemma' ||
-    event.kind === 'aboutToRevealDilemma' ||
-    event.kind === 'aboutToFaceDilemma' ||
-    event.kind === 'aboutTo' ||
-    event.kind === 'dilemmaRevealed' ||
-    event.kind === 'dilemmaOvercome' ||
-    event.kind === 'aboutToOvercome' ||
-    event.kind === 'aboutToReturn' ||
-    event.kind === 'combatBegan' ||
-    event.kind === 'inCombat' ||
-    event.kind === 'combatResult' ||
-    event.kind === 'combatEnded' ||
-    event.kind === 'engagementBegan' ||
-    event.kind === 'engagementResult' ||
-    event.kind === 'engagementEnded'
-    ? event.missionIndex
-    : undefined;
-};
+/** The mission slot an event is at, where it has one: its kind's `missionIndex` (`EVENT_SPECS`), such as a moved ship's destination. */
+export const eventMissionIndex = (event: GameEvent): number | undefined => specOfEvent(event)?.missionIndex?.(event);
 
 /**
  * Where the source card must be for its row to listen:

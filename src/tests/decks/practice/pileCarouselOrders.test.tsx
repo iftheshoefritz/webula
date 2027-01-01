@@ -117,7 +117,6 @@ describe('Practice table: the uses of a card in the crew and away team carousels
     await tap(document.querySelector(`[data-zone="crew-${ship.id}"] [data-card-id="${ship.id}"]`)!);
     const uses = middleUses(crew, drone.id);
     expect(uses).toHaveLength(1);
-    expect(uses[0]).toHaveTextContent('Order');
     expect(uses[0].getAttribute('aria-label')).toMatch(/^Order of Two of Nine Transtator Drone:/);
 
     await tap(middleUses(crew, drone.id)[0]);
@@ -135,7 +134,7 @@ describe('Practice table: the uses of a card in the crew and away team carousels
     expect(screen.getByTestId('pile-carousel')).toHaveAttribute('data-pile', 'awayTeam');
     const uses = middleUses(awayTeam, doctor.id);
     expect(uses).toHaveLength(1);
-    expect(uses[0]).toHaveTextContent('Order');
+    expect(uses[0].getAttribute('aria-label')).toMatch(/^Order of /);
 
     await tap(uses[0]);
     expect(screen.queryByTestId('pile-carousel')).toBeNull();

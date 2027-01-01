@@ -53,6 +53,13 @@ faded (#3131). See it in the resolve steps of `/decks/practice?fixture=resolving
 shows icons, not `[Xxx]` (#2661): `renderWithIcons` of `src/components/IconText.tsx`. See it in
 `ResolvePrompt` (`src/app/decks/practice/ResolvePrompt.tsx`) on `/decks/practice?fixture=resolving`.
 
+**No text where the card image explains what to do** (#3258). Show no card name and no game text
+that the card image beside it already shows: the card image gets the space, a press and hold
+previews it (`useCardHold`, `CardPreview`), and the text stays only as an `aria-label` for a screen
+reader. A colour or an icon helps the player instead. Keep a short text only where the image cannot
+tell two things apart, such as a number on two abilities of one card. See it in **An ability is
+available** and **A response is offered**.
+
 ## The practice table
 
 `docs/practice-table.md` holds the layout and the scale of the table. Read it before you change
@@ -67,9 +74,12 @@ not the open eye that reveals a card. See it on the carousel that `/decks/practi
 (`src/app/decks/practice/ResolvingPanel.tsx`), with its steps, its prompt and its small card. Add a step to it; do not write a panel for one card. See it on `/decks/practice?fixture=resolving`:
 its X collapses the step's carousel to the small card, which a tap opens again.
 
-**An ability is available.** It looks different from a selected item (#3115): the amber **Use**
-badge, `TableCardUseBadge` of `src/app/decks/practice/TableCardUseContext.tsx` (#3125). Amber is for
-an available ability, green for a selection. See it on `/decks/practice?fixture=turnstart`.
+**An ability is available.** It looks different from a selected item (#3115): a still, solid amber
+border on the card and a round amber icon button with no word at its corner, `TableCardUseBadge` of
+`src/app/decks/practice/TableCardUseContext.tsx` (#3125, #3258). A tap on the icon takes the use; the
+card's own tap, hold and drag stay as they are. A card with several uses shows an icon for each,
+numbered. Amber is for an available ability, green for a selection. See it on
+`/decks/practice?fixture=turnstart`.
 
 **A card can be played.** A hand card the player can play now shimmers in blue, the `playable` theme
 colour (#2998, #3234): a thin ring, a slow glow pulse and a faint light band around the edge, softer on the
@@ -82,7 +92,8 @@ The other cards are not dimmed; a drag of one shows a red no entry sign over the
 
 **A response is offered.** `TriggerOffers` (`src/app/decks/practice/TriggerOffers.tsx`): a small stack
 of card images with an amber border, directly above the dilemma pile (#3137). A tap opens a `Popover`
-to Use or Skip each offer (#3155); a mandatory response opens by itself, and dims the table. See it on
+to Use or Skip each offer (#3155): a large card image over Use and Skip, with no name and no trigger
+text, since the image carries them (#3258). A mandatory response opens by itself, and dims the table. See it on
 `/decks/practice?fixture=bot-responses`.
 
 **The cost of a play.** `ChargeChip` (in `src/app/decks/practice/TurnCounters.tsx`): one line to the
@@ -119,7 +130,7 @@ bare z-index in the component (#897). Its header comment holds the order.
 
 ## Not decided
 
-- **The colour of a warning.** Amber marks an available ability, and also the warnings of
+- **The colour of a warning.** An amber border marks an available ability, and amber marks also the warnings of
   `AttemptPanel`, `CompletionEffectPanel` and `CompletionCoverPanel`. Do not add another amber warning without a decision.
 - **Buttons outside `Button`.** Many buttons still write their own utilities or the `btn-*` classes of
   `src/styles/globals.css`.
