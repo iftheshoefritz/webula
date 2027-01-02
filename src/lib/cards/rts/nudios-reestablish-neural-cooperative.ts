@@ -1,5 +1,5 @@
 import { fromDiscardToDeckBottom } from '../../effectSteps';
-import { onThisCompleted } from '../../triggers/titles/completion';
+import { onThisCompleted } from '../../triggers/events/missionCompleted';
 import { defineCard } from '../model';
 
 export default defineCard('Nudios Reestablish Neural Cooperative', [

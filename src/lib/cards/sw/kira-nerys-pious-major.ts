@@ -1,5 +1,5 @@
 import { defineCard } from '../model';
-import { scoreOnCompletion } from '../../triggers/titles/completion';
+import { scoreOnCompletion } from '../../triggers/events/missionCompleted';
 import { ONCE_EACH_TURN } from '../../useLimit';
 
 // (#2942) As Duran'Adar's, at a mission with the [Baj] icon.

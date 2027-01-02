@@ -1,5 +1,5 @@
 import { defineCard } from '../model';
-import { scoreOnCompletion, atThatMission } from '../../triggers/titles/completion';
+import { scoreOnCompletion, atThatMission } from '../../triggers/events/missionCompleted';
 
 export default defineCard('U.S.S. Enterprise-E Federation Envoy', [
   scoreOnCompletion(

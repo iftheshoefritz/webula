@@ -1,6 +1,6 @@
 import { modifier } from '../modifierAbilities';
 import { rowAt } from '../../modifiers/builders';
-import { scoreOnCompletion } from '../../triggers/titles/completion';
+import { scoreOnCompletion } from '../../triggers/events/missionCompleted';
 import { REVEALED } from '../missionAbilities';
 import { defineCard } from '../model';
 

@@ -1,6 +1,6 @@
 import { defineCard } from '../model';
 import { shipWithCommanderAt } from '../../tableView';
-import { scoreOnCompletion } from '../../triggers/titles/completion';
+import { scoreOnCompletion } from '../../triggers/events/missionCompleted';
 
 export default defineCard('Mission Accomplished', [
   // "Plays in your core."

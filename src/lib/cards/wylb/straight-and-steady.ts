@@ -4,7 +4,7 @@ import { defineCard } from '../model';
 import { mustCommand } from '../modifierAbilities';
 import { ordered } from '../effectAbilities';
 import { downloadCostOfCardsOnThis, shuffle } from '../../effectSteps';
-import { coverUsersOf } from '../../triggers/titles/completion';
+import { coverUsersOf } from '../../triggers/events/missionCompleted';
 
 // (#2283) A user of the cover (`cover: 'any'`) aboard a [SF] ship, at a mission worth 40 or more. The placement is the
 // use's cost (a `place` of `fromHand` to `onThis`), which the player may skip. The order is not modelled.

@@ -1,6 +1,6 @@
 import { shuffle } from '../../effectSteps';
 import { defineCard } from '../model';
-import { onThisCompleted } from '../../triggers/titles/completion';
+import { onThisCompleted } from '../../triggers/events/missionCompleted';
 
 export default defineCard('Pullock V Off-World Raid', [
   // (#2822) "Each player": the opponent's half is not reachable on the solo table (#2242, #1758). The player's is each

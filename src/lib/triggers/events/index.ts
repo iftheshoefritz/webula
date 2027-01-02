@@ -5,16 +5,20 @@
 // A kind moved into a module (#3257, batches 1 on of #3184) has its data half in this folder: its shape, a row of the
 // type map `EventBodyOf`, which `GameEventBody` of `../model.ts` joins; its spec, entered in `EVENT_SPECS`; and its
 // filters. Its game half, the reader of the log, is in `src/app/decks/practice/game/events/`. The kinds not moved yet
-// keep their shapes in `../model.ts`, their filters in `../titles/` and their readers in `gameEvents.ts`.
+// keep their shapes in `../model.ts`, their filters in `../titles/` and their readers in `gameEvents.ts`. The builders of a
+// row a data half uses are in `../rows.ts`, which imports types alone (#3298).
 //
 // `../model.ts` reads this registry as a value at load, so a file of this folder imports nothing but types from
 // `../model` and `../index`, and nothing from `src/app` (`eventBoundary.test.ts`).
 
 import type { GameEventCard, GameEventKind, GameEventOf } from '../model';
 import type { EventSpec } from './contract';
+import { attemptEndSpecs, type AttemptEndEventBodyOf } from './attemptEnd';
+import { attemptStartSpecs, type AttemptStartEventBodyOf } from './attemptStart';
 import { cardVerbsSpecs, type CardVerbsEventBodyOf } from './cardVerbs';
 import { combatSpecs, type CombatEventBodyOf } from './combat';
 import { drawSpecs, type DrawEventBodyOf } from './draw';
+import { missionCompletedSpecs, type MissionCompletedEventBodyOf } from './missionCompleted';
 import { playSpecs, type PlayEventBodyOf } from './play';
 import { shipMovedSpec, type ShipMovedEvent } from './shipMoved';
 import { turnSpecs, type TurnEventBodyOf } from './turn';
@@ -22,11 +26,19 @@ import { turnSpecs, type TurnEventBodyOf } from './turn';
 export type { EventSpec } from './contract';
 
 /** The shape of each kind moved into a module, by kind (#3257): `GameEventBody` of `../model.ts` joins them. */
-export interface EventBodyOf extends CombatEventBodyOf, TurnEventBodyOf, PlayEventBodyOf, DrawEventBodyOf, CardVerbsEventBodyOf {
+export interface EventBodyOf
+  extends
+    CombatEventBodyOf,
+    TurnEventBodyOf,
+    PlayEventBodyOf,
+    DrawEventBodyOf,
+    CardVerbsEventBodyOf,
+    AttemptStartEventBodyOf,
+    MissionCompletedEventBodyOf,
+    AttemptEndEventBodyOf {
   shipMoved: ShipMovedEvent;
 }
 
-const none = (): GameEventCard[] => [];
 const cards = (e: { cards: GameEventCard[] }): GameEventCard[] => e.cards;
 const personnel = (e: { personnel: GameEventCard[] }): GameEventCard[] => e.personnel;
 const dilemma = (e: { dilemma: GameEventCard }): GameEventCard[] => [e.dilemma];
@@ -49,11 +61,7 @@ const atMission = (e: { missionIndex?: number }): number | undefined => e.missio
 export const EVENT_SPECS: { [K in GameEventKind]: EventSpec<GameEventOf<K>> } = {
   ...playSpecs,
   ...drawSpecs,
-  attemptStarted: { step: 'attempt.begins', subjects: none, missionIndex: atMission },
-  aboutToDrawDilemmas: { step: 'attempt.aboutToDrawDilemmas', subjects: personnel, missionIndex: atMission },
-  // Its `missionIndex` is not the event's mission (see above).
-  dilemmasDrawn: { step: 'attempt.drawnDilemmas', subjects: none },
-  dilemmasChosen: { step: 'attempt.chosenDilemmas', subjects: none, missionIndex: atMission },
+  ...attemptStartSpecs,
   aboutToRevealDilemma: { step: 'dilemma.aboutToReveal', subjects: personnel, missionIndex: atMission },
   dilemmaRevealed: { step: 'dilemma.revealed', subjects: (e) => [e.dilemma, ...(e.facing ?? [])], missionIndex: atMission },
   aboutToFaceDilemma: { step: 'dilemma.aboutToFace', subjects: personnel, missionIndex: atMission },
@@ -63,10 +71,8 @@ export const EVENT_SPECS: { [K in GameEventKind]: EventSpec<GameEventOf<K>> } = 
   aboutToOvercome: { step: 'dilemma.aboutToOvercome', subjects: dilemma, missionIndex: atMission },
   aboutToReturn: { step: 'dilemma.aboutToReturn', subjects: dilemma, missionIndex: atMission },
   dilemmaOvercome: { step: 'dilemma.overcome', subjects: dilemma, missionIndex: atMission },
-  missionCompleted: { step: 'mission.completed', subjects: none, missionIndex: atMission },
-  checkingRequirements: { step: 'attempt.checkingRequirements', subjects: personnel, missionIndex: atMission },
-  aboutToFail: { step: 'attempt.aboutToFail', subjects: cards, missionIndex: atMission },
-  attemptFailed: { step: 'attempt.failed', subjects: (e) => e.involved, missionIndex: atMission },
+  ...missionCompletedSpecs,
+  ...attemptEndSpecs,
   shipMoved: shipMovedSpec,
   ...combatSpecs,
   ...cardVerbsSpecs,

@@ -1,6 +1,6 @@
 import { ONCE_EACH_TURN } from '../../useLimit';
 import { defineCard } from '../model';
-import { scoreOnCompletion } from '../../triggers/titles/completion';
+import { scoreOnCompletion } from '../../triggers/events/missionCompleted';
 
 export default defineCard('Bejal Otner Wormhole Theorist', [
   scoreOnCompletion(
