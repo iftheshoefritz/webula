@@ -1,4 +1,4 @@
-import { onThisCompleted } from '../../triggers/titles/completion';
+import { onThisCompleted } from '../../triggers/events/missionCompleted';
 import { defineCard } from '../model';
 
 export default defineCard('Monac Shipyards Honor the Fallen', [

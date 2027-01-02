@@ -5,7 +5,7 @@ import { defineCard } from '../model';
 export default defineCard('Second Breakfast', [
   // Rulebook v4, Glossary › attempting missions, p. 16: "c. "When . . . drawn dilemmas" triggers process." (#2657), after
   // the draw (2.b) and before the stack is formed (2.d). In a solo game the player draws the dilemmas, so the row
-  // listens once the whole draw is done (`drawnDilemmasEventOf`); in a bot game they are the bot's, so it does not.
+  // listens once the whole draw is done (`drawnDilemmasEventOf`, `game/events/attemptStart.ts`); in a bot game they are the bot's, so it does not.
   // An interrupt, an optional response from the hand (Glossary › actions › Response actions, p. 15). Its use plays it
   // into the resolving zone (#2595), and the discard from hand is the cost. The returned dilemmas go face up to the
   // bottom of the dilemma pile, where 2.d puts the dilemmas not chosen, and the draw is counted in the attempt's choice.

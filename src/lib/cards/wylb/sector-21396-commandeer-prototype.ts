@@ -1,6 +1,6 @@
 import { defineCard } from '../model';
 import { shuffle } from '../../effectSteps';
-import { onThisCompleted } from '../../triggers/titles/completion';
+import { onThisCompleted } from '../../triggers/events/missionCompleted';
 
 export default defineCard('Sector 21396 Commandeer Prototype', [
   // (#2823) A download into play, not into the hand: the ship goes to this mission's ship row (`here`), stopped, and the

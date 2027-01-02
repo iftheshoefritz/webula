@@ -2,7 +2,7 @@ import { rowAt } from '../../modifiers/builders';
 import { printedOf } from '../../modifiers/words';
 import { defineCard } from '../model';
 import { modifier, ABOUT_TO_MOVE } from '../modifierAbilities';
-import { scoreOnCompletion, isNebula } from '../../triggers/titles/completion';
+import { scoreOnCompletion, isNebula } from '../../triggers/events/missionCompleted';
 
 export default defineCard('Hurried Departure', [
   modifier(

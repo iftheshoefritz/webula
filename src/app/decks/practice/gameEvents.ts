@@ -13,7 +13,6 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { rowCardTitleOf } from '../../../lib/cardTitle';
-import { missionAt } from '../../../lib/tableView';
 import { dilemmaRequiredSkills, dilemmaRequiresSkill, dilemmaRequirementsUnmet } from '../../../lib/dilemmaBot/pile/requiresSkill';
 import {
   STEP_OF_EVENT,
@@ -22,9 +21,7 @@ import {
   type GameEventOf,
   type GameEventSegment,
   type RevealedDilemmaFacts,
-  type SkillUse,
 } from '../../../lib/triggers/model';
-import { involvedPersonnel } from './completionEffects';
 import {
   costRecordStopped,
   entrySegment,
@@ -33,22 +30,14 @@ import {
   type RecordEntry,
   type RecordMove,
 } from './game/record/entries';
-import {
-  pendingDilemmaActionOf,
-  pendingOvercomeIndexOf,
-  pendingReturnIndexOf,
-  requirementSubtractOptionsOf,
-  revealedPileAttemptOf,
-} from './attempt';
+import { pendingDilemmaActionOf, pendingOvercomeIndexOf, pendingReturnIndexOf, revealedPileAttemptOf } from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
-import { tableViewOf } from './tableView';
 import { eventModules, type EntryEventsContext } from './game/events';
 import { dilemmaRemoved, insteadRemoved } from './game/events/cardVerbs';
 import {
   locatedCards,
   missionName,
   nameOf,
-  namedCard,
   namedCards,
   names,
   onTable,
@@ -56,74 +45,6 @@ import {
   withAttemptInProgress,
   type Located,
 } from './game/events/shared';
-
-// The start of an attempt: the slot and the ship from the attempt in progress, or, after it ended, the slot of the
-// mission's name with no ship; the attempting personnel only while it is in progress.
-export function attemptEvent(table: TableState, mission: string, bot: boolean): GameEvent {
-  const { attempt } = table;
-  const missionIndex = attempt ? attempt.missionIndex : table.missions.findIndex((s) => s.mission && nameOf(s.mission) === mission);
-  const row = attempt ? (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? []) : [];
-  const shipId = attempt?.shipId;
-  return {
-    kind: 'attemptStarted',
-    missionIndex,
-    ...(shipId !== undefined ? { shipId } : {}),
-    personnel: row.filter((c) => c.card?.type === 'personnel' && !c.stopped).map((c) => c.id),
-    ...(bot ? { bot: true as const } : {}),
-  };
-}
-
-/**
- * Step 2.e of an attempt (#2176): "e. "When . . . (choose/chosen) dilemmas" triggers process." after "d. Opponent selects
- * any number (0 or more) of dilemmas from those drawn, uses them to form the dilemma stack, and places the rest face up
- * on the bottom of the dilemma pile." (Rulebook v4, Glossary › attempting missions, p. 16). The chosen dilemmas are the
- * stack. The unchosen ones are the ids the entry recorded, each found where it is now, so a response that moves one
- * leaves the event as it was; an entry from before #2176 recorded none. It fires with no unchosen dilemma too: the step
- * still happens.
- */
-export function chosenEvent(table: TableState, mission: string, unchosen: unknown, bot: boolean): GameEvent {
-  const missionIndex = table.attempt
-    ? table.attempt.missionIndex
-    : table.missions.findIndex((s) => s.mission && nameOf(s.mission) === mission);
-  const ids = Array.isArray(unchosen) ? unchosen.filter((id): id is string => typeof id === 'string') : [];
-  const card = (id: string): GameEventCard => {
-    const found = findInstanceAnywhere(table, id);
-    return { id, name: found ? nameOf(found.instance) : '' };
-  };
-  return {
-    kind: 'dilemmasChosen',
-    missionIndex,
-    chosen: table.dilemmaStack.map((c) => ({ id: c.id, name: nameOf(c) })),
-    unchosen: ids.map(card),
-    ...(bot ? { bot: true as const } : {}),
-  };
-}
-
-/** The cover an entry recorded (#2262): each use with an id and its skills; none from an entry from before. */
-function usedSkillsOf(entry: Extract<RecordEntry, { kind: 'missionCompleted' }>): SkillUse[] {
-  if (!Array.isArray(entry.usedSkills)) return [];
-  return entry.usedSkills.flatMap((u) => (u && typeof u.id === 'string' ? [{ id: u.id, skills: names(u.skills) }] : []));
-}
-
-export function completedEvent(table: TableState, entry: Extract<RecordEntry, { kind: 'missionCompleted' }>): GameEvent | null {
-  const { mission } = entry;
-  const usedSkills = usedSkillsOf(entry);
-  const missionIndex = table.missions.findIndex((s) => s.mission && nameOf(s.mission) === mission);
-  if (missionIndex < 0) return null;
-  const slot = missionAt(tableViewOf(table), missionIndex);
-  return {
-    kind: 'missionCompleted',
-    missionIndex,
-    quadrant: slot?.quadrant ?? '',
-    type: slot?.type ?? '',
-    requirements: slot?.requirements ?? '',
-    involved: involvedPersonnel(table, missionIndex).map((c) => c.id),
-    ...(usedSkills.length ? { usedSkills } : {}),
-    ...(usedSkills.length && typeof entry.branch === 'number' ? { branch: entry.branch } : {}),
-    ...(typeof entry.began === 'number' ? { began: entry.began } : {}),
-    ...(Array.isArray(entry.stoppedDuring) ? { stoppedDuring: names(entry.stoppedDuring) } : {}),
-  };
-}
 
 // The top card of the facing stack, revealed by this flip: face up, named by the entry, in `'face'`.
 export function revealedEvent(table: TableState, entry: Extract<RecordEntry, { kind: 'flip' }>): GameEvent | null {
@@ -326,86 +247,6 @@ export function aboutToFaceEventOf(table: TableState, log: RecordEntry[] = []): 
 }
 
 /**
- * Step 5.b of the attempt in progress (#2672), or null: "5. Complete mission attempt a. "(When/While) . . . attempting
- * a mission" triggers process and may be used until the end of the mission attempt. b. "(When/While) . . . checking
- * . . . mission requirements" triggers process and may be used until the end of the mission attempt. c. Active Player
- * shows all requirements needed to complete the mission." (Rulebook v4, Glossary › attempting missions, p. 16). It holds
- * while the `checkingRequirements` span does (the stack of an attempt in `'face'` is empty), the attempt is not failing,
- * its mission is not completed, and some attempting personnel is unstopped. `skills` are the skills the requirements
- * name now (`requirementSubtractOptionsOf`). "If the mission requirements change at any point during part 5, return to
- * the beginning of part 5" (5.d), so it stays open after a use. Derived, never stored, so an undo and a reload restore it.
- */
-export function checkingRequirementsEventOf(table: TableState): GameEventOf<'checkingRequirements'> | null {
-  const attempt = table.attempt;
-  if (!attempt || attempt.phase !== 'face' || attempt.failing || table.dilemmaStack.length) return null;
-  if (table.missions[attempt.missionIndex]?.completed) return null;
-  const row = attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? [];
-  const personnel = row.filter((c) => c.card?.type === 'personnel' && !c.stopped).map((c) => ({ id: c.id, name: nameOf(c) }));
-  if (!personnel.length) return null;
-  return {
-    kind: 'checkingRequirements',
-    missionIndex: attempt.missionIndex,
-    ...(attempt.shipId !== undefined ? { shipId: attempt.shipId } : {}),
-    personnel,
-    skills: requirementSubtractOptionsOf(table),
-    step: STEP_OF_EVENT.checkingRequirements,
-  };
-}
-
-/**
- * Step 2.a of the attempt in progress (#2151), or null: "2. Draw Dilemmas a. "When . . . about to draw dilemmas"
- * triggers process. b. Opponent draws dilemmas from his or her dilemma pile equal to the number announced (plus or
- * minus any modifiers, minimum 0)." (Rulebook v4, Glossary › attempting missions, p. 16). It holds while the attempt
- * is in the dilemma choice and no dilemma is drawn for it yet: the first draw of a solo choice, or the bot's draw
- * (`botAttempt`, `botDrawDilemmas`), ends it. It carries the attempt's draw and spend as they stand, which a 2.a
- * response changes, and is derived, never stored, so an undo and a reload restore an attempt waiting in it.
- */
-export function aboutToDrawEventOf(table: TableState): GameEvent | null {
-  const attempt = table.attempt;
-  if (!attempt || attempt.phase !== 'choose' || attempt.drawn !== 0) return null;
-  const row = attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? [];
-  return {
-    kind: 'aboutToDrawDilemmas',
-    missionIndex: attempt.missionIndex,
-    ...(attempt.shipId !== undefined ? { shipId: attempt.shipId } : {}),
-    personnel: row.filter((c) => c.card?.type === 'personnel' && !c.stopped).map((c) => ({ id: c.id, name: nameOf(c) })),
-    draw: attempt.draw,
-    spend: attempt.spend,
-    ...(attempt.botSpend !== undefined ? { bot: true as const } : {}),
-    step: STEP_OF_EVENT.aboutToDrawDilemmas,
-  };
-}
-
-/**
- * Step 2.c of a solo attempt (#2657), or null: "b. Opponent draws dilemmas from his or her dilemma pile equal to the
- * number announced … c. "When . . . drawn dilemmas" triggers process. d. Opponent selects any number (0 or more) of
- * dilemmas from those drawn, uses them to form the dilemma stack" (Rulebook v4, Glossary › attempting missions, p. 16).
- * In a game with no bot the player draws for the attempt, one tap at a time, so the step holds once the draw is done:
- * the attempt is in its choice, its `drawn` has reached its `draw` or the dilemma pile is empty, and no `move` since the
- * attempt began took a card out of the dilemma hand, which begins 2.d. "You may use game text that works when you have
- * "drawn dilemmas" even if you drew 0 dilemmas or 1 dilemma." (Glossary › dilemmas, p. 17), so a draw of 0 opens it too.
- * A bot game's draw gives its own event (`botAttempt`, `botDrew`). The event carries the count and the dilemmas of the
- * dilemma hand, "those dilemmas". Derived, never stored, so an undo and a reload restore an attempt waiting in it.
- */
-export function drawnDilemmasEventOf(table: TableState, log: RecordEntry[]): GameEventOf<'dilemmasDrawn'> | null {
-  const attempt = table.attempt;
-  if (!attempt || attempt.botSpend !== undefined || attempt.phase !== 'choose') return null;
-  if (attempt.drawn < attempt.draw && table.dilemmaPile.length > 0) return null;
-  const start = log.findLastIndex((e) => e.kind === 'attemptStarted' || e.kind === 'botAttempt');
-  const chose = log
-    .slice(start + 1)
-    .some((e) => e.kind === 'move' && Array.isArray(e.moves) && e.moves.some((m) => m?.from?.kind === 'dilemmaHand'));
-  if (chose) return null;
-  return {
-    kind: 'dilemmasDrawn',
-    count: attempt.drawn,
-    missionIndex: attempt.missionIndex,
-    dilemmas: table.dilemmaHand.map((c) => ({ id: c.id, name: nameOf(c) })),
-    step: STEP_OF_EVENT.dilemmasDrawn,
-  };
-}
-
-/**
  * The pending action of the revealed dilemma as an "about to" event (#2076), or null: the next action of its list after
  * the progress (`pendingDilemmaActionOf`), with its op, its personnel and its index, at step `'dilemma.action'`. It is
  * derived, never stored, and no log entry gives it, so no `stopped` or `killed` subscriber hears an action that has not
@@ -450,30 +291,6 @@ export function aboutToEventOf(table: TableState, prevented: string | null = nul
       return requires;
     },
     step: STEP_OF_EVENT.aboutTo,
-  };
-}
-
-/**
- * The pending fail of the attempt in progress and its stop (#2196), or null: "c. Active Player shows all requirements
- * needed to complete the mission. If he or she cannot, all of the personnel involved are stopped and all "When . . .
- * fail a mission attempt" triggers … process." (Rulebook v4, Glossary › attempting missions, 5.c, p. 16). It holds
- * while the attempt is failing (`Attempt.failing`), at step `'attempt.aboutToFail'`: `involved`, the unstopped
- * personnel of the attempting row, and `cards`, those the stop would stop, less the ones a prevent took out. Derived,
- * never stored, so no `stopped` subscriber hears a stop that has not happened.
- */
-export function aboutToFailEventOf(table: TableState): GameEvent | null {
-  const attempt = table.attempt;
-  if (!attempt?.failing) return null;
-  const notStopped = new Set(attempt.failing.notStopped ?? []);
-  const involved = (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? [])
-    .filter((c) => c.card?.type === 'personnel' && !c.stopped)
-    .map((c) => ({ id: c.id, name: nameOf(c) }));
-  return {
-    kind: 'aboutToFail',
-    missionIndex: attempt.missionIndex,
-    cards: involved.filter((c) => !notStopped.has(c.id)),
-    involved,
-    step: STEP_OF_EVENT.aboutToFail,
   };
 }
 
@@ -749,38 +566,6 @@ export function endedOvercomeEvents(table: TableState, entry: Extract<RecordEntr
   const missionIndex = table.missions.findIndex((s) => s.mission && nameOf(s.mission) === entry.mission);
   if (!moved.length || missionIndex < 0) return [];
   return underMissionRun(table, missionIndex, moved).map((dilemma) => overcomeEvent(dilemma, missionIndex, 'noOneLeft'));
-}
-
-/**
- * A failed attempt (#2195), after the dilemmas Attempt done put beneath the mission: one `attemptFailed`, then a
- * `stopped` of the personnel the fail stopped, not by a dilemma. "If he or she cannot, all of the personnel involved are
- * stopped and all "When . . . fail a mission attempt" triggers and "When . . . mission attempt fails" triggers process."
- * (Rulebook v4, Glossary › attempting missions, 5.c, p. 16). The fail is the event the 5.c rows wait for, and the stop
- * is the action that is part of it, so the fail comes first and a "When … stopped" row hears the stop after it. An
- * attempt with no one left fails with none involved and stops no one.
- */
-export function failedEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'attemptEnded' }>): GameEvent[] {
-  if (entry.failed !== true) return [];
-  const missionIndex = table.missions.findIndex((s) => s.mission && nameOf(s.mission) === entry.mission);
-  if (missionIndex < 0) return [];
-  const ids = names(entry.involvedIds);
-  const involved = names(entry.involved).map((name, i) => (ids[i] ? { id: ids[i], name } : { name }));
-  // The stopped are among the involved: each takes the id of the first involved card of its name not yet taken.
-  const left = [...involved];
-  const stopped = names(entry.stopped).map((name) => {
-    const at = left.findIndex((c) => c.name === name);
-    return at < 0 ? namedCard(table, name, onTable) : left.splice(at, 1)[0];
-  });
-  return [
-    {
-      kind: 'attemptFailed',
-      missionIndex,
-      involved,
-      ...(typeof entry.began === 'number' ? { began: entry.began } : {}),
-      ...(Array.isArray(entry.stoppedDuring) ? { stoppedDuring: names(entry.stoppedDuring) } : {}),
-    },
-    ...(stopped.length ? [{ kind: 'stopped' as const, cards: stopped, byDilemma: false }] : []),
-  ];
 }
 
 // The personnel a prevent stopped in the prevented action's place (#2083, Escape): the card's stop, not the dilemma's.

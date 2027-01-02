@@ -2,7 +2,7 @@ import { defineCard } from '../model';
 import { triggered } from '../actionAbilities';
 import { triggerRow } from '../../triggers/model';
 import { score } from '../../effectSteps';
-import { coverUsersOf } from '../../triggers/titles/completion';
+import { coverUsersOf } from '../../triggers/events/missionCompleted';
 import { ONCE_EACH_TURN } from '../../useLimit';
 
 // (#2283) A unique Cardassian user of the cover (`cover: 'any'`) aboard this ship, at a [Car] mission. "Staffed" as the

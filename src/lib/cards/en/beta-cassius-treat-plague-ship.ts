@@ -1,5 +1,5 @@
 import { defineCard } from '../model';
-import { onThisCompleted, completedWithHere } from '../../triggers/titles/completion';
+import { onThisCompleted, completedWithHere } from '../../triggers/events/missionCompleted';
 import { fromCompletedMissionToDiscard } from '../../effectSteps';
 
 // Beta Cassius (#2822): "your Medical personnel".

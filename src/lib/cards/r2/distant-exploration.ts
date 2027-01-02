@@ -1,5 +1,5 @@
 import { defineCard } from '../model';
-import { scoreOnCompletion } from '../../triggers/titles/completion';
+import { scoreOnCompletion } from '../../triggers/events/missionCompleted';
 
 export default defineCard('Distant Exploration', [
   // "Plays on your headquarters mission."

@@ -1,5 +1,5 @@
 import { hasWholeIcon } from '../../modifiers/words';
-import { scoreOnCompletion, thisShipAtThatMission } from '../../triggers/titles/completion';
+import { scoreOnCompletion, thisShipAtThatMission } from '../../triggers/events/missionCompleted';
 import { defineCard } from '../model';
 
 // (#2942) The ship at the completed space mission with three [Cmd] personnel of its crew, stopped or not: "aboard" reads

@@ -2,7 +2,7 @@ import { drawPerUser } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
 import { defineCard } from '../model';
 import { triggered } from '../actionAbilities';
-import { coverUserPasses } from '../../triggers/titles/completion';
+import { coverUserPasses } from '../../triggers/events/missionCompleted';
 
 // (#2283) Only "you may draw a card", one for each Vorta of the cover's users (`cover: 'any'`): the opponent's discard
 // has no subject in a game by hand, and the bot keeps no hand.

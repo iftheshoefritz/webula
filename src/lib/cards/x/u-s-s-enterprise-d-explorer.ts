@@ -1,6 +1,6 @@
 import { defineCard } from '../model';
 import { requiresSkill } from '../../tableView';
-import { scoreOnCompletion, atThatMission } from '../../triggers/titles/completion';
+import { scoreOnCompletion, atThatMission } from '../../triggers/events/missionCompleted';
 
 export default defineCard('U.S.S. Enterprise-D Explorer', [
   scoreOnCompletion(

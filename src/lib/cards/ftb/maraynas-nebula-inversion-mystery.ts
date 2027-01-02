@@ -3,7 +3,7 @@ import { nameCard } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
 import { triggered } from '../actionAbilities';
 import { preventRevealed } from '../../triggers/titles/aboutTo';
-import { atThatMission } from '../../triggers/titles/completion';
+import { atThatMission } from '../../triggers/events/missionCompleted';
 import { isTheNamedCard } from '../../triggers/titles/reveal';
 
 export default defineCard("Marayna's Nebula Inversion Mystery", [

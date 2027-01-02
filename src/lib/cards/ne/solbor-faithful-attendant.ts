@@ -1,6 +1,6 @@
 import { score } from '../../effectSteps';
 import { defineCard } from '../model';
-import { coverUserPasses } from '../../triggers/titles/completion';
+import { coverUserPasses } from '../../triggers/events/missionCompleted';
 import { triggerRow } from '../../triggers/model';
 import { triggered } from '../actionAbilities';
 

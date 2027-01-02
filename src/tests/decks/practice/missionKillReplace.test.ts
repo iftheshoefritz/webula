@@ -6,6 +6,7 @@ import { pileTableInputOf } from '../../../app/decks/practice/attempt';
 import { completionBatch, completionEffectOf, killActions, killCandidates } from '../../../app/decks/practice/completionEffects';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { timingOf } from '../../../app/decks/practice/timing';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
@@ -107,6 +108,14 @@ describe("Ba'ku Planet Collect Metaphasic Particles (#1909)", () => {
     const events = gameEventsOf(after.log[0], after.table);
     expect(events.map((e) => e.kind)).toEqual(['missionCompleted', 'killed']);
     expect(events[1]).toMatchObject({ kind: 'killed', byDilemma: false, cards: [{ id: 'p1', name: 'Vina Invented' }] });
+  });
+
+  // The completion's module is first in the registry (#3298), so the kill, still read with the other kinds, stays last,
+  // and the step of the entry is the kill's (`stepOfEvents` reads the last event).
+  it('reads the completion before the kill, and stands at the kill', () => {
+    const after = play(initialGameState(start()), completionBatch(0, killActions(['p1'], completionEffectOf(start(), 0)!)));
+    expect(gameEventsOf(after.log[0], after.table).map((e) => e.step)).toEqual(['mission.completed', 'killed']);
+    expect(timingOf(after.log, after.table).step).toBe('killed');
   });
 
   it('completes with no effect on a Skip', () => {

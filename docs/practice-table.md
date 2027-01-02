@@ -363,6 +363,15 @@ the sixth: `events/cardVerbs.ts` in each folder. A family which gives another fa
 `stopped`, builds it with a builder from the contract (`stoppedByPlayer` in `game/events/shared.ts`) or of that
 family's game half (`insteadRemoved`, `dilemmaRemoved` of the card verbs). The readers of `cardVerbs` give the verb
 kill's `killed` too, from the records of an effect, since `discardPileEventsOf` gives several kinds and stays whole.
+The start of an attempt (`attemptStarted`, `aboutToDrawDilemmas`, `dilemmasDrawn`, `dilemmasChosen`), the completion
+of a mission (`missionCompleted`) and the end of an attempt (`checkingRequirements`, `aboutToFail`, `attemptFailed`)
+(#3298) are the seventh to the ninth: `events/attemptStart.ts`, `events/missionCompleted.ts` and `events/attemptEnd.ts`
+in each folder. Their game halves hold the windows no entry gives (`aboutToDrawEventOf`, `drawnDilemmasEventOf`,
+`checkingRequirementsEventOf`, `aboutToFailEventOf`), and the fail's reader gives its `stopped`. The completion's data
+half holds its filters and its row builders (`scoreOnCompletion`, `onThisCompleted`), which build with `triggerRow` of
+`src/lib/triggers/rows.ts`, a file of types alone that `model.ts` re-exports, since a data half imports no value of
+`model.ts`. The completion's module is first in the game registry, because the timing reads the step of an entry's last
+event and Ba'ku Planet's kill follows its completion.
 
 There are two registries. The data registry, `src/lib/triggers/events/index.ts`, holds `EVENT_SPECS`, one spec for
 every kind, and the type map `EventBodyOf`, a kind → shape map that `GameEventBody` of `model.ts` joins to the union
@@ -801,7 +810,7 @@ event, `src/lib/triggers/events/shipMoved.ts` (see "The event modules").
 The trigger rows and the attempt abilities are all in the definitions too (#1999): `TRIGGER_ROWS` and
 `ATTEMPT_ABILITIES` are their indexes. `triggered(opens, triggerRow(…))` and `usedInAttempt(row)` of
 `cards/actionAbilities.ts` wrap one row; the files of `src/lib/triggers/titles/` hold the helpers of a
-family (`scoreOnCompletion`, `killedAtEndOfTurn`), and a moved event kind's data half its filters (`playedPersonnel`). An attempt ability opens
+family (`killedAtEndOfTurn`), and a moved event kind's data half its filters (`playedPersonnel`) and its row builders (`scoreOnCompletion`). An attempt ability opens
 `{ while: 'selfAttempting' }` or `{ while: 'personnelFacing' }`, and the delayed kill it sets up is a
 trigger row beside it in the card's definition. An interrupt played from the hand while a personnel faces a dilemma (#2398) is an attempt ability of `source: 'hand'`:
 its use plays the card to the discard pile ("which you destroy (place in your discard pile) after you play it", Types of
@@ -1007,7 +1016,7 @@ reads the cover. Hostile Takeover's row on `missionCompleted`, from the mission 
 with the selector `coverUsers`).
 
 A row that tests who the users are reads them in its `where` with `coverUsersOf` or `coverUserPasses`
-(`triggers/titles/completion.ts`, #2283): each user's view card and the ship it is aboard. A step that counts them reads
+(`triggers/events/missionCompleted.ts`, #2283): each user's view card and the ship it is aboard. A step that counts them reads
 the users the use recorded (`eventUsers`, the selector `coverUsers`): a draw `perUser` that passes a test (Building a Bridge), and the place `fromSource`,
 one personnel from the bot's brig aboard the ship here for each user (Akritirian Detention Facility, bot game only).
 

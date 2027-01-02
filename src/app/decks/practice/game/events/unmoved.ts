@@ -1,7 +1,8 @@
 // The temporary entry of the registry of the game halves of the event kinds (#3257, #3184's Decision, point 4): every
 // event kind not moved into a module yet, read as before the modules. Its `fromEntry` gives the events of the entry
 // itself (the `switch` that was `entryEvents`); the turn events of the entry are the turn module's (#3303), its plays
-// the play module's and its draws the draw module's (#3296), and the card verbs' are theirs (#3302), apart from the call
+// the play module's and its draws the draw module's (#3296), the card verbs' are theirs (#3302), and the start of an
+// attempt, the completion of a mission and the fail of an attempt are in their modules (#3298), apart from the call
 // of `insteadRemoved` in `triggerUsed`, which keeps the removal before the effect's records until batch 10 (#3304) moves
 // it. Its `fromRecord` gives the events of an effect's records, the list that was `effectRecordEventsOf`. A reader that
 // gives several kinds stays whole here until its last kind moves.
@@ -14,13 +15,9 @@ import type { GameEvent } from '../../../../../lib/triggers/model';
 import { costRecordStopped, moveEffects, type PlayEffectRecord, type RecordEntry } from '../record/entries';
 import type { TableState } from '../../tableReducer';
 import {
-  attemptEvent,
-  chosenEvent,
-  completedEvent,
   costKills,
   endedOvercomeEvents,
   exchangedOvercomeEvents,
-  failedEvents,
   insteadKilled,
   insteadStopped,
   movedOvercomeEvents,
@@ -59,33 +56,11 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
         ...recordEvents(entry.effectOf?.effect, fromDeck),
       ];
     }
-    case 'attemptStarted':
-      return [attemptEvent(table, entry.mission, entry.bot === true)];
-    case 'botAttempt':
-      return [
-        attemptEvent(table, entry.mission, true),
-        { kind: 'dilemmasDrawn', count: typeof entry.drew === 'number' ? entry.drew : 0, bot: true },
-        chosenEvent(table, entry.mission, entry.unchosen, true),
-      ];
-    case 'botDrew':
-      return [
-        { kind: 'dilemmasDrawn', count: typeof entry.drew === 'number' ? entry.drew : 0, bot: true },
-        chosenEvent(table, entry.mission, entry.unchosen, true),
-      ];
-    case 'attemptPhase':
-      // A solo game's move to facing is 2.d (#2176); a move back to the choice gives nothing, and a bot game's
-      // stack was chosen at its Start.
-      return entry.phase === 'face' && table.attempt?.botSpend === undefined
-        ? [chosenEvent(table, entry.mission, entry.unchosen, false)]
-        : [];
     case 'missionCompleted': {
-      const event = entry.completed === true ? completedEvent(table, entry) : null;
-      // Ba'ku Planet (#1909): the personnel its completion killed, after the completion.
+      // Ba'ku Planet (#1909): the personnel its completion killed, after the completion (`missionCompleted.ts`, first in
+      // the registry).
       const killed = entry.completed === true ? names(entry.effect?.killed) : [];
-      const kills: GameEvent[] = killed.length
-        ? [{ kind: 'killed', cards: namedCards(table, killed, (f) => f.place === 'discard'), byDilemma: false }]
-        : [];
-      return [...(event ? [event] : []), ...kills];
+      return killed.length ? [{ kind: 'killed', cards: namedCards(table, killed, (f) => f.place === 'discard'), byDilemma: false }] : [];
     }
     case 'flip': {
       const event = revealedEvent(table, entry);
@@ -101,7 +76,8 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
     case 'dilemmaResolved':
       return [...resolvedEvents(table, entry), ...resolvedOvercomeEvents(table, entry)];
     case 'attemptEnded':
-      return [...endedOvercomeEvents(table, entry), ...failedEvents(table, entry)];
+      // The fail and its stop follow, in the module of the attempt's end (`attemptEnd.ts`, #3298).
+      return endedOvercomeEvents(table, entry);
     case 'stopped':
       return entry.stopped === true ? stoppedByPlayer(table, names(entry.cards)) : [];
     case 'counterLimit':

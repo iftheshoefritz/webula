@@ -3,7 +3,7 @@ import { anyCondition, commands } from '../../tableView';
 import { defineCard } from '../model';
 import { nameCard, removeEventSubjectFromGame } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
-import { completedInvolvingNamed } from '../../triggers/titles/completion';
+import { completedInvolvingNamed } from '../../triggers/events/missionCompleted';
 import { whenPlayed } from '../effectAbilities';
 import { triggered } from '../actionAbilities';
 import { modifier, PLAYED } from '../modifierAbilities';
