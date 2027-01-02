@@ -2,7 +2,7 @@ import { triggered } from '../actionAbilities';
 import { triggerRow } from '../../triggers/model';
 import { fromDiscardToHand } from '../../effectSteps';
 import { defineCard } from '../model';
-import { wonInvolvingThis } from '../../triggers/titles/combat';
+import { wonInvolvingThis } from '../../triggers/events/combat';
 
 export default defineCard('Okala Ahnlo Unsung Hero', [
   // (#3061) As Day Kannu Field Colonel: a personnel in play at the result of a combat that involves him, the player's

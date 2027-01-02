@@ -1,5 +1,5 @@
 import { triggerRow } from '../../triggers/model';
-import { engagementBeganInvolvingThis } from '../../triggers/titles/combat';
+import { engagementBeganInvolvingThis } from '../../triggers/events/combat';
 import { triggered } from '../actionAbilities';
 import { defineCard } from '../model';
 import { preventEngagement } from '../../effectSteps';

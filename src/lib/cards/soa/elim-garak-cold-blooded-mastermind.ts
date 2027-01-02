@@ -1,6 +1,6 @@
 import { shuffle } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
-import { wonInvolving } from '../../triggers/titles/combat';
+import { wonInvolving } from '../../triggers/events/combat';
 import { triggered } from '../actionAbilities';
 import { defineCard } from '../model';
 
