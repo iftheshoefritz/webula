@@ -592,8 +592,10 @@ function PanelHost({
               style={{ width: cardWidth, gap: PLACED_ON_GAP }}
             >
               {placedOn.map((c) => (
-                <div key={c.id} data-testid={`card-list-panel-crew-on-${c.id}`}>
+                <div key={c.id} data-testid={`card-list-panel-crew-on-${c.id}`} className="relative">
                   <TableCard instance={c} width={tinyWidth} artHeight={tinyArtHeight} draggable draggableId={panelDraggableId(c.id)} />
+                  {/* #3284: a use of a card on the ship, such as Chaotic Space's spend of four counters. */}
+                  <TableCardUseBadge id={c.id} />
                 </div>
               ))}
             </div>

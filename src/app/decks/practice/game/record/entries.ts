@@ -421,8 +421,9 @@ export type RecordEntry = { turn: number; segment?: TurnSegment; declined?: Decl
     | { kind: 'effectStep'; event: string; step: EffectStepRecord; ended?: true; removed?: true }
     // A spend of counters a mission's text allows (#1754, #2098): what the instructions of its `spend` row did, one record
     // each stage, such as a draw of 2 or a download into its away team. `cost` is the charge, which the chip and the
-    // list correct as any other. An entry of a save from before #2098 is mapped on load (`savedGame.ts`).
-    | { kind: 'missionSpend'; mission: string; cost: number; steps: EffectStepRecord[] }
+    // list correct as any other. An entry of a save from before #2098 is mapped on load (`savedGame.ts`). A spend of a
+    // card placed on a ship (#3284, Chaotic Space) names that card and its ship in `placed`; `mission` is the ship's.
+    | { kind: 'missionSpend'; mission: string; cost: number; steps: EffectStepRecord[]; placed?: { card: string; ship: string } }
     // Steps of a "when you play" effect (#1800) that could not amend the play's entry, because a correction of a
     // charge came after it: the play at `target`, its card, and the steps of this entry. Its undo takes back
     // those steps only.
@@ -1013,6 +1014,14 @@ export function entryRuleWarnings(entry: RecordEntry | undefined): RuleWarning[]
         : [];
   return steps.flatMap((s) => (s.step === 'place' && 'warnings' in s ? ruleWarningsIn(s.warnings) : []));
 }
+
+// The card placed on a ship whose spend the entry is (#3284), or undefined for a mission's spend or a malformed one.
+export const placedSpendOf = (entry: Extract<RecordEntry, { kind: 'missionSpend' }>): { card: string; ship: string } | undefined => {
+  const placed: unknown = entry.placed;
+  if (typeof placed !== 'object' || placed === null) return undefined;
+  const { card, ship } = placed as Record<string, unknown>;
+  return typeof card === 'string' && typeof ship === 'string' ? { card, ship } : undefined;
+};
 
 // The records of a mission's spend (#2098), malformed ones left out.
 export const missionSpendRecords = (entry: Extract<RecordEntry, { kind: 'missionSpend' }>): EffectStepRecord[] =>
