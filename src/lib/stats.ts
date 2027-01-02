@@ -662,12 +662,42 @@ export function slowestIssues(items: ItemRecord[], limit = SLOWEST_ISSUES): Slow
     .slice(0, limit);
 }
 
-/** Every ISO week from the week of `firstTime` to the week `last`, `YYYY-Www`, 7 days at a time. */
-function weeksBetween(firstTime: string, last: string): string[] {
-  const d = new Date(firstTime);
-  // The Monday of the first week, so each step of 7 days lands in the next ISO week.
+/** The Monday of the ISO week of a time, at 00:00 UTC. */
+function mondayOf(time: string): Date {
+  const d = new Date(time);
   const day = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
   day.setUTCDate(day.getUTCDate() + 1 - (day.getUTCDay() || 7));
+  return day;
+}
+
+/**
+ * The Monday of an ISO week `YYYY-Www`, `YYYY-MM-DD` (#3286). 4 January is always in week 1, so
+ * `2026-W01` starts on 2025-12-29 and `2027-W01` on 2027-01-04.
+ */
+export function isoWeekMonday(week: string): string {
+  const monday = mondayOf(`${week.slice(0, 4)}-01-04T00:00:00Z`);
+  monday.setUTCDate(monday.getUTCDate() + (Number(week.slice(6)) - 1) * 7);
+  return monday.toISOString().slice(0, 10);
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * The x tick labels of the days a chart shows, `YYYY-MM-DD` in order (#3286): `28 Dec`, with the
+ * year on the first and on the first of each new year, `4 Jan 2027`. Pass only the ticks drawn, so
+ * the year goes on a drawn tick when the stride skips the first Monday of a year.
+ */
+export function dateTickLabels(days: string[]): string[] {
+  return days.map((day, i) => {
+    const short = `${Number(day.slice(8, 10))} ${MONTHS[Number(day.slice(5, 7)) - 1]}`;
+    return i === 0 || days[i - 1].slice(0, 4) !== day.slice(0, 4) ? `${short} ${day.slice(0, 4)}` : short;
+  });
+}
+
+/** Every ISO week from the week of `firstTime` to the week `last`, `YYYY-Www`, 7 days at a time. */
+function weeksBetween(firstTime: string, last: string): string[] {
+  // The Monday of the first week, so each step of 7 days lands in the next ISO week.
+  const day = mondayOf(firstTime);
   const weeks: string[] = [];
   for (let week = isoWeek(day.toISOString()); week <= last; week = isoWeek(day.toISOString())) {
     weeks.push(week);
