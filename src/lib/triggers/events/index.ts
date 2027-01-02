@@ -15,6 +15,7 @@ import type { EventSpec } from './contract';
 import { cardVerbsSpecs, type CardVerbsEventBodyOf } from './cardVerbs';
 import { combatSpecs, type CombatEventBodyOf } from './combat';
 import { drawSpecs, type DrawEventBodyOf } from './draw';
+import { personnelRemovedSpecs, type PersonnelRemovedEventBodyOf } from './personnelRemoved';
 import { playSpecs, type PlayEventBodyOf } from './play';
 import { shipMovedSpec, type ShipMovedEvent } from './shipMoved';
 import { turnSpecs, type TurnEventBodyOf } from './turn';
@@ -22,7 +23,8 @@ import { turnSpecs, type TurnEventBodyOf } from './turn';
 export type { EventSpec } from './contract';
 
 /** The shape of each kind moved into a module, by kind (#3257): `GameEventBody` of `../model.ts` joins them. */
-export interface EventBodyOf extends CombatEventBodyOf, TurnEventBodyOf, PlayEventBodyOf, DrawEventBodyOf, CardVerbsEventBodyOf {
+export interface EventBodyOf
+  extends CombatEventBodyOf, TurnEventBodyOf, PlayEventBodyOf, DrawEventBodyOf, CardVerbsEventBodyOf, PersonnelRemovedEventBodyOf {
   shipMoved: ShipMovedEvent;
 }
 
@@ -70,11 +72,7 @@ export const EVENT_SPECS: { [K in GameEventKind]: EventSpec<GameEventOf<K>> } = 
   shipMoved: shipMovedSpec,
   ...combatSpecs,
   ...cardVerbsSpecs,
-  stopped: { step: 'stopped', subjects: cards },
-  unstopped: { step: 'unstopped', subjects: cards },
-  killed: { step: 'killed', subjects: cards },
-  brigged: { step: 'brigged', subjects: cards },
-  commandLost: { step: 'command.lost', subjects: cards },
+  ...personnelRemovedSpecs,
   ...turnSpecs,
 };
 

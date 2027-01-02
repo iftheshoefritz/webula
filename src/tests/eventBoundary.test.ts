@@ -79,6 +79,7 @@ const EXPECTED = [
   'src/lib/triggers/events/play.ts',
   'src/lib/triggers/events/draw.ts',
   'src/lib/triggers/events/cardVerbs.ts',
+  'src/lib/triggers/events/personnelRemoved.ts',
 ];
 
 function missingFiles(files: string[], expected: string[] = EXPECTED): string[] {
@@ -159,7 +160,7 @@ function gameHalfBreaches(path: string, source: string): string[] {
 
 /**
  * The files the rule must find: the contract and the game halves of `shipMoved`, of the combat family, of the turn family
- * of the play and draw families and of the card verbs.
+ * of the play and draw families, of the card verbs and of `personnelRemoved`.
  */
 const EXPECTED_GAME = [
   'src/app/decks/practice/game/events/shared.ts',
@@ -169,6 +170,7 @@ const EXPECTED_GAME = [
   'src/app/decks/practice/game/events/play.ts',
   'src/app/decks/practice/game/events/draw.ts',
   'src/app/decks/practice/game/events/cardVerbs.ts',
+  'src/app/decks/practice/game/events/personnelRemoved.ts',
 ];
 
 const GAME_FILES = filesUnder(GAME_EVENTS).filter((path) => path !== GAME_REGISTRY && path !== UNMOVED);
@@ -250,5 +252,7 @@ describe('the loop over the event modules (#3257)', () => {
     expect(source).not.toMatch(
       /function (exchangedEventsOf|shownEventsOf|placedEventsOf|discardPileEventsOf|downloadedEventsOf|costTopDiscards)\b/,
     );
+    // The family `personnelRemoved` (#3297): its readers. `partEvents`, of the facing of a dilemma, still gives its kinds.
+    expect(source).not.toMatch(/(function|const) (stoppedEventsOf|costKills|placedDilemmaKills|insteadStopped|insteadKilled)\b/);
   });
 });

@@ -3,6 +3,7 @@ import { eventModuleOf, eventModules } from '../../../app/decks/practice/game/ev
 import { cardVerbsModule } from '../../../app/decks/practice/game/events/cardVerbs';
 import { combatModule } from '../../../app/decks/practice/game/events/combat';
 import { drawModule } from '../../../app/decks/practice/game/events/draw';
+import { personnelRemovedModule } from '../../../app/decks/practice/game/events/personnelRemoved';
 import { playModule } from '../../../app/decks/practice/game/events/play';
 import { shipMovedModule } from '../../../app/decks/practice/game/events/shipMoved';
 import { turnModule } from '../../../app/decks/practice/game/events/turn';
@@ -84,12 +85,21 @@ describe('the game half of shipMoved (#3257)', () => {
 
 describe('the registry of the game halves of the event kinds (#3257)', () => {
   it('holds unmoved first, then the moved kinds', () => {
-    expect(eventModules()).toEqual([unmovedEvents, playModule, drawModule, turnModule, shipMovedModule, combatModule, cardVerbsModule]);
+    expect(eventModules()).toEqual([
+      unmovedEvents,
+      personnelRemovedModule,
+      playModule,
+      drawModule,
+      turnModule,
+      shipMovedModule,
+      combatModule,
+      cardVerbsModule,
+    ]);
   });
 
   it('gives no module for a kind not moved yet, nor for a name that is no kind', () => {
-    expect(eventModuleOf('stopped')).toBeUndefined();
-    expect(eventModuleOf('toString' as 'stopped')).toBeUndefined();
+    expect(eventModuleOf('dilemmaRevealed')).toBeUndefined();
+    expect(eventModuleOf('toString' as 'dilemmaRevealed')).toBeUndefined();
   });
 
   // Before #3257 the ship's move came before the change of segment; its address, the first `shipMoved`, is the same.

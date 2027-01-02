@@ -2,7 +2,7 @@ import { download, shuffle } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
 import { defineCard } from '../model';
 import { triggered } from '../actionAbilities';
-import { killedPersonnelPasses } from '../../triggers/titles/killed';
+import { killedPersonnelPasses } from '../../triggers/events/personnelRemoved';
 
 export default defineCard("We're Everywhere", [
   // An interrupt (#2637, batch 13b-2 of #2361), offered from the hand when a personnel with the keyword Shape-shifter

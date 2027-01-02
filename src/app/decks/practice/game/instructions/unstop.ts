@@ -4,7 +4,8 @@
 // The verb unstop (#2347) is the set primitive of `../stop.ts` with `stopped: false`, the status of Glossary › stopped
 // (p. 19) cleared by a card's text before the turn's end does it: "At this time, all stopped cards commanded by all
 // players become unstopped" (3. Discard Excess Cards, p. 13). Its record keeps the shape the kind wrote before, `unstop`
-// with the cards by name, and `stoppedEventsOf` (`gameEvents.ts`) reads it back as one `unstopped` event.
+// with the cards by name, and `stoppedEventsOf` (`game/events/personnelRemoved.ts`) reads it back as one `unstopped`
+// event.
 
 import { unstopPickFits, type UnstopInstruction } from '../../../../../lib/effectSteps';
 import type { ResolveStep } from '../../ResolvingPanel';

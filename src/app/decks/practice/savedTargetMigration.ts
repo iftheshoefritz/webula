@@ -19,18 +19,13 @@ import {
   chosenEvent,
   completedEvent,
   continuedEventsOf,
-  costKills,
   endedOvercomeEvents,
   exchangedOvercomeEvents,
   failedEvents,
-  insteadKilled,
-  insteadStopped,
   movedOvercomeEvents,
-  placedDilemmaKills,
   resolvedEvents,
   resolvedOvercomeEvents,
   revealedEvent,
-  stoppedEventsOf,
   unrevealedOvercomeEvents,
 } from './gameEvents';
 import {
@@ -52,6 +47,7 @@ import {
 } from './game/events/cardVerbs';
 import { combatEventsOf } from './game/events/combat';
 import { drewEventsOf } from './game/events/draw';
+import { costKills, insteadKilled, insteadStopped, placedDilemmaKills, stoppedEventsOf } from './game/events/personnelRemoved';
 import { aboutToPlayEvents, interruptPlayedEvents, playedEvents } from './game/events/play';
 import { namedCard, namedCards, names, onTable, stoppedByPlayer, withAttemptInProgress } from './game/events/shared';
 import { shipMovedEvents } from './game/events/shipMoved';

@@ -12,6 +12,7 @@ import type { GameEventModule } from './shared';
 import { cardVerbsModule } from './cardVerbs';
 import { combatModule } from './combat';
 import { drawModule } from './draw';
+import { personnelRemovedModule } from './personnelRemoved';
 import { playModule } from './play';
 import { shipMovedModule } from './shipMoved';
 import { turnModule } from './turn';
@@ -23,14 +24,25 @@ type MovedModules = { [K in GameEventKind]?: GameEventModule<GameEventOf<K>> };
 
 /**
  * The entries, in the order their events join. `unmoved` is first, so that each kind not moved yet keeps its place
- * among the others; a moved kind's events follow. The plays and the draws (#3296) come before the turn's events, as they
+ * among the others; a moved kind's events follow. The stops and kills (#3297) come right after it: a completion's kills
+ * follow the completion and a reveal's stops the reveal, so the entry's step stays theirs (`stepOfEvents`), and an
+ * effect's stops come before combat's, as `unmoved` gave them before their move. The plays and the draws (#3296) come before the turn's events, as they
  * did before their move, so a play or a draw that changes the segment still comes first. An event's address in a save is its kind and its count among the
  * events of that kind (#3260), so the order across kinds moves no address. Each module is listed once: a module of
  * several kinds (combat's seven, #3295; the turn's four, #3303; the play's two and the draw's two, #3296; the card
- * verbs' fourteen, #3302) would give its events twice if the list were the lookup by kind.
+ * verbs' fourteen, #3302; the five of `personnelRemoved`, #3297) would give its events twice if the list were the lookup by kind.
  */
 const modules = (): GameEventModule[] =>
-  [unmovedEvents, playModule, drawModule, turnModule, shipMovedModule, combatModule, cardVerbsModule] as GameEventModule[];
+  [
+    unmovedEvents,
+    personnelRemovedModule,
+    playModule,
+    drawModule,
+    turnModule,
+    shipMovedModule,
+    combatModule,
+    cardVerbsModule,
+  ] as GameEventModule[];
 
 /** The game half of each moved kind, by kind. */
 const modulesByKind = (): MovedModules => ({
@@ -64,6 +76,11 @@ const modulesByKind = (): MovedModules => ({
   downloaded: cardVerbsModule,
   shuffled: cardVerbsModule,
   skillGained: cardVerbsModule,
+  stopped: personnelRemovedModule,
+  killed: personnelRemovedModule,
+  brigged: personnelRemovedModule,
+  commandLost: personnelRemovedModule,
+  unstopped: personnelRemovedModule,
 });
 
 /** The entries of the registry, in order. */
