@@ -17,7 +17,9 @@ import {
   tableReducer,
 } from '../../../app/decks/practice/tableReducer';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
-import { initialGameState } from '../../../app/decks/practice/game/state';
+import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
+import { initialGameState, type GameState } from '../../../app/decks/practice/game/state';
+import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -101,6 +103,27 @@ describe('Kobayashi Maru Scenario (#3309)', () => {
     const undone = gameReducer(game, { type: 'undo' });
     expect(undone.table).toEqual(table);
     expect(revealOfferOf(undone.table)?.events).toHaveLength(3);
+  });
+
+  // Medical Teams answers its own destroy: "When this event is destroyed, you may place each personnel here at your
+  // headquarters mission."
+  it('is heard as a destroy, with the cards placed on the event', () => {
+    const dealt = dealKobayashi();
+    const row = data.find((r) => r.originalName === 'Medical Teams');
+    const [teams] = createCardInstances([row], 'up');
+    const patient = dealt.missions.flatMap((m) => m.awayTeam).find((c) => c.card.type === 'personnel')!;
+    const table: TableState = {
+      ...dealt,
+      missions: dealt.missions.map((m) => ({ ...m, awayTeam: m.awayTeam.filter((c) => c.id !== patient.id) })),
+      core: [...dealt.core, { ...teams, placedOn: [patient] }],
+    };
+    const destroysOf = (g: GameState) => gameEventsOf(g.log[0], g.table).filter((e) => e.kind === 'destroyed');
+    const game = gameReducer(initialGameState(table), { type: 'destroyRevealEvents', ids: [teams.id] });
+    expect(game.table.discard.map((c) => c.id)).toEqual(expect.arrayContaining([teams.id, patient.id]));
+    expect(destroysOf(game)).toMatchObject([{ kind: 'destroyed', cards: [{ id: teams.id }], placedOn: [[{ id: patient.id }]] }]);
+    expect(pendingTriggersOf(game).map((o) => o.name)).toContain('Medical Teams');
+    const skipped = gameReducer(initialGameState(table), { type: 'destroyRevealEvents', ids: [] });
+    expect(destroysOf(skipped)).toEqual([]);
   });
 
   it('asks for the smaller number of kills after a destroy of one', () => {

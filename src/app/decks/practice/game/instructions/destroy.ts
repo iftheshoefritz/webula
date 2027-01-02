@@ -35,7 +35,7 @@ export type DestroyRecord = { step: 'destroy'; cards: string[]; placedOn?: strin
  * of a placed ship too, in the order of `ids`; none when no card had any. Medical Teams' "When this event is destroyed,
  * you may place each personnel here at your headquarters mission" reads them from the `destroyed` event.
  */
-const placedOnNames = (table: TableState, ids: string[]): { placedOn?: string[][] } => {
+export const placedOnNames = (table: TableState, ids: string[]): { placedOn?: string[][] } => {
   const on = ids.map((id) =>
     (findInstanceAnywhere(table, id)?.instance.placedOn ?? []).flatMap((c) => [c, ...(c.crew ?? [])]).map((c) => cardName(table, c.id)),
   );

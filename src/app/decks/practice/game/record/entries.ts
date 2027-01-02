@@ -435,8 +435,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment; declined?: Decl
     // `from` in the selection of the revealed `dilemma`.
     | { kind: 'pickReplaced'; card: string; dilemma: string; from: string; to: string }
     // The answer to the revealed `dilemma`'s own reveal offer (#3309): the events `cards` of the core were destroyed, to
-    // the discard pile; none is the Skip.
-    | { kind: 'revealEventsDestroyed'; dilemma: string; cards: string[] }
+    // the discard pile; none is the Skip. `placedOn`: the names of the cards that were on each of them, as a destroy's record.
+    | { kind: 'revealEventsDestroyed'; dilemma: string; cards: string[]; placedOn?: string[][] }
     // An order of a card on the table (#1866): the card's instance id and name, which of its orders, what the cost
     // did, and the record of its steps. Each stage of the order amends this entry while it is the last of the log,
     // so the cost and every step are one entry and one undo.

@@ -25,6 +25,7 @@ import { defaultCoverOf } from '../../attempt';
 import { CostDestination } from '../../../../../lib/playCost';
 import { firstTurnGrantsOf } from '../../../../../lib/costModels/registry';
 import { costFactsOf, slotQuadrantOf, turnPlayOf } from '../../costFacts';
+import { placedOnNames } from '../instructions/destroy';
 import type { CompletionRecord, RecordEntry, RecordMove, RecordPlace } from './entries';
 
 // The draw and the spend an attempt started with (#1759), and the cards a draw instruction drew into the hand.
@@ -242,6 +243,7 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         kind: 'revealEventsDestroyed',
         dilemma: cardName(before, before.attempt!.revealSnapshot!.dilemmaId),
         cards: action.ids.map((id) => cardName(before, id)),
+        ...placedOnNames(before, action.ids),
       };
     case 'flip': {
       const cards = flipEntry(before, [action]);
