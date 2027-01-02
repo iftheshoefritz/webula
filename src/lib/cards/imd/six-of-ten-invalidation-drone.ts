@@ -1,7 +1,6 @@
 import { defineCard } from '../model';
-import { discardFromHand, download, shuffle } from '../../effectSteps';
+import { COST_4_OR_MORE, discardFromHand, download, shuffle } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
-import { COST_4_OR_MORE } from '../../triggers/titles/turnStart';
 import { triggered } from '../actionAbilities';
 import { commandedPersonnel } from '../../costModels/titles/commanded';
 import { commands } from '../../tableView';

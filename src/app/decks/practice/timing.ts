@@ -95,13 +95,15 @@ export function spansOf(table: TableState): SpanHold[] {
 export const spanHolds = (spans: readonly SpanHold[], span: Span | undefined): boolean =>
   span === undefined || spans.some((s) => s.span === span);
 
-// The step an entry's events reached: its last event's, but for a change of segment that comes with another event,
-// which is the step (the next turn ends a segment and starts the next after `turn.start`; the discard segment starts
-// before `turn.end`).
+// The step an entry's events reached, whatever the place of the turn events among them (#3303): `turn.end` when the
+// entry ended the turn; else its last event's, but for a change of segment or the start of the turn that comes with
+// another event, which is the step (the opening hand's draw is `cards.drawn`, though it starts the first turn).
 function stepOfEvents(events: GameEvent[]): TimingEvent | null {
   const steps = events.map(stepOfEvent);
+  if (steps.includes('turn.end')) return 'turn.end';
   const main = steps.filter((s) => s !== 'segment.started' && s !== 'segment.ended');
-  return (main.length ? main : steps).at(-1) ?? null;
+  const acts = main.filter((s) => s !== 'turn.start');
+  return (acts.length ? acts : main.length ? main : steps).at(-1) ?? null;
 }
 
 /**

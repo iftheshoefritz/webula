@@ -1,15 +1,15 @@
 // The temporary entry of the registry of the game halves of the event kinds (#3257, #3184's Decision, point 4): every
-// event kind not moved into a module yet, read as before the modules. Its `fromEntry` gives the turn events of
-// `nextTurn` and `openingHand`, the events of the entry itself (the `switch` that was `entryEvents`), then those of a
-// change of segment and the end of the turn; its `fromRecord` gives the events of an effect's records, the list that was
-// `effectRecordEventsOf`. A reader that gives several kinds stays whole here until its last kind moves.
+// event kind not moved into a module yet, read as before the modules. Its `fromEntry` gives the events of the entry
+// itself (the `switch` that was `entryEvents`); the turn events of the entry are the turn module's (#3303). Its
+// `fromRecord` gives the events of an effect's records, the list that was `effectRecordEventsOf`. A reader that gives
+// several kinds stays whole here until its last kind moves.
 //
 // Each batch of #3184 moves its families out of this file, and the last one deletes it. It is the one module of this
 // folder that imports the readers of `gameEvents.ts` (`eventBoundary.test.ts` names it): they load in a cycle with the
 // registry, so each field calls them inside its body and none binds a reader at load.
 
-import type { GameEvent, GameEventSegment } from '../../../../../lib/triggers/model';
-import { costRecordStopped, entrySegment, moveEffects, type PlayEffectRecord, type RecordEntry } from '../record/entries';
+import type { GameEvent } from '../../../../../lib/triggers/model';
+import { costRecordStopped, moveEffects, type PlayEffectRecord, type RecordEntry } from '../record/entries';
 import type { TableState } from '../../tableReducer';
 import {
   aboutToPlayEvents,
@@ -72,7 +72,7 @@ const recordEventsOf = (table: TableState, effect: PlayEffectRecord | null | und
   ...shuffledEventsOf(effect),
 ];
 
-// The events of the entry itself, before those of a change of segment.
+// The events of the entry itself.
 function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: EntryEventsContext): GameEvent[] {
   switch (entry.kind) {
     case 'move': {
@@ -226,29 +226,7 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
   }
 }
 
-function unmovedEventsOf(entry: RecordEntry, table: TableState, context: EntryEventsContext): GameEvent[] {
-  const { previous } = context;
-  const before: GameEventSegment = previous ? entrySegment(previous) : 'playAndDraw';
-  if (entry.kind === 'nextTurn') {
-    return [
-      { kind: 'segmentEnded', segment: before },
-      { kind: 'turnStarted', turn: entry.turn },
-      { kind: 'segmentStarted', segment: 'playAndDraw' },
-    ];
-  }
-  const events: GameEvent[] = [];
-  if (entry.kind === 'openingHand') {
-    events.push({ kind: 'turnStarted', turn: entry.turn, first: true }, { kind: 'segmentStarted', segment: 'playAndDraw' });
-  }
-  events.push(...entryEvents(entry, table, context));
-  const after = entrySegment(entry);
-  if (after !== before) events.push({ kind: 'segmentEnded', segment: before }, { kind: 'segmentStarted', segment: after });
-  // The discard segment is the end of the turn (#1946): its "at the end of this turn" actions come before `nextTurn`.
-  if (after === 'discard' && before !== 'discard') events.push({ kind: 'turnEnding', turn: entry.turn });
-  return events;
-}
-
 export const unmovedEvents: GameEventModule = {
-  fromEntry: (entry, table, context) => unmovedEventsOf(entry, table, context),
+  fromEntry: (entry, table, context) => entryEvents(entry, table, context),
   fromRecord: (table, effect, played) => recordEventsOf(table, effect, played),
 };

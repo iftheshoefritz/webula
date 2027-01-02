@@ -1,7 +1,7 @@
 import { defineCard } from '../model';
 import { shuffleHandIntoDeck, draw } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
-import { firstTurn } from '../../triggers/titles/turnStart';
+import { firstTurn } from '../../triggers/events/turn';
 import { triggered } from '../actionAbilities';
 
 export default defineCard('Obrist Temporal Tactician', [
