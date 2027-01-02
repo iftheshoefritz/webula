@@ -1,7 +1,7 @@
 import { defineCard } from '../model';
 import { triggered } from '../actionAbilities';
 import { triggerRow } from '../../triggers/model';
-import { atThatMission } from '../../triggers/titles/completion';
+import { atThatMission } from '../../triggers/events/missionCompleted';
 
 // (#3267) A bot dilemma placed on the mission (its pile model, `titles/set60S.ts`, raises the requirements while it lies
 // there): the completion half is this row, from the mission card's placed cards, at the completed mission only. It runs

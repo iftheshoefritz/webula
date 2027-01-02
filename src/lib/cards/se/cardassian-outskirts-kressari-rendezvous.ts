@@ -1,6 +1,6 @@
 import { fromCompletedMissionToDiscard, scorePerPick } from '../../effectSteps';
 import { defineCard } from '../model';
-import { onThisCompleted, completedWithAboard } from '../../triggers/titles/completion';
+import { onThisCompleted, completedWithAboard } from '../../triggers/events/missionCompleted';
 
 // Cardassian Outskirts (#2822): "your Hand Weapons", equipment with the keyword.
 const HAND_WEAPON = [{ types: ['equipment'], keywords: ['hand weapon'] }];

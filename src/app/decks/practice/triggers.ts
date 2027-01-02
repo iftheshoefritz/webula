@@ -27,15 +27,11 @@ import type { GameEvent, GameEventKind, TriggerContext, TriggerRow } from '../..
 import { costAnchoredOnSubject, costPickCount, type Cost, type CostStep, type HandPick } from '../../../lib/costSteps';
 import { modelOf, pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
 import {
-  aboutToDrawEventOf,
-  drawnDilemmasEventOf,
   aboutToEventOf,
-  aboutToFailEventOf,
   aboutToFaceEventOf,
   aboutToOvercomeEventOf,
   aboutToReturnEventOf,
   aboutToRevealEventOf,
-  checkingRequirementsEventOf,
   continuedEventsOf,
   dilemmaRevealedEventOf,
   facingDilemmaEventOf,
@@ -44,6 +40,8 @@ import {
 import { botResolveOf } from './attempt';
 import { gameReducer } from './game/gameReducer';
 import { eventModuleOf } from './game/events';
+import { aboutToFailEventOf, checkingRequirementsEventOf, randomInvolvedOf } from './game/events/attemptEnd';
+import { aboutToDrawEventOf, drawnDilemmasEventOf } from './game/events/attemptStart';
 import { inCombatEventOf } from './game/events/combat';
 import { effectSubjectOf, triggerPlayerSteps, type EffectSubject } from './game/pending';
 import { joinableEngagementOf, joinCandidatesOf, strengthCombatOf } from './game/combat';
@@ -520,17 +518,6 @@ export const randomDiscardsOf = (table: TableState, sourceId: string | undefined
  */
 export const attemptRandomCandidatesOf = (table: TableState, step: CostStep, sourceId: string): string[] =>
   step.kind === 'discard' && step.of.kind === 'randomFromHand' ? randomDiscardsOf(table, sourceId) : [];
-
-/**
- * The personnel a cost step `place` of `randomInvolved` may roll (#2196, Archer IV): the involved of an `aboutToFail` event
- * still in the attempting row. None for any other event.
- */
-export function randomInvolvedOf(table: TableState, event: GameEvent): string[] {
-  const attempt = table.attempt;
-  if (event.kind !== 'aboutToFail' || !attempt) return [];
-  const row = new Set((attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? []).map((c) => c.id));
-  return event.involved.flatMap((c) => (c.id && row.has(c.id) ? [c.id] : []));
-}
 
 /**
  * The group a trigger's cost reads as present: that of the event's kind's module where it has one (#3257), such as the

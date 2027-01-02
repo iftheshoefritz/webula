@@ -4,7 +4,8 @@
 // involved are stopped and all "When . . . fail a mission attempt" triggers and "When . . . mission attempt fails"
 // triggers process." (Rulebook v4, Glossary › attempting missions, 5.c, p. 16)
 import { attemptDoneFailsWithStop } from '../../../app/decks/practice/attempt';
-import { aboutToFailEventOf, gameEventsOf } from '../../../app/decks/practice/gameEvents';
+import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
+import { aboutToFailEventOf } from '../../../app/decks/practice/game/events/attemptEnd';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';

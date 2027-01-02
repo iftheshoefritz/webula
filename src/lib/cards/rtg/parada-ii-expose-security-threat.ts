@@ -2,7 +2,7 @@ import { defineCard } from '../model';
 import { triggered } from '../actionAbilities';
 import { score } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
-import { atThatMission, coverUsersOf } from '../../triggers/titles/completion';
+import { atThatMission, coverUsersOf } from '../../triggers/events/missionCompleted';
 
 // (#2283) "Copies of two or more different personnel": two users of the cover (`cover: 'any'`) of different titles,
 // each with a card of its title in the discard pile.

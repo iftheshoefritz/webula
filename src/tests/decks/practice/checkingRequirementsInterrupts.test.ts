@@ -12,7 +12,7 @@ import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { pendingTriggerOf } from '../../../app/decks/practice/game/pending';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
-import { checkingRequirementsEventOf } from '../../../app/decks/practice/gameEvents';
+import { checkingRequirementsEventOf } from '../../../app/decks/practice/game/events/attemptEnd';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { checkingRequirementsTriggersOf, pendingTriggersOf } from '../../../app/decks/practice/triggers';

@@ -1,5 +1,5 @@
 import { defineCard } from '../model';
-import { scoreOnCompletion } from '../../triggers/titles/completion';
+import { scoreOnCompletion } from '../../triggers/events/missionCompleted';
 import { ONCE_EACH_TURN } from '../../useLimit';
 
 // (#2264) "Uses a skill to complete a mission": he is a user of the completion's cover (`cover: 'user'`), which the

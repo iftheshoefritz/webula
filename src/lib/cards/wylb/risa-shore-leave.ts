@@ -2,7 +2,7 @@ import { triggered } from '../actionAbilities';
 import { triggerRow } from '../../triggers/model';
 import { defineCard } from '../model';
 import { scorePerUserSpecies } from '../../effectSteps';
-import { atThatMission } from '../../triggers/titles/completion';
+import { atThatMission } from '../../triggers/events/missionCompleted';
 
 // (#2262) The species of the cover the completion recorded (`cover: 'any'`), each personnel's whole species value, as
 // Cheron counts. The cover is the default one until the completion asks for it (#2269).

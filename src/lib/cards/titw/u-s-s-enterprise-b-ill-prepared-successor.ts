@@ -1,5 +1,5 @@
 import { crewPersonnel, hasWholeIcon } from '../../modifiers/words';
-import { scoreOnCompletion } from '../../triggers/titles/completion';
+import { scoreOnCompletion } from '../../triggers/events/missionCompleted';
 import { defineCard } from '../model';
 
 // (#2943) Three [TOS] personnel of the crews of the ships at the completed mission, stopped or not: "aboard" reads no

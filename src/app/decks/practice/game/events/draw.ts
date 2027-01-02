@@ -22,7 +22,7 @@ function drawEventsOf(entry: RecordEntry): GameEvent[] {
   switch (entry.kind) {
     case 'draw':
       // A solo draw of the choice gives no event of its own (#2657): step 2.c holds once the whole draw is done
-      // (`drawnDilemmasEventOf`).
+      // (`drawnDilemmasEventOf`, `game/events/attemptStart.ts`).
       if (entry.from === 'dilemmaPile') return [];
       // A held counter draw (#2439) has not drawn yet: its responses answer it first.
       if (entry.held === true) return [{ kind: 'aboutToDrawCard', count: 1 }];

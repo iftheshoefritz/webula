@@ -1,8 +1,11 @@
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { eventModuleOf, eventModules } from '../../../app/decks/practice/game/events';
+import { attemptEndModule } from '../../../app/decks/practice/game/events/attemptEnd';
+import { attemptStartModule } from '../../../app/decks/practice/game/events/attemptStart';
 import { cardVerbsModule } from '../../../app/decks/practice/game/events/cardVerbs';
 import { combatModule } from '../../../app/decks/practice/game/events/combat';
 import { drawModule } from '../../../app/decks/practice/game/events/draw';
+import { missionCompletedModule } from '../../../app/decks/practice/game/events/missionCompleted';
 import { personnelRemovedModule } from '../../../app/decks/practice/game/events/personnelRemoved';
 import { playModule } from '../../../app/decks/practice/game/events/play';
 import { shipMovedModule } from '../../../app/decks/practice/game/events/shipMoved';
@@ -84,9 +87,12 @@ describe('the game half of shipMoved (#3257)', () => {
 });
 
 describe('the registry of the game halves of the event kinds (#3257)', () => {
-  it('holds unmoved first, then the moved kinds', () => {
+  it('holds the completion first, then unmoved, then the moved kinds', () => {
     expect(eventModules()).toEqual([
+      missionCompletedModule,
       unmovedEvents,
+      attemptStartModule,
+      attemptEndModule,
       personnelRemovedModule,
       playModule,
       drawModule,

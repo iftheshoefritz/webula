@@ -363,7 +363,16 @@ the sixth: `events/cardVerbs.ts` in each folder. A family which gives another fa
 `stopped`, builds it with a builder from the contract (`stoppedByPlayer` in `game/events/shared.ts`) or of that
 family's game half (`insteadRemoved`, `dilemmaRemoved` of the card verbs). The readers of `cardVerbs` give the verb
 kill's `killed` too, from the records of an effect, since `discardPileEventsOf` gives several kinds and stays whole.
-The family `personnelRemoved` (#3297), `stopped`, `killed`, `brigged`, `commandLost` and `unstopped`, is the seventh:
+The start of an attempt (`attemptStarted`, `aboutToDrawDilemmas`, `dilemmasDrawn`, `dilemmasChosen`), the completion
+of a mission (`missionCompleted`) and the end of an attempt (`checkingRequirements`, `aboutToFail`, `attemptFailed`)
+(#3298) are the seventh to the ninth: `events/attemptStart.ts`, `events/missionCompleted.ts` and `events/attemptEnd.ts`
+in each folder. Their game halves hold the windows no entry gives (`aboutToDrawEventOf`, `drawnDilemmasEventOf`,
+`checkingRequirementsEventOf`, `aboutToFailEventOf`), and the fail's reader gives its `stopped`. The completion's data
+half holds its filters and its row builders (`scoreOnCompletion`, `onThisCompleted`), which build with `triggerRow` of
+`src/lib/triggers/rows.ts`, a file of types alone that `model.ts` re-exports, since a data half imports no value of
+`model.ts`. The completion's module is first in the game registry, because the timing reads the step of an entry's last
+event and Ba'ku Planet's kill follows its completion.
+The family `personnelRemoved` (#3297), `stopped`, `killed`, `brigged`, `commandLost` and `unstopped`, is the tenth:
 `events/personnelRemoved.ts` in each folder, with the filters of the "When your <personnel> is killed" rows. Its game
 half holds `stoppedEventsOf`, whole, and the builders of a cost's kill and of a prevent's stop or kill instead.
 `partEvents` of `gameEvents.ts`, the facing of a dilemma, calls them, and so do the `orderUsed` and `triggerUsed` of
@@ -386,10 +395,10 @@ entry, the table and a context, joins the results in the registry's order, then 
 `triggerCostGroupOf` asks the registry entry of the event's kind for its `costGroup` first.
 
 The registry is built inside a function, never at a module's top level. `unmoved.ts` imports the readers of
-`gameEvents.ts`, which imports the registry, so the modules load in a cycle. `unmoved` is first in the registry, so
-every kind not moved yet keeps its place among the others, and a moved kind's events come after them (the play and the
-draw before the turn's, as before their move). `personnelRemoved` stands right after `unmoved`: a completion's kills
-then follow the completion and a reveal's stops the reveal, so the entry's step stays `killed` or `stopped`, and an
+`gameEvents.ts`, which imports the registry, so the modules load in a cycle. `unmoved` comes before
+every module but the completion's, so every kind not moved yet keeps its place among the others, and a moved kind's
+events come after them (the play and the draw before the turn's, as before their move). `personnelRemoved` stands after
+`unmoved` and the attempt's start and end: a completion's kills then follow the completion and a reveal's stops the reveal, so the entry's step stays `killed` or `stopped`, and an
 effect's stops come before combat's `stopped` in the same effect, as before the move. The order across
 kinds does not matter to a save: an offer's address is `{ kind, n }`, the n-th event of its kind among the entry's
 events (#3260). A move of a kind to its module keeps the order within that kind, so no address changes. The frozen
@@ -808,7 +817,7 @@ event, `src/lib/triggers/events/shipMoved.ts` (see "The event modules").
 The trigger rows and the attempt abilities are all in the definitions too (#1999): `TRIGGER_ROWS` and
 `ATTEMPT_ABILITIES` are their indexes. `triggered(opens, triggerRow(…))` and `usedInAttempt(row)` of
 `cards/actionAbilities.ts` wrap one row; the files of `src/lib/triggers/titles/` hold the helpers of a
-family (`scoreOnCompletion`, `killedAtEndOfTurn`), and a moved event kind's data half its filters (`playedPersonnel`). An attempt ability opens
+family (`killedAtEndOfTurn`), and a moved event kind's data half its filters (`playedPersonnel`) and its row builders (`scoreOnCompletion`). An attempt ability opens
 `{ while: 'selfAttempting' }` or `{ while: 'personnelFacing' }`, and the delayed kill it sets up is a
 trigger row beside it in the card's definition. An interrupt played from the hand while a personnel faces a dilemma (#2398) is an attempt ability of `source: 'hand'`:
 its use plays the card to the discard pile ("which you destroy (place in your discard pile) after you play it", Types of
@@ -1014,7 +1023,7 @@ reads the cover. Hostile Takeover's row on `missionCompleted`, from the mission 
 with the selector `coverUsers`).
 
 A row that tests who the users are reads them in its `where` with `coverUsersOf` or `coverUserPasses`
-(`triggers/titles/completion.ts`, #2283): each user's view card and the ship it is aboard. A step that counts them reads
+(`triggers/events/missionCompleted.ts`, #2283): each user's view card and the ship it is aboard. A step that counts them reads
 the users the use recorded (`eventUsers`, the selector `coverUsers`): a draw `perUser` that passes a test (Building a Bridge), and the place `fromSource`,
 one personnel from the bot's brig aboard the ship here for each user (Akritirian Detention Facility, bot game only).
 

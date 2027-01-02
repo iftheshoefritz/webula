@@ -30,35 +30,10 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * One event of the game, with its subjects:
  * - `played`, `aboutToPlay`: in their module, `events/play.ts` (#3296);
  * - `drew`, `aboutToDrawCard`: in their module, `events/draw.ts` (#3296);
- * - `attemptStarted`: the mission slot, the ship at a space mission, the attempting personnel; `bot` in a bot game;
- * - `aboutToDrawDilemmas`: step 2.a of an attempt (#2151), "When . . . about to draw dilemmas", after the start and
- *   before any dilemma is drawn for it: the slot, the ship, the attempting personnel, the attempt's draw and spend as
- *   they stand now, and `bot` in a bot game. No entry gives it: the window is derived from the table
- *   (`aboutToDrawEventOf`), and a 2.a response's `changeDraw` or `changeSpend` changes the numbers the draw then uses;
- * - `missionCompleted`: the slot, its quadrant, its type and its requirements, and the personnel involved;
- * - `attemptFailed`: an attempt ended with its mission not completed (#2195), 5.c: "If he or she cannot, all of the
- *   personnel involved are stopped and all "When . . . fail a mission attempt" triggers and "When . . . mission attempt
- *   fails" triggers process." (Rulebook v4, Glossary › attempting missions, p. 16). The slot and the personnel
- *   involved, found by the instance ids the entry recorded wherever they are now. They are its subjects, so a `self`
- *   row reads "involving this personnel". A `stopped` (not by a dilemma) of the 5.c stop follows it;
- * - `aboutToFail`: the fail of the attempt in progress and its stop, pending (#2196), while the attempt is failing
- *   (`Attempt.failing`): the slot, `cards`, the personnel the stop of 5.c would stop, less those a prevent took out ("he
- *   is not stopped"), and `involved`, every unstopped personnel of the attempting row. The "When … about to fail a
- *   mission attempt" responses answer it, before the stop, and no `stopped` subscriber hears it. No entry gives it
- *   (`aboutToFailEventOf`);
- * - `checkingRequirements`: step 5.b of the attempt in progress (#2672), "b. "(When/While) . . . checking . . . mission
- *   requirements" triggers process and may be used until the end of the mission attempt." (Rulebook v4, Glossary ›
- *   attempting missions, p. 16): the stack of an attempt in `'face'` is empty, the attempt is not failing, its mission
- *   is not completed and some attempting personnel is unstopped. The slot, the ship at a space mission, the unstopped
- *   attempting personnel, its subjects, and `skills`, the skills the mission's requirements name as the cards in play
- *   and the subtractions of this attempt leave them. No entry gives it (`checkingRequirementsEventOf`);
- * - `dilemmasDrawn`: step 2.c, dilemmas drawn for an attempt: the bot's draw at Start (`bot`), or, in a solo game
- *   (#2657), the player's whole draw in the choice, once it is done and before 2.d forms the stack, with the slot and
- *   the dilemmas drawn. No entry gives the solo one: the window is derived from the table (`drawnDilemmasEventOf`);
- * - `dilemmasChosen`: step 2.e of an attempt (#2176), "When . . . (choose/chosen) dilemmas", once 2.d formed the stack
- *   and "places the rest face up on the bottom of the dilemma pile" (Rulebook v4, Glossary › attempting missions,
- *   p. 16): the slot, the chosen dilemmas (the stack) and the unchosen ones, found by the instance ids the entry
- *   recorded wherever they are now, and `bot` in a bot game. A solo game's move to facing gives it, and a bot's Start;
+ * - `attemptStarted`, `aboutToDrawDilemmas`, `dilemmasDrawn`, `dilemmasChosen`: in their module,
+ *   `events/attemptStart.ts` (#3298);
+ * - `missionCompleted`: in its module, `events/missionCompleted.ts` (#3298);
+ * - `checkingRequirements`, `aboutToFail`, `attemptFailed`: in their module, `events/attemptEnd.ts` (#3298);
  * - `dilemmaRevealed`: the top card of the facing stack turned face up, its type, the kept picks, its card title
  *   (`rowCardTitleOf`, lowercased) and the attempted mission's slot; in a bot attempt, `revealed`, the dilemmas the
  *   attempt revealed so far, in order, this one last (#2140), and `facing`, the personnel unstopped in its reveal
@@ -121,41 +96,6 @@ export type GameEvent = GameEventBody & {
 // kinds there and takes their members out of this union.
 type GameEventBody =
   | EventBodyOf[keyof EventBodyOf]
-  | { kind: 'attemptStarted'; missionIndex: number; shipId?: string; personnel: string[]; bot?: true }
-  | {
-      kind: 'aboutToDrawDilemmas';
-      missionIndex: number;
-      shipId?: string;
-      personnel: GameEventCard[];
-      draw: number;
-      spend: number;
-      bot?: true;
-    }
-  | {
-      kind: 'missionCompleted';
-      missionIndex: number;
-      quadrant: string;
-      type: string;
-      requirements: string;
-      involved: string[];
-      // The cover of the completion (#2262): who used which skills to meet the requirements, and the index of the met
-      // branch among `parseRequirementBranches(requirements)` when there is more than one. Absent: an entry from before.
-      usedSkills?: SkillUse[];
-      branch?: number;
-      // (#2643) A completion during an attempt there: how many unstopped personnel the attempt began with (1.b of
-      // Glossary › attempting missions, p. 16). Absent: no attempt, or an entry from before.
-      began?: number;
-      // (#2671) A completion during an attempt there: the ids of the player's personnel who became stopped during that
-      // attempt, stopped at its end and not as it began. Absent: no attempt, or an entry from before.
-      stoppedDuring?: string[];
-    }
-  // `began` (#2643) and `stoppedDuring` (#2671): as the completion's. A fail's are read after the stop of 5.c, so they
-  // hold the personnel it stopped.
-  | { kind: 'attemptFailed'; missionIndex: number; involved: GameEventCard[]; began?: number; stoppedDuring?: string[] }
-  | { kind: 'checkingRequirements'; missionIndex: number; shipId?: string; personnel: GameEventCard[]; skills: string[] }
-  | { kind: 'aboutToFail'; missionIndex: number; cards: GameEventCard[]; involved: GameEventCard[] }
-  | { kind: 'dilemmasDrawn'; count: number; bot?: true; missionIndex?: number; dilemmas?: GameEventCard[] }
-  | { kind: 'dilemmasChosen'; missionIndex: number; chosen: GameEventCard[]; unchosen: GameEventCard[]; bot?: true }
   | {
       kind: 'dilemmaRevealed';
       dilemma: GameEventCard;
@@ -575,25 +515,5 @@ export const presentSubjectOf = (row: TriggerRow): Extract<CardSelector, { kind:
  */
 export const subjectCountOf = (row: TriggerRow): number => preventCountOf(row) || (namesEventSubject(row) && !row.preventsEach ? 1 : 0);
 
-/** A row with no title, which `defineCard` stamps: it waits for `event` of `kind` while its card is in `source`. */
-export function triggerRow<K extends GameEventKind>(
-  text: string,
-  source: TriggerSource,
-  event: TriggerEvent<K>,
-  steps: TriggerInstruction[],
-  extra: TriggerExtra = {},
-): Omit<TriggerRow, 'title'> {
-  return { text, source, event: event as unknown as TriggerEvent, steps, may: false, ...extra };
-}
-
-/** A row of `title` that waits for `event` of `kind` while its card is in `source`. */
-export function trigger<K extends GameEventKind>(
-  title: string,
-  text: string,
-  source: TriggerSource,
-  event: TriggerEvent<K>,
-  steps: TriggerInstruction[],
-  extra: TriggerExtra = {},
-): TriggerRow {
-  return { title, ...triggerRow(text, source, event, steps, extra) };
-}
+// The builders of a row, in a file of their own so that a data half of `events/` may import them (#3298).
+export { trigger, triggerRow } from './rows';

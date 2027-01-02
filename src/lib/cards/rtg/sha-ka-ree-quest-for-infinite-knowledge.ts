@@ -1,6 +1,6 @@
 import { defineCard } from '../model';
 import { chooseOne } from '../../effectSteps';
-import { onThisCompleted } from '../../triggers/titles/completion';
+import { onThisCompleted } from '../../triggers/events/missionCompleted';
 
 export default defineCard('Sha Ka Ree Quest for Infinite Knowledge', [
   // (#2822) "Unless" is a choice: the ship's removal, offered only while the discard pile holds one, or the lower worth.

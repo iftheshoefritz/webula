@@ -1,7 +1,8 @@
 // The temporary entry of the registry of the game halves of the event kinds (#3257, #3184's Decision, point 4): every
 // event kind not moved into a module yet, read as before the modules. Its `fromEntry` gives the events of the entry
 // itself (the `switch` that was `entryEvents`); the turn events of the entry are the turn module's (#3303), its plays
-// the play module's and its draws the draw module's (#3296), the card verbs' are theirs (#3302), and the stops, kills
+// the play module's and its draws the draw module's (#3296), the card verbs' are theirs (#3302), the start of an
+// attempt, the completion of a mission and the fail of an attempt are in their modules (#3298), and the stops, kills
 // and unstops are the `personnelRemoved` module's (#3297). Two exceptions keep their events before the effect's
 // records until batch 10 (#3304) moves them: the call of `insteadRemoved` in `triggerUsed`, and the calls of the cost
 // and instead builders of `personnelRemoved` in `orderUsed` and `triggerUsed`. The effect's records are read through
@@ -16,12 +17,8 @@ import type { GameEvent } from '../../../../../lib/triggers/model';
 import { costRecordStopped, moveEffects, type RecordEntry } from '../record/entries';
 import type { TableState } from '../../tableReducer';
 import {
-  attemptEvent,
-  chosenEvent,
-  completedEvent,
   endedOvercomeEvents,
   exchangedOvercomeEvents,
-  failedEvents,
   movedOvercomeEvents,
   resolvedEvents,
   resolvedOvercomeEvents,
@@ -51,30 +48,6 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
         ...recordEvents(entry.effectOf?.effect, fromDeck),
       ];
     }
-    case 'attemptStarted':
-      return [attemptEvent(table, entry.mission, entry.bot === true)];
-    case 'botAttempt':
-      return [
-        attemptEvent(table, entry.mission, true),
-        { kind: 'dilemmasDrawn', count: typeof entry.drew === 'number' ? entry.drew : 0, bot: true },
-        chosenEvent(table, entry.mission, entry.unchosen, true),
-      ];
-    case 'botDrew':
-      return [
-        { kind: 'dilemmasDrawn', count: typeof entry.drew === 'number' ? entry.drew : 0, bot: true },
-        chosenEvent(table, entry.mission, entry.unchosen, true),
-      ];
-    case 'attemptPhase':
-      // A solo game's move to facing is 2.d (#2176); a move back to the choice gives nothing, and a bot game's
-      // stack was chosen at its Start.
-      return entry.phase === 'face' && table.attempt?.botSpend === undefined
-        ? [chosenEvent(table, entry.mission, entry.unchosen, false)]
-        : [];
-    case 'missionCompleted': {
-      // Its kills are the `personnelRemoved` module's, after the completion (#3297).
-      const event = entry.completed === true ? completedEvent(table, entry) : null;
-      return event ? [event] : [];
-    }
     case 'flip': {
       // The stops of its placed dilemmas' hooks are the `personnelRemoved` module's, after the reveal (#3297).
       const event = revealedEvent(table, entry);
@@ -83,7 +56,8 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
     case 'dilemmaResolved':
       return [...resolvedEvents(table, entry), ...resolvedOvercomeEvents(table, entry)];
     case 'attemptEnded':
-      return [...endedOvercomeEvents(table, entry), ...failedEvents(table, entry)];
+      // The fail and its stop follow, in the module of the attempt's end (`attemptEnd.ts`, #3298).
+      return endedOvercomeEvents(table, entry);
     case 'orderUsed':
       return [
         ...costKills(table, entry.cost?.killedPersonnel),
@@ -108,7 +82,7 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
         ...recordEvents(entry.effect),
         ...exchangedOvercomeEvents(table, entry),
         ...unrevealedOvercomeEvents(table, entry),
-        // Its placed dilemma's kills are the `personnelRemoved` module's, next in the registry (#3297).
+        // Its placed dilemma's kills are the `personnelRemoved` module's, after this entry in the registry (#3297).
       ];
     default:
       return [];
