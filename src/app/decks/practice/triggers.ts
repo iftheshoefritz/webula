@@ -23,7 +23,7 @@ import {
   triggerRowsOf,
 } from '../../../lib/triggers';
 import type { GameEvent, GameEventKind, TriggerContext, TriggerRow } from '../../../lib/triggers';
-import { costAnchoredOnSubject, costPickCount, type Cost, type CostStep } from '../../../lib/costSteps';
+import { costAnchoredOnSubject, costPickCount, type Cost, type CostStep, type HandPick } from '../../../lib/costSteps';
 import { modelOf, pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
 import {
   aboutToDrawEventOf,
@@ -569,6 +569,19 @@ export function triggerRandomCandidatesOf(table: TableState, step: CostStep, sou
   return [];
 }
 
+// The dilemmas of the core whose model adds to the cost of a prevent of a stop (#3289), each copy with its discard.
+const stopCostsInCore = (table: TableState): { card: CardInstance; pick: HandPick }[] =>
+  table.core.flatMap((card) => {
+    const pick =
+      card.card?.type === 'dilemma' && card.card.originalName ? modelOf(pileTitleOf(card.card.originalName))?.preventStopCost : undefined;
+    return pick ? [{ card, pick }] : [];
+  });
+
+/** The names of the dilemmas that ask for the extra discard of `preventStopCostOf`, each once, for the words of its pick. */
+export const preventStopCostNames = (table: TableState): string[] => [
+  ...new Set(stopCostsInCore(table).map(({ card }) => cardDisplayName(card.card))),
+];
+
 /**
  * What the lasting effects of the bot's dilemmas in the player's core add to the use of `offer` (#3289, the pile model's
  * `preventStopCost`, Ki-ty-ha's "When a card you own is about to prevent your personnel from being stopped by a dilemma,
@@ -584,10 +597,7 @@ export function preventStopCostOf(offer: Pick<TriggerOffer, 'row' | 'event' | 's
   if (table.opponent !== 'bot' || !source || ownerOf(source) !== 'player') return [];
   if (event.kind !== 'aboutTo' || event.op !== 'stop' || !event.byDilemma) return [];
   if (responseOfRow(row).kind !== 'prevent' || row.instead) return [];
-  const picks = table.core.flatMap((c) => {
-    const pick = c.card?.type === 'dilemma' && c.card.originalName ? modelOf(pileTitleOf(c.card.originalName))?.preventStopCost : undefined;
-    return pick ? [pick] : [];
-  });
+  const picks = stopCostsInCore(table).map(({ pick }) => pick);
   if (!picks.length) return [];
   const count = picks.reduce((n, p) => n + p.count, 0);
   return [{ kind: 'discard', of: { ...picks[0], count, text: count === 1 ? picks[0].text : 'a card' } }];

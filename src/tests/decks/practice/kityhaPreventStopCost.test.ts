@@ -119,7 +119,8 @@ describe('Ki-ty-ha in the core (#3289)', () => {
     // The extra discard leaves out the card of the row's own pick, and the use carries both.
     const onUse = jest.fn();
     const second = triggerUseStepOf(offer, s.table, { target: offer.target, use }, jest.fn(), onUse)!;
-    expect(second).toMatchObject({ task: expect.stringContaining('Discard a card'), count: 1 });
+    expect(first.task).not.toContain(KITYHA);
+    expect(second).toMatchObject({ task: expect.stringMatching(/^Discard a card.* for Ki-ty-ha, to use /), count: 1 });
     expect(second.cards.map((c) => c.id)).toEqual([common]);
     second.onPay([common]);
     expect(onUse).toHaveBeenCalledWith({ ...use, extraIds: [common] });

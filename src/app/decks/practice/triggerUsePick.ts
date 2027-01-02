@@ -14,7 +14,7 @@ import type { TriggerTarget } from './game/record/entries';
 import type { ResolveStep } from './ResolvingPanel';
 import { namesEventSubject, subjectCountOf } from '../../../lib/triggers';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
-import { preventableSubjectsOf, preventStopCostOf, triggerCostCandidates, type TriggerOffer } from './triggers';
+import { preventableSubjectsOf, preventStopCostNames, preventStopCostOf, triggerCostCandidates, type TriggerOffer } from './triggers';
 
 /** The picks made so far of the offer at `target`: the discarded cards, once picked. */
 export interface TriggerUsePick {
@@ -61,7 +61,8 @@ export function triggerUseStepOf(
     const words = costStepWords(extra);
     return {
       step: 'orderCost',
-      task: `${words.task} to use ${offer.name}`,
+      // It names the dilemma that asks for it, so it does not read as the row's own discard asked twice.
+      task: `${words.task} for ${preventStopCostNames(table).join(', ')}, to use ${offer.name}`,
       action: words.action,
       count: costPickCount(extra),
       cards: triggerCostCandidates(offer, table, extra).filter((c) => !taken.includes(c.id)),
