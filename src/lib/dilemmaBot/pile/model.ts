@@ -720,7 +720,8 @@ export interface PlacedAttemptBegins {
  * cost, or with no one left), in placement order. Its random `select` of the first dilemma takes the kept roll
  * (`picks`), and its records are actions of the faced dilemma's Resolve after the overcome. `turn.end` (#2191) is no
  * step of an attempt: the practice table reads it, for each bot dilemma placed on the player's table at the end of the
- * player's turn (`PlacedTurnEndHook`).
+ * player's turn (`PlacedTurnEndHook`). `cards.placed` (#3290) is no step of an attempt either: the table reads it for each
+ * bot dilemma in the player's core as a card effect places a dilemma beneath a mission (`PlacedBeneath`).
  */
 export interface PlacedHooks {
   /**
@@ -740,6 +741,34 @@ export interface PlacedHooks {
   /** 5.c, a failed attempt at the mission (#2198): the table fails it, so no play runs, and the hook acts on the fail. */
   'attempt.failed'?: (fail: PlacedFail, copies: number) => void;
   'turn.end'?: PlacedTurnEndHook;
+  /**
+   * A card effect places a dilemma beneath one of the player's missions, outside any mission attempt (#3290): a bot's
+   * dilemma in the player's core, once per copy, in core order (`placedBeneathReturnsOf`). The hook names the id of the
+   * dilemma beneath that mission the bot returns to the bottom of its dilemma pile, face up, or none. The table applies
+   * it right after the effect, in the effect's own entry. A dilemma overcome in an attempt is no such place.
+   */
+  'cards.placed'?: (placed: PlacedBeneath) => string | undefined;
+}
+
+/** A dilemma beneath a mission, as a `cards.placed` hook reads it (#3290): its instance id, title and printed cost. */
+export interface PlacedBeneathDilemma {
+  id: string;
+  title: string;
+  cost: number;
+}
+
+/**
+ * A dilemma a card effect placed beneath the player's mission (#3290), as the `cards.placed` hook of a bot's dilemma in
+ * the player's core reads it: the dilemma just placed, the others beneath that mission as the copies before this one
+ * left them, the copies of a title in the bot's dilemma pile (the bot counts its own titles, never reads their order),
+ * and a random pick the table rolled, so the hook stays deterministic.
+ */
+export interface PlacedBeneath {
+  mission: string;
+  placed: PlacedBeneathDilemma;
+  others: PlacedBeneathDilemma[];
+  pileCopies(title: string): number;
+  pick<T>(pool: readonly T[]): T;
 }
 
 /** A card of the player's table or hand, as a `turn.end` hook reads it (#2191): its instance id and its name. */
