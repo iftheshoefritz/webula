@@ -1,7 +1,7 @@
 import { Rand, seededRandom } from '../simulator';
 import { DilemmaModel, DilemmaPlacement, PersonnelOp, PileAttempt, PileModifiers, PlayContext, PlayEffect, PlayModifiers } from './model';
 import { LABEL_SEED, LabelRow, modelsOf, withRevealedCost } from './label';
-import { playPileStack, skillName } from './play';
+import { aboardShipOf, groupOf, playPileStack, skillName } from './play';
 import { modelOf } from './registry';
 import { attemptModifiersOf, attemptRowsOf } from '../../modifiers/attempt';
 
@@ -12,9 +12,10 @@ import { attemptModifiersOf, attemptRowsOf } from '../../modifiers/attempt';
 
 /**
  * The ops a Resolve applies to a card. A `move` has no destination on the table yet (#1578). A `join` frees a captive of
- * the bot's brig into the attempting group (#3189).
+ * the bot's brig into the attempting group (#3189). An exchange (#3310) is an `aboard`, out of the attempt and aboard a
+ * ship at the mission, and a `joinFromShip`, from that ship's crew into the attempt.
  */
-export type PileResolveOp = Exclude<PersonnelOp, 'move'> | 'join';
+export type PileResolveOp = Exclude<PersonnelOp, 'move'> | 'join' | 'aboard' | 'joinFromShip';
 
 const RESOLVE_OPS: ReadonlyArray<PileResolveOp> = [
   'stop',
@@ -26,6 +27,8 @@ const RESOLVE_OPS: ReadonlyArray<PileResolveOp> = [
   'returnToHand',
   'topOfDeck',
   'join',
+  'aboard',
+  'joinFromShip',
 ];
 
 /** Where a card of the snapshot is now: still in the attempting row, in a zone of the table, or nowhere. */
@@ -41,8 +44,13 @@ export interface PileResolveInput {
   revealed?: ReadonlyArray<LabelRow>;
   /** The rest of the facing stack, in order. */
   rest?: ReadonlyArray<LabelRow>;
-  /** The personnel the player selected in the attempting row (#1593), as card ids: their choice. */
+  /**
+   * The personnel the player selected in the attempting row (#1593), as card ids: their choice. With the personnel
+   * aboard a ship of `attempt.aboardShips` (#3310), for an exchange.
+   */
   selected?: ReadonlyArray<string>;
+  /** The card id of each ship of `attempt.aboardShips` (#3310), from `pileAttemptOf`. Absent: none. */
+  shipIds?: ReadonlyArray<string | undefined>;
   /**
    * `selected` is the choice a press recorded on the snapshot (#2077, `RevealSnapshot.chosen`), not the page's
    * selection: each call takes it before the personnel handled by hand (#2161), since the Resolve's own actions,
@@ -105,12 +113,14 @@ export interface PreventedAction {
  *   that is not beneath the mission (`to`);
  * - `join`: a captive of the bot's brig into the attempting group (#3189), Inequitable Exchange's "he or she joins this
  *   mission attempt";
+ * - `exchange`: an exchange with personnel aboard a ship at the mission (#3310, Alice in Wonderland), as two actions: the
+ *   personnel of the attempt aboard the ship (`aboard`), then those of its crew into the attempt (`joinFromShip`);
  * - `return`: the dilemma to the dilemma pile, with the rest of the stack when it ends it (`endsStack`);
  * - `overcome`: the dilemma beneath the mission (Glossary › attempting missions, 4.a, p. 16), always last.
  * The modifiers are not actions: "Continuous effects are simply in effect and are not actions" (3.i), so
  * they apply at the start of the dilemma and have no place in the list.
  */
-export type PileActionKind = 'select' | 'check' | 'stop' | 'kill' | 'brig' | 'join' | 'place' | 'return' | 'overcome';
+export type PileActionKind = 'select' | 'check' | 'stop' | 'kill' | 'brig' | 'join' | 'exchange' | 'place' | 'return' | 'overcome';
 
 export const PILE_ACTION_KINDS: ReadonlyArray<PileActionKind> = [
   'select',
@@ -119,6 +129,7 @@ export const PILE_ACTION_KINDS: ReadonlyArray<PileActionKind> = [
   'kill',
   'brig',
   'join',
+  'exchange',
   'place',
   'return',
   'overcome',
@@ -142,6 +153,8 @@ export interface PileAction {
   prevented?: string[];
   /** The card ids of a stop or a kill (#2869) that it ignored (#2167), since they cannot be stopped or killed, left out of `ids`. */
   cannotBeStopped?: string[];
+  /** The card id of the ship of an `exchange` (#3310). */
+  ship?: string;
 }
 
 /**
@@ -167,7 +180,7 @@ export type PileResolve =
        */
       actions?: PileAction[];
       /** Per op, the card ids still in the row to apply it to, in play order. */
-      changes: { op: PileResolveOp; ids: string[] }[];
+      changes: { op: PileResolveOp; ids: string[]; ship?: string }[];
       /** Per op, how many of its personnel the player already handled. Only ops with one or more. */
       done: { op: PileResolveOp; done: number; of: number }[];
       /** The snapshot personnel out of the row whom no change targets and no op counts as done. */
@@ -182,6 +195,11 @@ export type PileResolve =
        * ids the selection may draw from.
        */
       pending?: { candidates: string[] };
+      /**
+       * A choice the player may make or decline (#3310, Alice in Wonderland's exchange), not made: the Resolve applies the
+       * decline, and `candidates` are the card ids the selection may draw from.
+       */
+      optional?: { candidates: string[] };
       /**
        * What the dilemma changed in how the personnel are read for the rest of the attempt (#1597): the
        * whole modifiers after its play, by card id, the earlier ones too. Absent when it changed nothing.
@@ -374,6 +392,8 @@ const VERBS: Record<PileResolveOp, [string, string]> = {
   returnToHand: ['Returns', ' to the hand'],
   topOfDeck: ['Places', ' on top of the draw deck'],
   join: ['Frees', " from the bot's brig into the attempt"],
+  aboard: ['Places', ' aboard the ship'],
+  joinFromShip: ['Brings', ' from the ship into the attempt'],
 };
 
 const PAST: Record<PileResolveOp, string> = {
@@ -386,6 +406,8 @@ const PAST: Record<PileResolveOp, string> = {
   returnToHand: 'returned to the hand',
   topOfDeck: 'placed on top of the draw deck',
   join: "freed from the bot's brig",
+  aboard: 'placed aboard the ship',
+  joinFromShip: 'brought into the attempt',
 };
 
 type PersonnelEffect = { op: PileResolveOp; ks: number[] };
@@ -399,7 +421,8 @@ const isResolveOp = (e: PlayEffect): e is PlayEffect & PersonnelEffect => (RESOL
  */
 function isDone(op: PileResolveOp, where: PileResolveWhere): boolean {
   if (op === 'stop') return where.at !== 'row' || where.stopped;
-  if (op === 'join') return where.at === 'row';
+  if (op === 'join' || op === 'joinFromShip') return where.at === 'row';
+  if (op === 'aboard') return where.at === 'zone' && where.zone === 'crew';
   if (where.at !== 'zone') return false;
   if (op === 'kill') return where.zone === 'discard';
   if (op === 'remove') return where.zone === 'discard' && !!where.removedFromGame;
@@ -476,7 +499,7 @@ function noResolveReason(kept: PlayEffect[], rolled: boolean): string | null {
  * already applied as done by hand.
  */
 export function reconcile(actions: ReadonlyArray<PileAction>, input: Pick<PileResolveInput, 'where' | 'snapshotIds'>) {
-  const changes: { op: PileResolveOp; ids: string[] }[] = [];
+  const changes: { op: PileResolveOp; ids: string[]; ship?: string }[] = [];
   const done: { op: PileResolveOp; done: number; of: number }[] = [];
   const targeted = new Set<string>();
   const byTable: string[] = [];
@@ -489,10 +512,17 @@ export function reconcile(actions: ReadonlyArray<PileAction>, input: Pick<PileRe
       tally.of++;
       const where = input.where(id);
       if (isDone(e.op, where)) tally.done++;
-      // A join takes its captive from the bot's brig (#3189); every other op, a card of the row.
-      else if (e.op === 'join' ? where.at === 'zone' && where.zone === 'botBrig' : where.at === 'row') {
-        let change = changes.find((c) => c.op === e.op);
-        if (!change) changes.push((change = { op: e.op, ids: [] }));
+      // A join takes its captive from the bot's brig (#3189), and a join of an exchange its personnel from the ship's crew
+      // (#3310); every other op, a card of the row.
+      else if (
+        e.op === 'join'
+          ? where.at === 'zone' && where.zone === 'botBrig'
+          : e.op === 'joinFromShip'
+            ? where.at === 'zone' && where.zone === 'crew'
+            : where.at === 'row'
+      ) {
+        let change = changes.find((c) => c.op === e.op && c.ship === e.ship);
+        if (!change) changes.push((change = { op: e.op, ids: [], ...(e.ship ? { ship: e.ship } : {}) }));
         change.ids.push(id);
       } else byTable.push(id);
     }
@@ -526,8 +556,8 @@ function previewOf(
   done: { op: PileResolveOp; done: number; of: number }[],
   rolled: boolean,
 ): string {
-  // The play's group (#3189): the attempting personnel, then the captives of the bot's brig.
-  const group = [...attempt.personnel, ...(attempt.botBrig ?? [])];
+  // The play's group (#3189): the attempting personnel, then the captives of the bot's brig and the personnel aboard.
+  const group = groupOf(attempt);
   const nameAll = (ks: number[]) => (rolled ? String(ks.length) : ks.map((k) => group[k].name).join(', '));
   const hit = new Set<number>();
   let joined = 0;
@@ -563,7 +593,7 @@ function previewOf(
     // An action a response prevented whole (#2076) has no clause.
     if (!e.ks.length) continue;
     const alive = attempt.personnel.length + joined - hit.size;
-    if (e.op === 'join') joined += e.ks.length;
+    if (e.op === 'join' || e.op === 'joinFromShip') joined += e.ks.length;
     if (!e.why) {
       const [verb, tail] = VERBS[e.op];
       if (e.op === 'stop' && e.ks.length > 1 && e.ks.length === alive) push(`${verbOf('Stops')} all`);
@@ -571,8 +601,9 @@ function previewOf(
     } else if (e.modifier) {
       push(`${verbOf('Stops')} ${nameAll(e.ks)} (${e.why})`);
     }
-    // A freed captive joins the group (#3189); every other op takes its personnel out of it.
-    if (e.op !== 'join') e.ks.forEach((k) => hit.add(k));
+    // A freed captive joins the group (#3189), as does a personnel exchanged in (#3310); every other op takes its
+    // personnel out of it.
+    if (e.op !== 'join' && e.op !== 'joinFromShip') e.ks.forEach((k) => hit.add(k));
   }
   flush();
   if (!rolled && !clauses.length) return 'No effect';
@@ -663,6 +694,7 @@ function actionsOf(
   personnelIds: ReadonlyArray<string | undefined>,
   destination?: PileDestination,
   change: ReturnType<typeof stackChangeOf> = {},
+  shipIds: ReadonlyArray<string | undefined> = [],
 ): PileAction[] {
   const ids = (ks: number[]) => ks.map((k) => personnelIds[k]).filter((id): id is string => !!id);
   const preventedOf = (e: PlayEffect) => ({
@@ -684,7 +716,10 @@ function actionsOf(
       });
     } else if (e.op === 'stop' || e.op === 'kill' || e.op === 'brig') to.push({ kind: e.op, op: e.op, ids: ids(e.ks), ...preventedOf(e) });
     else if (e.op === 'join') to.push({ kind: 'join', op: 'join', ids: ids(e.ks) });
-    else if (PLACE_OPS[e.op] && isResolveOp(e)) to.push({ kind: 'place', op: e.op, ids: ids(e.ks), ...preventedOf(e) });
+    else if (e.op === 'aboard' || e.op === 'joinFromShip') {
+      const ship = shipIds[e.ship];
+      to.push({ kind: 'exchange', op: e.op, ids: ids(e.ks), ...(ship ? { ship } : {}) });
+    } else if (PLACE_OPS[e.op] && isResolveOp(e)) to.push({ kind: 'place', op: e.op, ids: ids(e.ks), ...preventedOf(e) });
   }
   if (change.fetched) actions.push({ kind: 'place', ids: [], fetched: change.fetched.title });
   if (destination === 'under') actions.push({ kind: 'overcome', ids: [] });
@@ -728,7 +763,8 @@ export function isPileAction(value: unknown): value is PileAction {
     (a.fetched === undefined || typeof a.fetched === 'string') &&
     (a.endsStack === undefined || a.endsStack === true) &&
     (a.prevented === undefined || isIds(a.prevented)) &&
-    (a.cannotBeStopped === undefined || isIds(a.cannotBeStopped))
+    (a.cannotBeStopped === undefined || isIds(a.cannotBeStopped)) &&
+    (a.ship === undefined || typeof a.ship === 'string')
   );
 }
 
@@ -794,11 +830,22 @@ function choiceOf(input: PileResolveInput, ops: (PileResolveOp | undefined)[], e
   const short: { op: PileResolveOp | undefined; missing: number; pool: string[]; exclude?: true }[] = [];
   const taken = new Set<string>();
   let call = 0;
-  const chooses = (count: number, pool: number[]): number[] => {
+  const chooses = (count: number, pool: number[], optional?: true): number[] => {
     const exclude = excludes[call];
     const op = ops[call++];
     const need = Math.min(count, pool.length);
     const idOf = (k: number) => input.personnelIds[k];
+    // A choice the player may decline (#3310) takes every selected personnel of its pool, however many, and the play
+    // judges them; none is the decline, never short.
+    if (optional) {
+      const ks: number[] = [];
+      for (const id of input.selected ?? []) {
+        const k = input.personnelIds.indexOf(id);
+        if (k !== -1 && pool.includes(k) && !ks.includes(k) && !taken.has(id)) ks.push(k);
+      }
+      ks.forEach((k) => taken.add(idOf(k) ?? ''));
+      return ks;
+    }
     const ks: number[] = [];
     const byHand = () => pool.filter((k) => !taken.has(idOf(k) ?? '') && handled(input, idOf(k), op) && !ks.includes(k));
     const bySelection = () => {
@@ -1047,9 +1094,11 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
   const preview = choice ? recordPlay(played, model, rest, { chooses: choice.chooses, ...kept() }) : modelPlay;
   const previewReason = noResolveReason(preview.kept, rolled);
   if (previewReason) return { resolvable: false, reason: previewReason };
+  // A chosen exchange that is not legal (#3310): the play declined it, and the Resolve waits for a legal one or none.
+  const refused = preview.kept.find((e) => isChoice(e) && !!e.refused);
   if (choice) {
     const stray = (input.selected ?? []).filter((id) => !choice.taken.has(id));
-    if (choice.short.length || stray.length) {
+    if (choice.short.length || stray.length || refused) {
       // A pool of the rolled selection reads "of the selected", with no names (#1632): the row's marks show who.
       const rolledIds = new Set(rolled ? stepsOf(actionsOf(preview.own, input.personnelIds)).selects.flat() : []);
       const tasks = choice.short.map((c) => {
@@ -1058,16 +1107,19 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
         const whom = rolled && c.pool.length && c.pool.every((id) => rolledIds.has(id)) ? 'of the selected' : 'personnel';
         return `Choose ${c.missing} ${whom}${c.op ? ` to be ${PAST[c.op]}` : ''}`;
       });
+      if (refused?.op === 'playerChooses' && refused.refused) tasks.push(capitalize(refused.refused));
       if (stray.length)
         tasks.push(`${stray.length === 1 ? 'A selected personnel' : `${stray.length} selected personnel`} cannot be chosen`);
-      const candidates = Array.from(new Set(choice.short.flatMap((c) => c.pool)));
+      const refusedPool =
+        refused && isChoice(refused) ? refused.pool.map((k) => input.personnelIds[k]).filter((id): id is string => !!id) : [];
+      const candidates = Array.from(new Set([...choice.short.flatMap((c) => c.pool), ...refusedPool]));
       return { resolvable: true, preview: tasks.join('; '), changes: [], done: [], byTable: [], pending: { candidates } };
     }
   }
   const previewDestination = destinationOf(model, preview.kept);
   const previewChange = stackChangeOf(model, preview.kept);
   // The applied actions stay as they were applied (#2059): only the actions after them read the play.
-  const fromPlay = actionsOf(preview.kept, input.personnelIds, previewDestination, previewChange);
+  const fromPlay = actionsOf(preview.kept, input.personnelIds, previewDestination, previewChange, input.shipIds);
   // The end of the dilemma (the fetch, the return, the place, the overcome) always follows (#2070): a gain at a moment
   // can make the re-play take fewer actions than the applied ones, and the dilemma still goes where it goes. The
   // actions after the overcome (#2087) follow it.
@@ -1080,10 +1132,18 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
     ...play.after.slice(done.after.length),
   ];
   const previewResult = reconcile(actions, input);
-  const effects = previewOf(played, preview.own, previewResult.done, rolled);
+  // An optional choice declined (#3310): the preview names the other outcome, "Stops 3 (or select 3 personnel aboard
+  // U.S.S. Enterprise to exchange)", and the Resolve reports its candidates.
+  const declined = preview.kept.find((e) => isChoice(e) && !!e.optional && !e.ks.length);
+  const offered = declined && isChoice(declined) ? declined : null;
+  const offerShips = offered ? Array.from(new Set(offered.pool.map((k) => aboardShipOf(played, k)))) : [];
+  const offer = offered
+    ? ` (or select ${offered.count} personnel aboard ${offerShips.length === 1 ? (played.aboardShips?.[offerShips[0]]?.name ?? 'your ship') : 'one ship'} to exchange)`
+    : '';
+  const effects = `${previewOf(played, preview.own, previewResult.done, rolled)}${offer}`;
   const previewModifiers = changedModifiers(played, preview.modifiers, input.personnelIds);
   const before = pileModifiersOf(played.modifiers ?? {}, input.personnelIds);
-  const group = [...played.personnel, ...(played.botBrig ?? [])];
+  const group = groupOf(played);
   const nameOf = (id: string) => group[input.personnelIds.indexOf(id)]?.name ?? 'a personnel';
   // A Resolve that changes the modifiers names them (#1598), in place of "No effect".
   const previewClause = modifiersClause(before, previewModifiers, nameOf);
@@ -1096,6 +1156,7 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
     ...previewChange,
     ...previewResult,
     ...(rolled ? { steps: stepsOf(actions) } : {}),
+    ...(offered ? { optional: { candidates: offered.pool.map((k) => input.personnelIds[k]).filter((id): id is string => !!id) } } : {}),
     ...(branch.length ? { branchPicks: [...(input.revealPicks ?? []).map((p) => [...p]), ...branch] } : {}),
     ...(previewModifiers ? { modifiers: previewModifiers } : {}),
     ...(previewClause ? { modifiersClause: previewClause } : {}),

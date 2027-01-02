@@ -582,12 +582,17 @@ export interface FaceHookStop {
 // `stop` a `setStopped`, `kill` a `move` to the discard pile, `remove` that move and then a
 // `setRemovedFromGame`, `brig` a `move` to the bot's brig, `takeCommand` a `move` to the bot's commanded cards with
 // `commander: 'bot'` (#2450), `holdInCore` a `move` to the core, and
-// `returnToHand` a `move` to the hand, and `topOfDeck` a `move` to the top of the draw deck (#1846).
-export type ResolveOp = 'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'holdInCore' | 'returnToHand' | 'topOfDeck' | 'join';
+// `returnToHand` a `move` to the hand, and `topOfDeck` a `move` to the top of the draw deck (#1846). An exchange (#3310)
+// is an `aboard`, a `move` from the attempt into the crew of the change's `ship`, and a `joinFromShip`, a `move` from that
+// crew into the attempt.
+export type ResolveOp =
+  'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'holdInCore' | 'returnToHand' | 'topOfDeck' | 'join' | 'aboard' | 'joinFromShip';
 
 export interface ResolveChange {
   op: ResolveOp;
   ids: string[];
+  /** The card id of the ship of an exchange (#3310). */
+  ship?: string;
 }
 
 // What the log of a `resolveDilemma` needs beside the changes, as the page computed it: a count of
@@ -1432,7 +1437,7 @@ export function revealOfferOf(table: TableState): { dilemmaId: string; events: C
   return events.length ? { dilemmaId: top.id, events } : undefined;
 }
 
-const RESOLVE_MOVES: Record<Exclude<ResolveOp, 'stop' | 'join'>, Zone> = {
+const RESOLVE_MOVES: Record<Exclude<ResolveOp, 'stop' | 'join' | 'aboard' | 'joinFromShip'>, Zone> = {
   kill: 'discard',
   remove: 'discard',
   brig: 'botBrig',
@@ -1444,11 +1449,19 @@ const RESOLVE_MOVES: Record<Exclude<ResolveOp, 'stop' | 'join'>, Zone> = {
 
 // One op of a `resolveDilemma` on one card (#1587), or the same state when the card is no longer in
 // the attempting row, or is already stopped for a `stop`.
-export function applyResolveChange(state: TableState, op: ResolveOp, id: string): TableState {
+export function applyResolveChange(state: TableState, op: ResolveOp, id: string, ship?: string): TableState {
   const { attempt } = state;
   if (op === 'join') return joinAttemptOf(state, id);
+  if (op === 'joinFromShip') return joinFromShipOf(state, id);
   const card = attempt && attemptingCards(state, attempt.missionIndex, attempt.shipId)?.find((c) => c.id === id);
   if (!card) return state;
+  // Aboard the ship of the exchange (#3310), as it was: an unstopped personnel removed from an attempt is not stopped.
+  if (op === 'aboard') {
+    const found = ship ? findInstanceAnywhere(state, ship) : undefined;
+    if (!found || typeof found.zone === 'string' || found.zone.zone !== 'shipRow' || found.zone.missionIndex !== attempt!.missionIndex)
+      return state;
+    return tableReducer(state, { type: 'move', id, to: { zone: 'crew', shipId: ship! } });
+  }
   if (op === 'stop') return card.stopped ? state : tableReducer(state, { type: 'setStopped', ids: [id], stopped: true });
   // A Resolve plays the bot's pile, so the cause of its take of command is the bot's.
   if (op === 'takeCommand') return takeCommandOf(state, id, 'bot');
@@ -1476,6 +1489,20 @@ function joinAttemptOf(state: TableState, id: string): TableState {
     : { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'awayTeam' };
   const moved = tableReducer(state, { type: 'move', id, to });
   return card.stopped ? tableReducer(moved, { type: 'setStopped', ids: [id], stopped: false }) : moved;
+}
+
+/**
+ * A `joinFromShip` of a Resolve (#3310, Alice in Wonderland's exchange): the player's personnel `id` leaves the crew of a
+ * ship at the attempted mission for the away team, unstopped as it was: "The new personnel joins the mission attempt in
+ * progress" (Rulebook v4, Glossary › exchange). The same state for a card in no crew at that mission, or at a space
+ * attempt, whose group is a crew itself.
+ */
+function joinFromShipOf(state: TableState, id: string): TableState {
+  const { attempt } = state;
+  if (!attempt || attempt.shipId) return state;
+  const inCrew = state.missions[attempt.missionIndex]?.ships.some((s) => (s.crew ?? []).some((c) => c.id === id));
+  if (!inCrew) return state;
+  return tableReducer(state, { type: 'move', id, to: { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'awayTeam' } });
 }
 
 /**
@@ -2107,7 +2134,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         state,
       );
       const resolved = action.changes.reduce(
-        (s, change) => change.ids.reduce((t, id) => applyResolveChange(t, change.op, id), s),
+        (s, change) => change.ids.reduce((t, id) => applyResolveChange(t, change.op, id, change.ship), s),
         consumed,
       );
       // The progress (#2059): the dilemma is resolved after its last action, so `facedDilemmaOf`,

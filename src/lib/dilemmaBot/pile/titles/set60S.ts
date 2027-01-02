@@ -26,15 +26,17 @@ const isHost = keywordIs('host');
 
 // ---- Random selections ----
 
+// "You may exchange them with an equal number of your personnel aboard your ship at this mission … If no personnel were
+// exchanged by this dilemma, the selected personnel are stopped." (#3310): the exchange is the player's, offered at the
+// table only; the search and the label see three stops.
 dilemma(
   'Alice in Wonderland',
   P,
   2,
   'random-select',
-  selectRandom(3, (s, sel) => s.stop(sel)),
-  {
-    gap: "the exchange with personnel aboard your ship is the player's, done by hand",
-  },
+  selectRandom(3, (s, sel) => {
+    if (!s.exchange(sel)) s.stop(sel);
+  }),
 );
 
 // No family fits: the bot chooses the parity of Cunning that stops more of the three, even on a tie.

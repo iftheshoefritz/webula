@@ -477,10 +477,12 @@ export function aboutToEventOf(table: TableState, prevented: string | null = nul
   const top = table.dilemmaStack[0];
   if (!attempt || !top) return null;
   const pending = pendingDilemmaActionOf(table, prevented);
-  // A captive freed into the attempt (#3189) is no action a personnel is about to suffer.
+  // A captive freed into the attempt (#3189), or an exchange (#3310), is no action a personnel is about to suffer.
   if (
     !pending?.action.op ||
     pending.action.op === 'join' ||
+    pending.action.op === 'aboard' ||
+    pending.action.op === 'joinFromShip' ||
     attempt.revealSnapshot?.preventedActions?.some((p) => p.index === pending.index)
   )
     return null;
