@@ -17,6 +17,8 @@ export interface TableCardUse {
   // A short name of the use (#1866), "Order" or "Use 1", for the log and the tests; the icon shows none of it.
   short?: string;
   onUse: () => void;
+  // The counters the use costs (#3284, a placed card's spend): the number beside the icon, as `MissionSpendButton`'s.
+  counters?: number;
   // The other uses of the same card (#2023), each a badge beside the first: the second order of a card with two.
   more?: TableCardUse[];
 }
@@ -38,8 +40,11 @@ export function useTableCardUse(id: string): TableCardUse | undefined {
 // a round amber icon button that takes the use. Neither carries a `data-zone` or a `data-card-id`, the border takes
 // no pointer events, and a press on the icon starts no drag of the card under it. The border is amber and still, so it
 // reads apart from the moving blue shimmer of a playable card (`HandPlayableRing`) and the green of a selection, and it
-// stacks with both. A card with several uses shows an icon for each, numbered "1", "2": the only text of the mark.
-// A ship (#1866) puts the icon at the bottom left, clear of its crew badge and its placed-on pill. A turned mission
+// stacks with both. A card with several uses shows an icon for each, numbered "1", "2": the only text of the mark. A
+// use that spends counters (#3284) shows their number instead.
+// A ship (#1866) puts the icon at the bottom left, clear of its crew badge and its placed-on pill, and hanging over its
+// lower edge (#3284): at the minimum screen a ship is about 34 × 43 px, and an icon inside it covers the ship's centre, so
+// a tap meant for the ship took the use. A turned mission
 // passes its `turnedScale`, so the border turns with the card.
 export function TableCardUseBadge({
   id,
@@ -52,17 +57,17 @@ export function TableCardUseBadge({
 }) {
   const use = useTableCardUse(id);
   if (!use) return null;
-  const position = `absolute ${corner === 'topLeft' ? 'top-0.5' : 'bottom-0.5'} left-0.5 z-10`;
+  const position = `absolute ${corner === 'topLeft' ? 'top-0.5' : '-bottom-2.5'} left-0.5 z-10`;
   const uses = [use, ...(use.more ?? [])];
   return (
     <>
       <TableCardUseBorder id={id} turnedScale={turnedScale} />
       {uses.length === 1 ? (
-        <UseButton id={id} use={use} className={position} />
+        <UseButton id={id} use={use} number={use.counters} className={position} />
       ) : (
         <div className={`${position} flex gap-0.5`}>
           {uses.map((u, i) => (
-            <UseButton key={u.label} id={id} use={u} number={i + 1} />
+            <UseButton key={u.label} id={id} use={u} number={u.counters ?? i + 1} />
           ))}
         </div>
       )}

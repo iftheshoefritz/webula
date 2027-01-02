@@ -55,7 +55,9 @@ export function runStage(
     },
     // A state effect's own card (#3277, Hijacked Prototype's "remove this event from the game") is its source too.
     get sourceId() {
-      return subject.kind === 'trigger' ? subject.pending.target.source : subject.kind === 'state' ? subject.id : undefined;
+      if (subject.kind === 'trigger') return subject.pending.target.source;
+      // A placed card's spend (#3284, Chaotic Space) removes that card.
+      return subject.kind === 'state' || subject.kind === 'spend' ? subject.id : undefined;
     },
     costBound: (bound: CostBound) => (orderUsed?.kind === 'orderUsed' ? costRecordBound(orderUsed.cost, bound) : 0),
   };

@@ -41,6 +41,7 @@ import {
   isRevealedCard,
   isUsedCard,
   missionSpendRecords,
+  placedSpendOf,
   moveCosts,
   moveEffects,
   moveSources,
@@ -514,7 +515,8 @@ export const missionSpendLabel = (entry: Extract<RecordEntry, { kind: 'missionSp
   const parts = missionSpendRecords(entry).flatMap((s) =>
     'skipped' in s ? [] : s.step === 'draw' ? [`draw ${s.count}`] : s.step === 'download' ? s.cards : [],
   );
-  return `${entry.mission}: ${parts.join(', ') || 'spend'}`;
+  // A placed card's spend (#3284): "Chaotic Space: spend".
+  return `${placedSpendOf(entry)?.card ?? entry.mission}: ${parts.join(', ') || 'spend'}`;
 };
 
 /**

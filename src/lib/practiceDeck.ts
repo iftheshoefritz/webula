@@ -971,6 +971,8 @@ export const PRACTICE_KEPT_CHOICE_ORDERS_CREW = ['Benjamin Sisko Outlaw', 'Marou
 export const PRACTICE_CAPTIVE_ORDERS_TSV = `1\tYelgrun Blunt Negotiator
 1\tMarkus Forbes Extraction Specialist`;
 export const PRACTICE_CAPTIVE_ORDERS_CREW = ['Yelgrun Blunt Negotiator', 'Markus Forbes Extraction Specialist'];
+// The card `?fixture=chaotic-space` (#3284) places on the crewed ship of the `?fixture=piles` table, at Bilana System.
+export const PRACTICE_CHAOTIC_SPACE_TSV = `1\tChaotic Space`;
 // The cards `?fixture=borg-owners` (#2461) adds to the `?fixture=piles` table: three [Bor] personnel with no text at the
 // end of the crew of the ship at Bilana System, so One With the Borg plays with no requirement warning, and the three
 // cards that count "each personnel you command but do not own" at the end of the hand. The player commands no card of

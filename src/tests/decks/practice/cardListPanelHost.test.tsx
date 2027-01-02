@@ -12,6 +12,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { CardHoldProvider, HOLD_DELAY_MS } from '../../../app/decks/practice/useCardHold';
 import CardListPanel, { crewShipSectionMinHeight, PanelLocation, placedOnCardWidth } from '../../../app/decks/practice/CardListPanel';
 import { CardInstance } from '../../../app/decks/practice/tableReducer';
+import { TableCardUseProvider } from '../../../app/decks/practice/TableCardUseContext';
 
 const makeCard = (n: number, type = 'personnel'): CardInstance =>
   ({
@@ -141,6 +142,30 @@ describe('Practice draw: the crew panel shows the cards placed on the ship below
     renderPanel('on', shipWithPlaced());
     expect(screen.queryByTestId(/^card-list-panel-crew-on-/)).toBeNull();
     expect(screen.getByTestId('card-list-panel-on-host').querySelectorAll('button')).toHaveLength(0);
+  });
+
+  // #3284: a use of a placed card, Chaotic Space's spend of four counters, shows on its tiny card.
+  it('shows the use icon of a tiny card that offers one, and a tap takes it', () => {
+    const onUse = jest.fn();
+    render(
+      <TableCardUseProvider value={new Map([['card-21', { label: 'Card 21 on Card 9: spend 4 counters', counters: 4, onUse }]])}>
+        <CardListPanel
+          location="crew"
+          cards={[makeCard(1)]}
+          host={shipWithPlaced()}
+          onClose={() => {}}
+          selectedIds={[]}
+          onToggleSelect={() => {}}
+          cardWidth={108}
+          cardHeight={150}
+        />
+      </TableCardUseProvider>,
+    );
+    const use = screen.getByTestId('table-card-use');
+    expect(screen.getByTestId('card-list-panel-crew-on-card-21')).toContainElement(use);
+    expect(use.textContent).toBe('4');
+    fireEvent.click(use);
+    expect(onUse).toHaveBeenCalledTimes(1);
   });
 
   it('a hold on a tiny card previews that card', () => {

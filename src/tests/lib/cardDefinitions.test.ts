@@ -31,6 +31,7 @@ import { CARD_REQUIREMENT_ROWS } from '../../lib/requirementRules';
 import { DECK_RULE_ROWS } from '../../lib/deckRules';
 import { RESOLVE_MODELS } from '../../lib/resolveModels';
 import { STATE_EFFECT_ROWS } from '../../lib/stateEffects';
+import { CARD_SPEND_ROWS } from '../../lib/cardSpends';
 import { TRIGGER_ROWS } from '../../lib/triggers';
 import { clauseUseLimit } from '../../lib/useLimit';
 import { costFixtureTables } from '../fixtures/costTables';
@@ -159,6 +160,7 @@ describe('the derived indexes (#1997)', () => {
     requirement: CARD_REQUIREMENT_ROWS,
     deck: DECK_RULE_ROWS,
     stateEffect: STATE_EFFECT_ROWS,
+    spend: CARD_SPEND_ROWS,
   };
 
   // An import cycle would leave an index empty while the registry loads: each definition's rows reach the registry.
@@ -237,7 +239,7 @@ describe('the derived indexes (#1997)', () => {
 // The tags of every ability agree with its clause and its row (#1997). Nothing reads them yet.
 describe('the tags of the card definitions (#1997)', () => {
   const CONTINUOUS: Concern[] = ['modifier', 'place', 'requirement', 'deck', 'cost', 'mission', 'stateEffect'];
-  const ACTIONS: Concern[] = ['play', 'resolve', 'order', 'trigger', 'attemptAbility', 'mission', 'cost'];
+  const ACTIONS: Concern[] = ['play', 'resolve', 'order', 'trigger', 'attemptAbility', 'mission', 'cost', 'spend'];
   const CONTINUOUS_MISSION = ['requirements', 'standingCost', 'attributes', 'noComplete'];
   const DURING = { attempting: 'attemptingMission', facingDilemma: 'facingDilemma' } as const;
 

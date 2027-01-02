@@ -12,6 +12,7 @@
 // be a cycle in which the registry's spread of `indexOf` runs before the definitions load.
 
 import type { AttemptAbility } from '../attemptAbilities';
+import type { CardSpendRow } from '../cardSpends';
 import type { CostModel } from '../costModels/model';
 import type { DeckRuleRow } from '../deckRules';
 import type { MissionAbility, MissionModel } from '../missionModels';
@@ -163,7 +164,8 @@ export type ConcernRow =
   | { concern: 'place'; row: PlaceModel }
   | { concern: 'requirement'; row: CardRequirementRow }
   | { concern: 'deck'; row: DeckRuleRow }
-  | { concern: 'stateEffect'; row: StateEffectRow };
+  | { concern: 'stateEffect'; row: StateEffectRow }
+  | { concern: 'spend'; row: CardSpendRow };
 
 export type Concern = ConcernRow['concern'];
 
@@ -181,6 +183,7 @@ export interface ConcernIndex {
   requirement: CardRequirementRow;
   deck: DeckRuleRow;
   stateEffect: StateEffectRow;
+  spend: CardSpendRow;
 }
 
 /** Whether an ability is a continuous effect ("simply in effect and … not actions") or an action. */
