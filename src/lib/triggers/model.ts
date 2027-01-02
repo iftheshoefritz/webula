@@ -8,7 +8,7 @@
 // (`pendingTriggersOf` in `src/app/decks/practice/triggers.ts`). It imports no React and no reducer.
 
 import type { TimingEvent } from '../cards/model';
-import type { CardSelector, DiscardOf, Instruction, ExamineOf, ExchangePlace, PlaceTo, RemoveOf, TakeTo } from '../effectSteps';
+import type { CardSelector, Instruction } from '../effectSteps';
 import type { Cost } from '../costSteps';
 import type { Condition, MissionQuery, TableView, ViewCard, ViewMission, ViewTableCard } from '../tableView';
 import type { UseLimit } from '../useLimit';
@@ -115,59 +115,9 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `shipMoved`: in its module, `events/shipMoved.ts` (#3257);
  * - `combatBegan`, `inCombat`, `combatResult`, `combatEnded`, `engagementBegan`, `engagementResult`, `engagementEnded`:
  *   in their module, `events/combat.ts` (#3295);
- * - `exchanged`: an exchange of the verb `exchange` (#2303, Glossary › exchange, p. 17), once both cards moved: the
- *   original cards, from `originalPlace`, and their replacements, from `replacementPlace` (an `ExchangePlace` kind each),
- *   each with its instance id where the table still holds it at its new place. A replacement the record does not name,
- *   the top card of the draw deck taken into hand (as a draw names none), is absent. An exchanged card is not played
- *   (Glossary › play and place, p. 18), so it gives no `played`. The Trial Never Ended's overcome of the replacement
- *   (`dilemmaOvercome`, `how: 'exchanged'`) follows it;
- * - `placed`: a place of the verb `place` (#2316, Glossary › play and place, p. 18), once its cards moved: the cards,
- *   each with its instance id where the table still holds it at its new place, and the `PlaceTo` kind they went to,
- *   with the mission's slot for a place beneath a mission, aboard a ship there or on its ship row (#2347). The cards of
- *   the hand on the bottom of the draw deck (#2354) are the bottom cards of the deck, as many as the record counts. The
- *   cards of the discard pile into the draw deck or on its top (#2359) are in the draw deck. A placed card is not played, so it gives no `played`. No row
- *   listens yet;
- * - `taken`: a take of the verb `take` into the hand (#2360), read back from its record (`takenEventsOf` in
- *   `gameEvents.ts`): the cards, each with its instance id where the hand holds it. A card taken from the discard pile
- *   is revealed to all players (Glossary › discarding, p. 17), so the event names it. The hand is not in play, so it is
- *   not `placed`; the take into the draw deck (#2282) wrote the record of a place there, so it gives `placed`. A take of
- *   no card gives none. No row listens yet;
- * - `aboutToTake` (#2439): a take of the verb `take` from the discard pile into the hand, before its cards move, one
- *   event for each picked card of the discard pile, with its lowercased type (`aboutToTakePreventsOf` in `triggers.ts`). The take verb applies
- *   the prevents of its rows itself, as the take runs inside an effect, where no offer stands; no entry gives it;
- * - `cardsExamined`, `cardsRevealed`: a use of the verb `examine` or `reveal` (#2307, Glossary › examine, p. 17, and ›
- *   reveal, p. 19), once per use, read back from its record (`shownEventsOf` in `gameEvents.ts`): the selector's kind
- *   (`from`) and how many cards were shown. An examine is shown to the player alone, so its event carries a count and,
- *   where the record has them, ids, never a name of a bot's dilemma (#1561); a reveal is shown to all, and its event
- *   names the cards. Not the bot attempt's `dilemmaRevealed`, the flip of the dilemma stack (3.c). No row listens yet;
- * - `destroyed`, `discarded`: a use of the verb `destroy` or `discard` (#2329, Play and Draw Cards › Important Game
- *   Terms, p. 9), read back from its record (`destroyedEventsOf`, `discardedEventsOf` in `gameEvents.ts`): the cards
- *   destroyed, each with its instance id where the discard pile holds it, and the count of the cards discarded with
- *   the `DiscardOf` kind they came from, named where the record names them, for the top of the draw deck (#2958,
- *   Four of Twelve Standardization Drone, Tajor); or (#2353) from the `hand`, the player's pick,
- *   named as its record names them: Glossary › discarding (p. 17), "cards are discarded one at a time so all players
- *   can see what is being discarded". The kill of the verb `kill` is `killed`;
- * - `returned`: a use of the effect verb `return` (#2553), read back from its record (`returnedEventsOf` in
- *   `gameEvents.ts`): the events returned to their owner's hand, each with its instance id where the hand holds it. A
- *   cost's return gives none. No row listens yet;
- * - `removedFromGame`: a use of the verb `removeFromGame` (#2297, Glossary › remove from the game, p. 19), read back
- *   from its record (`removedFromGameEventsOf` in `gameEvents.ts`): the cards removed, each with its instance id where
- *   the discard pile holds it flagged, and the `RemoveOf` kind they came from, or `instead` for a prevent's
- *   removal in a dilemma's place (#2868), or `dilemma` for a dilemma's own removal (#2974). A card removed from the game is placed in no discard pile, so it gives no
- *   `discarded`. No row listens yet;
- * - `damageRemoved`: a use of the verb `removeDamage` (#2297, Other Important Rules › Damage, p. 14), read back from its
- *   record (`damageRemovedEventsOf`): the Damage card, with its instance id where the discard pile or the dilemma pile
- *   holds it, the ship it left, and where it went. A removal that took no card gives none. No row listens yet;
- * - `downloaded`: a use of the verb `download` (#2357, Play and Draw Cards › Important Game Terms, p. 9: "you may search
- *   your deck for that card and put that card into play (or, if stated, into your hand)"), read back from its record
- *   (`downloadedEventsOf` in `gameEvents.ts`): the cards, each with its instance id where the place holds it, and where
- *   they went (`DownloadedTo`, #2358). A download with `play` gives `played` as well, from the move of its play;
- * - `shuffled`: a use of the verb `shuffle` (#2356, Setting Up the Game, p. 6: "Shuffle your dilemma pile … Shuffle your
- *   deck"), read back from its record (`shuffledEventsOf` in `gameEvents.ts`): the pile shuffled, and whether the hand
- *   joined the draw deck before it. No row listens yet;
- * - `skillGained`: a use of the verb `gain` of an attempt ability (#2331, Play and Draw Cards › Skills, p. 9), read
- *   back from its `attemptAbilityUsed` entry: the personnel, with its instance id where the table still holds it, and
- *   the skill it gained, and whether it had the skill already (`alreadyHad`, #2974);
+ * - `exchanged`, `placed`, `taken`, `aboutToTake`, `cardsExamined`, `cardsRevealed`, `destroyed`, `discarded`,
+ *   `returned`, `removedFromGame`, `damageRemoved`, `downloaded`, `shuffled`, `skillGained`: in their module,
+ *   `events/cardVerbs.ts` (#3302);
  * - `unstopped`: a use of the verb `unstop` (#2347, Glossary › stopped, p. 19), read back from its record
  *   (`stoppedEventsOf` in `gameEvents.ts`): the personnel unstopped, each with its instance id where the table still
  *   holds it. Not the unstop of every stopped card at the end of the turn. No row listens yet;
@@ -177,14 +127,6 @@ export type GameEvent = GameEventBody & {
   /** The step of the rulebook's timing sequences the event is (#2005); `gameEventsOf` sets it, `stepOfEvent` gives it. */
   step?: TimingEvent;
 };
-
-/**
- * Where a download put its cards (#2357, #2358): the hand, the top of the draw deck, the away team of a mission's spend,
- * a ship's crew (with or without `play`), the core, the discard pile, on a card, present with a card, or beneath a
- * mission (#2538).
- */
-export type DownloadedTo =
-  'hand' | 'drawDeckTop' | 'awayTeam' | 'aboard' | 'core' | 'discardPile' | 'on' | 'presentWith' | 'beneathMission';
 
 // The kinds moved into modules come from the type map `EventBodyOf` (`events/index.ts`); each batch of #3184 adds its
 // kinds there and takes their members out of this union.
@@ -285,33 +227,6 @@ type GameEventBody =
        */
       readonly dilemmaRequiresSkill?: boolean;
     }
-  | {
-      kind: 'exchanged';
-      original: GameEventCard[];
-      replacement: GameEventCard[];
-      originalPlace: ExchangePlace['kind'];
-      replacementPlace: ExchangePlace['kind'];
-    }
-  | { kind: 'placed'; cards: GameEventCard[]; to: PlaceTo['kind']; missionIndex?: number }
-  | { kind: 'taken'; cards: GameEventCard[]; to: TakeTo['kind'] }
-  | { kind: 'aboutToTake'; cards: GameEventCard[]; types: string[]; from: 'discardPile'; to: TakeTo['kind'] }
-  | { kind: 'cardsExamined'; from: ExamineOf['kind']; count: number; ids?: string[] }
-  | { kind: 'cardsRevealed'; from: ExamineOf['kind']; cards: GameEventCard[] }
-  // `placedOn` (#2959): the cards that were placed on each destroyed card, in the order of `cards`, found in the discard
-  // pile where the destroy sent them; absent when none had any.
-  | { kind: 'destroyed'; cards: GameEventCard[]; placedOn?: GameEventCard[][] }
-  | { kind: 'returned'; cards: GameEventCard[]; to: 'hand' }
-  // `cards` (#2958): the cards of a discard of the top of the draw deck, where its record names them, so a row reads the
-  // discarded card (Four of Twelve Standardization Drone, Tajor).
-  | { kind: 'discarded'; from: Exclude<DiscardOf['kind'], 'fromHand'>; count: number; cards?: GameEventCard[] }
-  | { kind: 'discarded'; from: 'hand'; cards: GameEventCard[]; count: number }
-  | { kind: 'removedFromGame'; from: RemoveOf['kind'] | 'instead' | 'dilemma'; cards: GameEventCard[] }
-  | { kind: 'damageRemoved'; cards: GameEventCard[]; ship?: GameEventCard; to: 'discard' | 'dilemmaPileBottom' }
-  | { kind: 'downloaded'; cards: GameEventCard[]; to: DownloadedTo }
-  | { kind: 'shuffled'; pile: 'drawDeck' | 'dilemmaPile'; withHand: boolean }
-  // `alreadyHad` (#2974): the personnel had the skill before the gain, read as more levels of it on the table after the
-  // gain than the gain gave; absent, it did not, Synergy Drone's "a skill he does not already have".
-  | { kind: 'skillGained'; cards: GameEventCard[]; skill: string; alreadyHad?: true }
   | { kind: 'unstopped'; cards: GameEventCard[] };
 
 /**

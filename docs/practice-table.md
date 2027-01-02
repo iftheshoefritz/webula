@@ -357,9 +357,12 @@ folder, with the filters of the "At the start of …" and "At the end of your tu
 `events/draw.ts` in each folder. One filter of the play half (`playedPersonnel`) reads both play kinds, and the
 `played` spec's `perSubject` gives the played card to a row that names its use's subject (`preventableSubjectsOf`).
 `withAttemptInProgress`, which stamps the attempt on a `played`, a `stopped` and a `killed`, is in the contract
-(`game/events/shared.ts`). A family which gives
-another family's event, as combat's end gives a `stopped`, builds it with a builder from the contract
-(`stoppedByPlayer` in `game/events/shared.ts`).
+(`game/events/shared.ts`). The card verbs (#3302), the
+fourteen kinds of a verb that moves, shows or changes cards (`exchanged`, `placed`, `discarded`, `downloaded`, …), are
+the sixth: `events/cardVerbs.ts` in each folder. A family which gives another family's event, as combat's end gives a
+`stopped`, builds it with a builder from the contract (`stoppedByPlayer` in `game/events/shared.ts`) or of that
+family's game half (`insteadRemoved`, `dilemmaRemoved` of the card verbs). The readers of `cardVerbs` give the verb
+kill's `killed` too, from the records of an effect, since `discardPileEventsOf` gives several kinds and stays whole.
 
 There are two registries. The data registry, `src/lib/triggers/events/index.ts`, holds `EVENT_SPECS`, one spec for
 every kind, and the type map `EventBodyOf`, a kind → shape map that `GameEventBody` of `model.ts` joins to the union

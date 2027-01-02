@@ -1,9 +1,10 @@
 // The temporary entry of the registry of the game halves of the event kinds (#3257, #3184's Decision, point 4): every
 // event kind not moved into a module yet, read as before the modules. Its `fromEntry` gives the events of the entry
 // itself (the `switch` that was `entryEvents`); the turn events of the entry are the turn module's (#3303), its plays
-// the play module's and its draws the draw module's (#3296). Its
-// `fromRecord` gives the events of an effect's records, the list that was `effectRecordEventsOf`. A reader that gives
-// several kinds stays whole here until its last kind moves.
+// the play module's and its draws the draw module's (#3296), and the card verbs' are theirs (#3302), apart from the call
+// of `insteadRemoved` in `triggerUsed`, which keeps the removal before the effect's records until batch 10 (#3304) moves
+// it. Its `fromRecord` gives the events of an effect's records, the list that was `effectRecordEventsOf`. A reader that
+// gives several kinds stays whole here until its last kind moves.
 //
 // Each batch of #3184 moves its families out of this file, and the last one deletes it. It is the one module of this
 // folder that imports the readers of `gameEvents.ts` (`eventBoundary.test.ts` names it): they load in a cycle with the
@@ -16,58 +17,28 @@ import {
   attemptEvent,
   chosenEvent,
   completedEvent,
-  costHandDiscards,
   costKills,
-  costTopDiscards,
-  damageRemovedEventsOf,
-  discardPileEventsOf,
-  downloadedEventsOf,
   endedOvercomeEvents,
-  exchangedEventsOf,
   exchangedOvercomeEvents,
   failedEvents,
   insteadKilled,
-  insteadRemoved,
   insteadStopped,
   movedOvercomeEvents,
   placedDilemmaKills,
-  placedEventsOf,
-  removedFromGameEventsOf,
   resolvedEvents,
   resolvedOvercomeEvents,
-  returnedEventsOf,
   revealedEvent,
-  shownEventsOf,
-  shuffledEventsOf,
-  skillGainedEventsOf,
-  skillGainedOf,
   stoppedEventsOf,
-  takenEventsOf,
   unrevealedOvercomeEvents,
 } from '../../gameEvents';
-import { namedCard, namedCards, names, onTable, stoppedByPlayer, type EntryEventsContext, type GameEventModule } from './shared';
+import { insteadRemoved } from './cardVerbs';
+import { namedCards, names, onTable, stoppedByPlayer, type EntryEventsContext, type GameEventModule } from './shared';
 
 /**
- * The events of an effect's records: its exchanges (#2303), its examines and reveals (#2307), its
- * stops and unstops (#2315, #2347), its places (#2316), its takes into the hand (#2360), its destroys, discards and
- * kills (#2329), its returns to the hand (#2553), its removals from the game and of damage (#2297), its downloads (#2357), then its shuffles (#2356).
- * `played` names the cards the entry played from the draw deck, a download with `play`. Its draws are the draw module's
- * (#3296).
+ * The events of an effect's records: its stops and unstops (#2315, #2347). Its draws are the draw module's (#3296), and
+ * the card verbs' are in their module (#3302).
  */
-const recordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined, played?: ReadonlySet<string>): GameEvent[] => [
-  ...exchangedEventsOf(table, effect),
-  ...shownEventsOf(table, effect),
-  ...stoppedEventsOf(table, effect),
-  ...placedEventsOf(table, effect),
-  ...takenEventsOf(table, effect),
-  ...discardPileEventsOf(table, effect),
-  ...returnedEventsOf(table, effect),
-  ...skillGainedEventsOf(table, effect),
-  ...removedFromGameEventsOf(table, effect),
-  ...damageRemovedEventsOf(table, effect),
-  ...downloadedEventsOf(table, effect, played),
-  ...shuffledEventsOf(effect),
-];
+const recordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] => stoppedEventsOf(table, effect);
 
 // The events of the entry itself.
 function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: EntryEventsContext): GameEvent[] {
@@ -136,20 +107,14 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
     case 'counterLimit':
       return stoppedByPlayer(table, names(entry.stopped));
     case 'chargeCorrected':
-      return [
-        ...(entry.used?.effect === 'stop' && typeof entry.used.name === 'string'
-          ? [{ kind: 'stopped' as const, cards: [{ id: entry.used.id, name: entry.used.name }], byDilemma: false }]
-          : []),
-        // The cards a `discardTop` choice of the play discarded (#1744).
-        ...costTopDiscards(table, { discardedTop: entry.discarded }),
-      ];
+      return entry.used?.effect === 'stop' && typeof entry.used.name === 'string'
+        ? [{ kind: 'stopped' as const, cards: [{ id: entry.used.id, name: entry.used.name }], byDilemma: false }]
+        : [];
     case 'orderUsed':
       return [
         ...costKills(table, entry.cost?.killedPersonnel),
         ...stoppedByPlayer(table, costRecordStopped(entry.cost)),
         ...recordEvents(entry.effect),
-        ...costTopDiscards(table, entry.cost),
-        ...costHandDiscards(table, entry.cost, entry.card),
       ];
     case 'playEffect':
     case 'orderEffect':
@@ -162,32 +127,9 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
     case 'attemptAbilityUsed':
     case 'attemptAbilityEffect':
       return [
-        // An attempt ability's examine of the top dilemma (#2194, #2307): the card by its id alone.
-        ...(entry.examinedTop === true && typeof entry.dilemmaId === 'string'
-          ? [{ kind: 'cardsExamined' as const, from: 'dilemmaStack' as const, count: 1, ids: [entry.dilemmaId] }]
-          : []),
-        // Of the bottom dilemma (#2618).
-        ...(entry.examinedBottom === true && typeof entry.examinedId === 'string'
-          ? [{ kind: 'cardsExamined' as const, from: 'dilemmaStack' as const, count: 1, ids: [entry.examinedId] }]
-          : []),
-        // The verb gain (#2331): the target and each skill it gained, once (#2398).
-        ...(typeof entry.target === 'string'
-          ? skillGainedOf(
-              table,
-              namedCard(table, entry.target, onTable),
-              typeof entry.skill === 'string' && entry.skill ? [entry.skill] : names(entry.skills),
-            )
-          : []),
-        ...costTopDiscards(table, entry.cost),
-        ...costHandDiscards(table, entry.cost, entry.card),
         // The kill of its cost (#2841, Lyndsay Ballard Back From the Dead), after the others for an older save's records.
         ...costKills(table, entry.cost?.killedPersonnel),
       ];
-    // A revealed dilemma's destroy of events (#3309): heard as any destroy, Medical Teams' "When this event is destroyed".
-    case 'revealEventsDestroyed':
-      return recordEvents({
-        steps: [{ step: 'destroy', cards: names(entry.cards), ...(entry.placedOn ? { placedOn: entry.placedOn } : {}) }],
-      });
     case 'triggerUsed':
       return [
         ...costKills(table, entry.cost?.killedPersonnel),
@@ -199,8 +141,6 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
         ...exchangedOvercomeEvents(table, entry),
         ...unrevealedOvercomeEvents(table, entry),
         ...placedDilemmaKills(table, entry),
-        ...costTopDiscards(table, entry.cost),
-        ...costHandDiscards(table, entry.cost, String(entry.card ?? '')),
       ];
     default:
       return [];
@@ -209,5 +149,5 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
 
 export const unmovedEvents: GameEventModule = {
   fromEntry: (entry, table, context) => entryEvents(entry, table, context),
-  fromRecord: (table, effect, played) => recordEventsOf(table, effect, played),
+  fromRecord: (table, effect) => recordEventsOf(table, effect),
 };

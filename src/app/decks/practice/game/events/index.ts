@@ -9,6 +9,7 @@
 
 import type { GameEventKind, GameEventOf } from '../../../../../lib/triggers/model';
 import type { GameEventModule } from './shared';
+import { cardVerbsModule } from './cardVerbs';
 import { combatModule } from './combat';
 import { drawModule } from './draw';
 import { playModule } from './play';
@@ -25,11 +26,11 @@ type MovedModules = { [K in GameEventKind]?: GameEventModule<GameEventOf<K>> };
  * among the others; a moved kind's events follow. The plays and the draws (#3296) come before the turn's events, as they
  * did before their move, so a play or a draw that changes the segment still comes first. An event's address in a save is its kind and its count among the
  * events of that kind (#3260), so the order across kinds moves no address. Each module is listed once: a module of
- * several kinds (combat's seven, #3295; the turn's four, #3303; the play's two and the draw's two, #3296) would give its
- * events twice if the list were the lookup by kind.
+ * several kinds (combat's seven, #3295; the turn's four, #3303; the play's two and the draw's two, #3296; the card
+ * verbs' fourteen, #3302) would give its events twice if the list were the lookup by kind.
  */
 const modules = (): GameEventModule[] =>
-  [unmovedEvents, playModule, drawModule, turnModule, shipMovedModule, combatModule] as GameEventModule[];
+  [unmovedEvents, playModule, drawModule, turnModule, shipMovedModule, combatModule, cardVerbsModule] as GameEventModule[];
 
 /** The game half of each moved kind, by kind. */
 const modulesByKind = (): MovedModules => ({
@@ -49,6 +50,20 @@ const modulesByKind = (): MovedModules => ({
   aboutToPlay: playModule,
   drew: drawModule,
   aboutToDrawCard: drawModule,
+  exchanged: cardVerbsModule,
+  placed: cardVerbsModule,
+  taken: cardVerbsModule,
+  aboutToTake: cardVerbsModule,
+  cardsExamined: cardVerbsModule,
+  cardsRevealed: cardVerbsModule,
+  destroyed: cardVerbsModule,
+  discarded: cardVerbsModule,
+  returned: cardVerbsModule,
+  removedFromGame: cardVerbsModule,
+  damageRemoved: cardVerbsModule,
+  downloaded: cardVerbsModule,
+  shuffled: cardVerbsModule,
+  skillGained: cardVerbsModule,
 });
 
 /** The entries of the registry, in order. */

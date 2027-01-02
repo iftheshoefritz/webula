@@ -12,6 +12,7 @@
 
 import type { GameEventCard, GameEventKind, GameEventOf } from '../model';
 import type { EventSpec } from './contract';
+import { cardVerbsSpecs, type CardVerbsEventBodyOf } from './cardVerbs';
 import { combatSpecs, type CombatEventBodyOf } from './combat';
 import { drawSpecs, type DrawEventBodyOf } from './draw';
 import { playSpecs, type PlayEventBodyOf } from './play';
@@ -21,7 +22,7 @@ import { turnSpecs, type TurnEventBodyOf } from './turn';
 export type { EventSpec } from './contract';
 
 /** The shape of each kind moved into a module, by kind (#3257): `GameEventBody` of `../model.ts` joins them. */
-export interface EventBodyOf extends CombatEventBodyOf, TurnEventBodyOf, PlayEventBodyOf, DrawEventBodyOf {
+export interface EventBodyOf extends CombatEventBodyOf, TurnEventBodyOf, PlayEventBodyOf, DrawEventBodyOf, CardVerbsEventBodyOf {
   shipMoved: ShipMovedEvent;
 }
 
@@ -68,22 +69,7 @@ export const EVENT_SPECS: { [K in GameEventKind]: EventSpec<GameEventOf<K>> } = 
   attemptFailed: { step: 'attempt.failed', subjects: (e) => e.involved, missionIndex: atMission },
   shipMoved: shipMovedSpec,
   ...combatSpecs,
-  exchanged: { step: 'cards.exchanged', subjects: (e) => [...e.original, ...e.replacement] },
-  // Its `missionIndex` is not the event's mission (see above).
-  placed: { step: 'cards.placed', subjects: cards },
-  aboutToTake: { step: 'cards.aboutToTake', subjects: cards },
-  taken: { step: 'cards.taken', subjects: cards },
-  cardsExamined: { step: 'cards.examined', subjects: none },
-  cardsRevealed: { step: 'cards.revealed', subjects: cards },
-  destroyed: { step: 'cards.destroyed', subjects: cards },
-  returned: { step: 'cards.returned', subjects: cards },
-  // The discarded cards (#2958), "When you discard this personnel from the top of your deck".
-  discarded: { step: 'cards.discarded', subjects: (e) => e.cards ?? [] },
-  removedFromGame: { step: 'cards.removedFromGame', subjects: cards },
-  damageRemoved: { step: 'damage.removed', subjects: cards },
-  downloaded: { step: 'cards.downloaded', subjects: none },
-  shuffled: { step: 'cards.shuffled', subjects: none },
-  skillGained: { step: 'skill.gained', subjects: cards },
+  ...cardVerbsSpecs,
   stopped: { step: 'stopped', subjects: cards },
   unstopped: { step: 'unstopped', subjects: cards },
   killed: { step: 'killed', subjects: cards },

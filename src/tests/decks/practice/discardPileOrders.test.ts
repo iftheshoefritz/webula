@@ -9,7 +9,7 @@ import { gameLogText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { useEffectStages } from '../../../app/decks/practice/useEffectStages';
 import { isEffectStepRecord } from '../../../app/decks/practice/game/record/entries';
-import { removedFromGameEventsOf } from '../../../app/decks/practice/gameEvents';
+import { removedFromGameEventsOf } from '../../../app/decks/practice/game/events/cardVerbs';
 import { orderModelsOf } from '../../../lib/orderModels';
 import { cardData } from '../../fixtures/botFixtureTables';
 

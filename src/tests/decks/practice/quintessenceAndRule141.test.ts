@@ -9,7 +9,7 @@ import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleO
 import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
-import { exchangedEventsOf } from '../../../app/decks/practice/gameEvents';
+import { exchangedEventsOf } from '../../../app/decks/practice/game/events/cardVerbs';
 import { cardDefinitionOf } from '../../../lib/cards';
 import { cardData } from '../../fixtures/botFixtureTables';
 
