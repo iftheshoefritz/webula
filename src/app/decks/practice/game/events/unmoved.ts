@@ -1,6 +1,7 @@
 // The temporary entry of the registry of the game halves of the event kinds (#3257, #3184's Decision, point 4): every
 // event kind not moved into a module yet, read as before the modules. Its `fromEntry` gives the events of the entry
-// itself (the `switch` that was `entryEvents`); the turn events of the entry are the turn module's (#3303). Its
+// itself (the `switch` that was `entryEvents`); the turn events of the entry are the turn module's (#3303), its plays
+// the play module's and its draws the draw module's (#3296). Its
 // `fromRecord` gives the events of an effect's records, the list that was `effectRecordEventsOf`. A reader that gives
 // several kinds stays whole here until its last kind moves.
 //
@@ -12,7 +13,6 @@ import type { GameEvent } from '../../../../../lib/triggers/model';
 import { costRecordStopped, moveEffects, type PlayEffectRecord, type RecordEntry } from '../record/entries';
 import type { TableState } from '../../tableReducer';
 import {
-  aboutToPlayEvents,
   attemptEvent,
   chosenEvent,
   completedEvent,
@@ -22,7 +22,6 @@ import {
   damageRemovedEventsOf,
   discardPileEventsOf,
   downloadedEventsOf,
-  drewEventsOf,
   endedOvercomeEvents,
   exchangedEventsOf,
   exchangedOvercomeEvents,
@@ -30,11 +29,9 @@ import {
   insteadKilled,
   insteadRemoved,
   insteadStopped,
-  interruptPlayedEvents,
   movedOvercomeEvents,
   placedDilemmaKills,
   placedEventsOf,
-  playedEvents,
   removedFromGameEventsOf,
   resolvedEvents,
   resolvedOvercomeEvents,
@@ -51,13 +48,13 @@ import {
 import { namedCard, namedCards, names, onTable, stoppedByPlayer, type EntryEventsContext, type GameEventModule } from './shared';
 
 /**
- * The events of an effect's records: its draws (#2355), its exchanges (#2303), its examines and reveals (#2307), its
+ * The events of an effect's records: its exchanges (#2303), its examines and reveals (#2307), its
  * stops and unstops (#2315, #2347), its places (#2316), its takes into the hand (#2360), its destroys, discards and
  * kills (#2329), its returns to the hand (#2553), its removals from the game and of damage (#2297), its downloads (#2357), then its shuffles (#2356).
- * `played` names the cards the entry played from the draw deck, a download with `play`.
+ * `played` names the cards the entry played from the draw deck, a download with `play`. Its draws are the draw module's
+ * (#3296).
  */
 const recordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined, played?: ReadonlySet<string>): GameEvent[] => [
-  ...drewEventsOf(effect),
   ...exchangedEventsOf(table, effect),
   ...shownEventsOf(table, effect),
   ...stoppedEventsOf(table, effect),
@@ -76,14 +73,13 @@ const recordEventsOf = (table: TableState, effect: PlayEffectRecord | null | und
 function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: EntryEventsContext): GameEvent[] {
   switch (entry.kind) {
     case 'move': {
+      // A held play (#2057) has not landed yet: its prevents answer it first, in the play module (#3296).
+      if (entry.held === true) return [];
       const moves = Array.isArray(entry.moves) ? entry.moves : [];
-      // A held play (#2057) has not landed yet: its prevents answer it first.
-      if (entry.held === true) return aboutToPlayEvents(table, moves);
       // The cards the entry played from the draw deck: a download with `play` (#1811).
       const fromDeck = new Set(moves.flatMap((m) => (m?.from?.kind === 'drawDeck' ? names(m.cards) : [])));
       return [
         ...moves.flatMap((m) => [
-          ...playedEvents(table, m),
           ...movedOvercomeEvents(table, m),
           // A "when you play" effect's exchange (#2303), examine or reveal (#2307).
           ...(Array.isArray(m?.cards) ? moveEffects(m) : []).flatMap((e) => recordEvents(e, fromDeck)),
@@ -92,15 +88,6 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
         ...recordEvents(entry.effectOf?.effect, fromDeck),
       ];
     }
-    case 'draw':
-      // A solo draw of the choice gives no event of its own (#2657): step 2.c holds once the whole draw is done
-      // (`drawnDilemmasEventOf`).
-      if (entry.from === 'dilemmaPile') return [];
-      // A held counter draw (#2439) has not drawn yet: its responses answer it first.
-      if (entry.held === true) return [{ kind: 'aboutToDrawCard', count: 1 }];
-      return entry.to === 'hand' ? [{ kind: 'drew', count: 1 }] : [];
-    case 'openingHand':
-      return [{ kind: 'drew', count: typeof entry.count === 'number' ? entry.count : 0, opening: true }];
     case 'attemptStarted':
       return [attemptEvent(table, entry.mission, entry.bot === true)];
     case 'botAttempt':
@@ -161,7 +148,6 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
         ...costKills(table, entry.cost?.killedPersonnel),
         ...stoppedByPlayer(table, costRecordStopped(entry.cost)),
         ...recordEvents(entry.effect),
-        ...(entry.played ? interruptPlayedEvents(table, entry.id, entry.card) : []),
         ...costTopDiscards(table, entry.cost),
         ...costHandDiscards(table, entry.cost, entry.card),
       ];
@@ -192,8 +178,6 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
               typeof entry.skill === 'string' && entry.skill ? [entry.skill] : names(entry.skills),
             )
           : []),
-        // The play of an interrupt from the hand by its use (#2675), as an order's or a response's (#2596).
-        ...(entry.kind === 'attemptAbilityUsed' && entry.played === 'discarded' ? interruptPlayedEvents(table, entry.id, entry.card) : []),
         ...costTopDiscards(table, entry.cost),
         ...costHandDiscards(table, entry.cost, entry.card),
         // The kill of its cost (#2841, Lyndsay Ballard Back From the Dead), after the others for an older save's records.
@@ -215,9 +199,6 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
         ...exchangedOvercomeEvents(table, entry),
         ...unrevealedOvercomeEvents(table, entry),
         ...placedDilemmaKills(table, entry),
-        ...(entry.cost?.played && typeof entry.target?.source === 'string'
-          ? interruptPlayedEvents(table, entry.target.source, String(entry.card ?? ''))
-          : []),
         ...costTopDiscards(table, entry.cost),
         ...costHandDiscards(table, entry.cost, String(entry.card ?? '')),
       ];

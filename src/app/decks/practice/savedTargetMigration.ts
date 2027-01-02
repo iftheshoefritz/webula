@@ -15,7 +15,6 @@ import { triggerRowsOf } from '../../../lib/triggers';
 import { STEP_OF_EVENT, type GameEvent, type GameEventSegment } from '../../../lib/triggers/model';
 import { cardDisplayName } from '../../../lib/cardCount';
 import {
-  aboutToPlayEvents,
   attemptEvent,
   chosenEvent,
   completedEvent,
@@ -26,7 +25,6 @@ import {
   damageRemovedEventsOf,
   discardPileEventsOf,
   downloadedEventsOf,
-  drewEventsOf,
   endedOvercomeEvents,
   exchangedEventsOf,
   exchangedOvercomeEvents,
@@ -34,11 +32,9 @@ import {
   insteadKilled,
   insteadRemoved,
   insteadStopped,
-  interruptPlayedEvents,
   movedOvercomeEvents,
   placedDilemmaKills,
   placedEventsOf,
-  playedEvents,
   removedFromGameEventsOf,
   resolvedEvents,
   resolvedOvercomeEvents,
@@ -51,10 +47,11 @@ import {
   stoppedEventsOf,
   takenEventsOf,
   unrevealedOvercomeEvents,
-  withAttemptInProgress,
 } from './gameEvents';
 import { combatEventsOf } from './game/events/combat';
-import { namedCard, namedCards, names, onTable, stoppedByPlayer } from './game/events/shared';
+import { drewEventsOf } from './game/events/draw';
+import { aboutToPlayEvents, interruptPlayedEvents, playedEvents } from './game/events/play';
+import { namedCard, namedCards, names, onTable, stoppedByPlayer, withAttemptInProgress } from './game/events/shared';
 import { shipMovedEvents } from './game/events/shipMoved';
 import {
   costRecordStopped,

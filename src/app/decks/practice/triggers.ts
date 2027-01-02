@@ -9,6 +9,7 @@ import { missions, personnel, type TableView, type ViewCard } from '../../../lib
 import { presentWithSource } from '../../../lib/triggers/titles/aboutTo';
 import {
   eventMissionIndex,
+  eventPerSubject,
   eventSubjects,
   namesEventSubject,
   onRevealedCard,
@@ -728,10 +729,12 @@ export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' 
     const context: TriggerContext = { view: tableViewOf(table), source: source ? viewCardOf(source) : null };
     return event.involved.filter((id) => eventPasses(row, { ...event, involved: [id] }, context, source?.id));
   }
-  if (event.kind === 'played' && namesEventSubject(row)) {
-    // Eleven of Eighteen Augmentation Drone (#2950): "that interrupt", the played card, when the row's filter takes it.
+  // A kind whose spec gives its subjects one by one (#3296): each whose narrowed event the row's filter takes. Eleven of
+  // Eighteen Augmentation Drone (#2950): "that interrupt", the played card of a `played` event.
+  const perSubject = namesEventSubject(row) ? eventPerSubject(event) : undefined;
+  if (perSubject) {
     const context: TriggerContext = { view: tableViewOf(table), source: source ? viewCardOf(source) : null };
-    return event.card.id && eventPasses(row, event, context, source?.id) ? [event.card.id] : [];
+    return perSubject.flatMap((s) => (eventPasses(row, s.event, context, source?.id) ? [s.id] : []));
   }
   if (event.kind !== 'aboutTo') return [];
   const view = tableViewOf(table);

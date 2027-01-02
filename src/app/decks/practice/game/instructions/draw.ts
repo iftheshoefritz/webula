@@ -11,7 +11,7 @@
 //
 // The records keep the shapes the kind wrote before the verb, so a saved game's log and its replays read the same: a
 // lead draw is `draw` with the count it drew (and the personnel of a cost count), and a draw after the first instruction of its
-// stage is the tail's `drew`. `drewEventsOf` (`gameEvents.ts`) reads them back as `drew`, as the manual Draw gives it.
+// stage is the tail's `drew`. `drewEventsOf` (`game/events/draw.ts`) reads them back as `drew`, as the manual Draw gives it.
 
 import {
   type CardSelector,

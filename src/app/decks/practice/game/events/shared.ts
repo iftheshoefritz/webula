@@ -128,3 +128,15 @@ export const names = (value: unknown): string[] => (Array.isArray(value) ? value
  */
 export const stoppedByPlayer = (table: TableState, cards: string[]): GameEvent[] =>
   cards.length ? [{ kind: 'stopped', cards: namedCards(table, cards, onTable), byDilemma: false }] : [];
+
+// A stop while an attempt is in progress names it (#2643): the table after the entry still holds the attempt, which the
+// end of the attempt has cleared before its fail's stop. A kill names it too (#2866, #2882): the personnel a
+// dilemma killed stood in that group. A play names it too (#2950): K'rad's "When you play an interrupt, if this
+// personnel is attempting a mission". The loop stamps every module's events with it, and the frozen migration of
+// `savedTargetMigration.ts` its own, so a module gives its events unstamped.
+export function withAttemptInProgress(table: TableState, events: GameEvent[]): GameEvent[] {
+  const { attempt } = table;
+  if (!attempt) return events;
+  const at = { missionIndex: attempt.missionIndex, ...(attempt.shipId ? { shipId: attempt.shipId } : {}) };
+  return events.map((e) => (e.kind === 'stopped' || e.kind === 'killed' || e.kind === 'played' ? { ...e, attempt: at } : e));
+}
