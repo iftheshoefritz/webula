@@ -2,7 +2,7 @@ import { defineCard } from '../model';
 import { drawPerMission } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
 import { triggered } from '../actionAbilities';
-import { firstTurn } from '../../triggers/titles/turnStart';
+import { firstTurn } from '../../triggers/events/turn';
 import { commands } from '../../tableView';
 
 // The first-turn cards of the hand (#2148): each one's use discards it. Unicomplex, Ferenginar and Qo'noS are

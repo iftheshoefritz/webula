@@ -2,7 +2,7 @@ import { defineCard } from '../model';
 import { revealCards, mayShuffleHandIntoDeckUnless, draw } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
 import { triggered } from '../actionAbilities';
-import { firstTurn } from '../../triggers/titles/turnStart';
+import { firstTurn } from '../../triggers/events/turn';
 
 export default defineCard('Briori Sector Investigate Corrosion', [
   // The reveal runs at the take and the log names the revealed cards: the solo table has no opponent to see them.

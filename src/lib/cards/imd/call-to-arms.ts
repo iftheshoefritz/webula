@@ -1,7 +1,6 @@
 import { defineCard } from '../model';
-import { score } from '../../effectSteps';
+import { COST_4_OR_MORE, score } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
-import { COST_4_OR_MORE } from '../../triggers/titles/turnStart';
 import { triggered } from '../actionAbilities';
 import { wonInvolving } from '../../triggers/events/combat';
 
