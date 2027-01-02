@@ -61,23 +61,7 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   mission slot and the action's index in the dilemma's list. The "When … is about to be …" responses wait for it, and
  *   no subscriber of `stopped`, `killed` or `brigged` hears it. "In the case of dilemmas, "prevent" response actions
  *   can be taken before or after any action of the dilemma" (Glossary › actions › Response actions, p. 15);
- * - `dilemmaOvercome`: a dilemma overcome (#2168, part A of #2087), once it is beneath the attempted mission: "4. Overcoming
- *   Dilemmas a. After all dilemma actions are processed, if the Active Player has not been instructed to place it
- *   somewhere, it is overcome." (Rulebook v4, Glossary › attempting missions, p. 16). The dilemma, the mission slot,
- *   `how` (`OvercomeHow`), `prevented`, the card that prevented it, and, for a bot's Resolve, the personnel its ops
- *   killed and stopped, by name. A dilemma placed anywhere else gives none;
- * - `aboutToOvercome`: the overcome of the faced dilemma, pending (#2170, part C of #2087): "When … about to be
- *   overcome" responses answer it, and one may place the dilemma elsewhere instead, so that it is not overcome. In a bot
- *   game, while the next action of the dilemma's Resolve is its `overcome`; in a solo game, while the attempt faces the
- *   face-up top dilemma of the stack, before the player moves it. The dilemma, the mission slot, `bot` in a bot game, and
- *   `action`, the index of the overcome in the dilemma's list (0 in a solo game). No entry gives it
- *   (`aboutToOvercomeEventOf`);
- * - `aboutToReturn`: the return of the faced dilemma to the dilemma pile, pending (#2491): "When a dilemma is about to be
- *   returned to a dilemma pile during a mission attempt in which it was faced", and a response may place it elsewhere
- *   instead. Only in a bot game, while the next action of the dilemma's Resolve is its own `return`: in a solo game the
- *   player moves the dilemma by hand. The dilemma, the mission slot, `action`, the index of the return in the
- *   dilemma's list, and `personnel`, the unstopped personnel facing it (#2621), as `facingDilemma` lists them. No entry
- *   gives it (`aboutToReturnEventOf`);
+ * - `dilemmaOvercome`, `aboutToOvercome`, `aboutToReturn`: in their module, `events/dilemmaOvercome.ts` (#3301);
  * - `stopped`, `killed`, `brigged`, `commandLost`, `unstopped`: in their module, `events/personnelRemoved.ts` (#3297);
  * - `shipMoved`: in its module, `events/shipMoved.ts` (#3257);
  * - `combatBegan`, `inCombat`, `combatResult`, `combatEnded`, `engagementBegan`, `engagementResult`, `engagementEnded`:
@@ -120,17 +104,6 @@ type GameEventBody =
     }
   | { kind: 'dilemmaResolved'; dilemma: GameEventCard }
   | { kind: 'facingDilemma'; dilemma: GameEventCard; missionIndex: number; personnel: GameEventCard[] }
-  | {
-      kind: 'dilemmaOvercome';
-      dilemma: GameEventCard;
-      missionIndex: number;
-      how: OvercomeHow;
-      prevented?: string;
-      killed?: string[];
-      stopped?: string[];
-    }
-  | { kind: 'aboutToOvercome'; dilemma: GameEventCard; missionIndex: number; action: number; bot?: true }
-  | { kind: 'aboutToReturn'; dilemma: GameEventCard; missionIndex: number; action: number; personnel: GameEventCard[] }
   | {
       kind: 'aboutTo';
       op: AboutToOp;
@@ -178,16 +151,7 @@ export interface RevealedDilemmaFacts {
   readonly requirementsUnmet: boolean;
 }
 
-/**
- * How a dilemma was overcome (#2087): `faced`, after all its actions (4.a); or not faced, as "2. Execute Orders" ›
- * "Facing Dilemmas" lists (p. 12): `noOneLeft`, "If all the personnel you have attempting a mission are killed,
- * stopped, or otherwise removed … the remaining dilemmas in your opponent's dilemma stack are overcome"; `copy`, a
- * second copy of a dilemma in the stack; `wrongType`, a dilemma of the wrong mission type; `overCost`, a dilemma whose
- * cost takes the total past what may be spent, "along with any remaining dilemmas". The table gives no `copy` or
- * `wrongType` yet: it never pulls those from a stack on its own. `exchanged` (#2170): the dilemma a "When … about to
- * be overcome" response exchanged for the faced one, The Trial Never Ended's "(The new dilemma is overcome.)".
- */
-export type OvercomeHow = 'faced' | 'noOneLeft' | 'copy' | 'wrongType' | 'overCost' | 'exchanged';
+export type { OvercomeHow } from './events/dilemmaOvercome';
 
 /** The op of a pending action of a dilemma (#2076), as the Resolve names it. */
 export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'holdInCore' | 'returnToHand' | 'topOfDeck';

@@ -17,6 +17,7 @@ import { attemptEndSpecs, type AttemptEndEventBodyOf } from './attemptEnd';
 import { attemptStartSpecs, type AttemptStartEventBodyOf } from './attemptStart';
 import { cardVerbsSpecs, type CardVerbsEventBodyOf } from './cardVerbs';
 import { combatSpecs, type CombatEventBodyOf } from './combat';
+import { dilemmaOvercomeSpecs, type DilemmaOvercomeEventBodyOf } from './dilemmaOvercome';
 import { drawSpecs, type DrawEventBodyOf } from './draw';
 import { missionCompletedSpecs, type MissionCompletedEventBodyOf } from './missionCompleted';
 import { personnelRemovedSpecs, type PersonnelRemovedEventBodyOf } from './personnelRemoved';
@@ -37,7 +38,8 @@ export interface EventBodyOf
     AttemptStartEventBodyOf,
     MissionCompletedEventBodyOf,
     AttemptEndEventBodyOf,
-    PersonnelRemovedEventBodyOf {
+    PersonnelRemovedEventBodyOf,
+    DilemmaOvercomeEventBodyOf {
   shipMoved: ShipMovedEvent;
 }
 
@@ -70,9 +72,7 @@ export const EVENT_SPECS: { [K in GameEventKind]: EventSpec<GameEventOf<K>> } = 
   dilemmaResolved: { step: 'dilemma.resolved', subjects: dilemma },
   facingDilemma: { step: 'dilemma.action', subjects: personnel, missionIndex: atMission },
   aboutTo: { step: 'dilemma.action', subjects: cards, missionIndex: atMission },
-  aboutToOvercome: { step: 'dilemma.aboutToOvercome', subjects: dilemma, missionIndex: atMission },
-  aboutToReturn: { step: 'dilemma.aboutToReturn', subjects: dilemma, missionIndex: atMission },
-  dilemmaOvercome: { step: 'dilemma.overcome', subjects: dilemma, missionIndex: atMission },
+  ...dilemmaOvercomeSpecs,
   ...missionCompletedSpecs,
   ...attemptEndSpecs,
   shipMoved: shipMovedSpec,
