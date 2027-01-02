@@ -39,6 +39,8 @@ export interface Extras {
   raisesRequirements?: DilemmaModel['raisesRequirements'];
   /** What the player may do when it is revealed (#3309). */
   revealOffer?: DilemmaModel['revealOffer'];
+  /** What it adds to the cost of a prevent of a stop while it lies in the player's core (#3289). */
+  preventStopCost?: DilemmaModel['preventStopCost'];
 }
 
 /** The `noChoice` of a title whose player's choice follows a roll the table does not check yet (#1593). The player
