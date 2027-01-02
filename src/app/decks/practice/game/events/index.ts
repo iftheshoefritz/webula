@@ -9,6 +9,7 @@
 
 import type { GameEventKind, GameEventOf } from '../../../../../lib/triggers/model';
 import type { GameEventModule } from './shared';
+import { combatModule } from './combat';
 import { shipMovedModule } from './shipMoved';
 import { unmovedEvents } from './unmoved';
 
@@ -19,18 +20,28 @@ type MovedModules = { [K in GameEventKind]?: GameEventModule<GameEventOf<K>> };
 /**
  * The entries, in the order their events join. `unmoved` is first, so that each kind not moved yet keeps its place
  * among the others; a moved kind's events follow. An event's address in a save is its kind and its count among the
- * events of that kind (#3260), so the order across kinds moves no address.
+ * events of that kind (#3260), so the order across kinds moves no address. Each module is listed once: a module of
+ * several kinds (combat's seven, #3295) would read its records twice if the list were the lookup by kind.
  */
-const modules = (): { unmoved: GameEventModule } & MovedModules => ({
-  unmoved: unmovedEvents,
+const modules = (): GameEventModule[] => [unmovedEvents, shipMovedModule, combatModule] as GameEventModule[];
+
+/** The game half of each moved kind, by kind. */
+const modulesByKind = (): MovedModules => ({
   shipMoved: shipMovedModule,
+  combatBegan: combatModule,
+  inCombat: combatModule,
+  combatResult: combatModule,
+  combatEnded: combatModule,
+  engagementBegan: combatModule,
+  engagementResult: combatModule,
+  engagementEnded: combatModule,
 });
 
 /** The entries of the registry, in order. */
-export const eventModules = (): GameEventModule[] => Object.values(modules()) as GameEventModule[];
+export const eventModules = (): GameEventModule[] => modules();
 
 /** The game half of `kind`, where it has moved into one; none for a kind of `unmoved`, or one the code does not know. */
 export function eventModuleOf<K extends GameEventKind>(kind: K): GameEventModule<GameEventOf<K>> | undefined {
-  const all: MovedModules = modules();
+  const all = modulesByKind();
   return Object.prototype.hasOwnProperty.call(all, kind) ? (all[kind] as GameEventModule<GameEventOf<K>>) : undefined;
 }

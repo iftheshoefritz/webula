@@ -15,7 +15,6 @@ import {
   aboutToPlayEvents,
   attemptEvent,
   chosenEvent,
-  combatEventsOf,
   completedEvent,
   costHandDiscards,
   costKills,
@@ -45,12 +44,11 @@ import {
   shuffledEventsOf,
   skillGainedEventsOf,
   skillGainedOf,
-  stoppedByPlayer,
   stoppedEventsOf,
   takenEventsOf,
   unrevealedOvercomeEvents,
 } from '../../gameEvents';
-import { namedCard, namedCards, names, onTable, type EntryEventsContext, type GameEventModule } from './shared';
+import { namedCard, namedCards, names, onTable, stoppedByPlayer, type EntryEventsContext, type GameEventModule } from './shared';
 
 /**
  * The events of an effect's records: its draws (#2355), its exchanges (#2303), its examines and reveals (#2307), its
@@ -63,7 +61,6 @@ const recordEventsOf = (table: TableState, effect: PlayEffectRecord | null | und
   ...exchangedEventsOf(table, effect),
   ...shownEventsOf(table, effect),
   ...stoppedEventsOf(table, effect),
-  ...combatEventsOf(table, effect),
   ...placedEventsOf(table, effect),
   ...takenEventsOf(table, effect),
   ...discardPileEventsOf(table, effect),
@@ -202,6 +199,11 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
         // The kill of its cost (#2841, Lyndsay Ballard Back From the Dead), after the others for an older save's records.
         ...costKills(table, entry.cost?.killedPersonnel),
       ];
+    // A revealed dilemma's destroy of events (#3309): heard as any destroy, Medical Teams' "When this event is destroyed".
+    case 'revealEventsDestroyed':
+      return recordEvents({
+        steps: [{ step: 'destroy', cards: names(entry.cards), ...(entry.placedOn ? { placedOn: entry.placedOn } : {}) }],
+      });
     case 'triggerUsed':
       return [
         ...costKills(table, entry.cost?.killedPersonnel),

@@ -343,6 +343,10 @@ function ownEntryText(entry: RecordEntry): string {
       return `${entry.card}: ${entry.dilemma} selected again, and ${entry.card} went to the discard pile`;
     case 'pickReplaced':
       return `${entry.card}: replaced ${entry.from} with ${entry.to} in the selection of ${entry.dilemma}, and ${entry.card} went to the discard pile`;
+    case 'revealEventsDestroyed':
+      return entry.cards.length
+        ? `${entry.dilemma}: destroyed ${entry.cards.join(', ')}, to the discard pile`
+        : `${entry.dilemma}: destroyed no event`;
     case 'cardNamed':
       return `${entry.card}${typeof entry.on === 'string' ? ` on ${entry.on}` : ''} named ${entry.named}`;
     case 'flip': {

@@ -1,7 +1,7 @@
 import { joinEngagement } from '../../effectSteps';
 import { defineCard } from '../model';
 import { triggerRow } from '../../triggers/model';
-import { engagementBeganAboard } from '../../triggers/titles/combat';
+import { engagementBeganAboard } from '../../triggers/events/combat';
 import { triggered } from '../actionAbilities';
 
 // Kurn Squadron Commander (#2726): the same verb join, on the ship he is aboard, at the mission of the engagement.

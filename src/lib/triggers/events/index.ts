@@ -12,12 +12,13 @@
 
 import type { GameEventCard, GameEventKind, GameEventOf } from '../model';
 import type { EventSpec } from './contract';
+import { combatSpecs, type CombatEventBodyOf } from './combat';
 import { shipMovedSpec, type ShipMovedEvent } from './shipMoved';
 
 export type { EventSpec } from './contract';
 
 /** The shape of each kind moved into a module, by kind (#3257): `GameEventBody` of `../model.ts` joins them. */
-export interface EventBodyOf {
+export interface EventBodyOf extends CombatEventBodyOf {
   shipMoved: ShipMovedEvent;
 }
 
@@ -65,13 +66,7 @@ export const EVENT_SPECS: { [K in GameEventKind]: EventSpec<GameEventOf<K>> } = 
   aboutToFail: { step: 'attempt.aboutToFail', subjects: cards, missionIndex: atMission },
   attemptFailed: { step: 'attempt.failed', subjects: (e) => e.involved, missionIndex: atMission },
   shipMoved: shipMovedSpec,
-  combatBegan: { step: 'combat.begins', subjects: personnel, missionIndex: atMission },
-  inCombat: { step: 'combat.inProgress', subjects: personnel, missionIndex: atMission },
-  combatResult: { step: 'combat.result', subjects: personnel, missionIndex: atMission },
-  combatEnded: { step: 'combat.ends', subjects: personnel, missionIndex: atMission },
-  engagementBegan: { step: 'engagement.begins', subjects: (e) => [...e.ships, ...e.personnel], missionIndex: atMission },
-  engagementResult: { step: 'engagement.result', subjects: (e) => [...e.ships, ...e.personnel], missionIndex: atMission },
-  engagementEnded: { step: 'engagement.ends', subjects: (e) => [...e.ships, ...e.personnel], missionIndex: atMission },
+  ...combatSpecs,
   exchanged: { step: 'cards.exchanged', subjects: (e) => [...e.original, ...e.replacement] },
   // Its `missionIndex` is not the event's mission (see above).
   placed: { step: 'cards.placed', subjects: cards },

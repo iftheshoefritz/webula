@@ -631,6 +631,13 @@ export interface DilemmaModel {
    */
   raisesRequirements?: RequirementRaise;
   /**
+   * What the player may do when it is revealed, before its Resolve (#3309): `'destroyCoreEvents'`, destroy any number of
+   * the events in their core (Kobayashi Maru Scenario). A field and not a play: the table offers it at the reveal and holds
+   * the Resolve until the player destroys or skips (`revealOfferOf`), and the Resolve then reads the core as it stands.
+   * The bot's search and its label read the core as it is and do not predict the destroy.
+   */
+  revealOffer?: 'destroyCoreEvents';
+  /**
    * While it lies in the player's core in a bot game, what each use of a prevent of a dilemma's pending stop by a card
    * the player owns costs on top of its own cost (#3289, Ki-ty-ha's "you must discard a card from hand to prevent that
    * stop"): a discard of these cards from hand. Each copy in the core adds its own. A field and not a hook, as

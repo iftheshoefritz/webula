@@ -325,6 +325,12 @@ export const PRACTICE_BOT_REQUIRED_SKILL_TSV = BOT_REQUIRED_SKILL_CREW.map((titl
 // requirements for a personnel present for him. The score starts at 0: raise it first.
 export const BOT_MISSION_SKILLS_CREW = ['Melora Pazlar Independent Personality', 'Richard Galen Legendary Archaeologist'];
 export const PRACTICE_BOT_MISSION_SKILLS_TSV = BOT_MISSION_SKILLS_CREW.map((title) => `1\t${title}`).join('\n');
+// The cards `?fixture=bot-kobayashi` (#3309) adds to the `?fixture=bot` table: Alvera Tree Ritual, a Ritual event, and
+// Astrometrics Lab and Line of Defense, two events with no Ritual keyword, at the end of the core, facing Kobayashi Maru
+// Scenario. Its reveal offers to destroy any of the three; the Resolve then kills one personnel for each non-Ritual
+// event left, two with none destroyed.
+export const BOT_KOBAYASHI_CORE = ['Alvera Tree Ritual', 'Astrometrics Lab', 'Line of Defense'];
+export const PRACTICE_BOT_KOBAYASHI_TSV = BOT_KOBAYASHI_CORE.map((title) => `1\t${title}`).join('\n');
 
 // The cards `?fixture=bot-resolve-return` (#2492) adds to the `?fixture=bot` table: Playing by the Rules at the end of
 // the core, and Altman, a [Fed] personnel with no game text, at the end of the hand, the non-[Bor] personnel its use

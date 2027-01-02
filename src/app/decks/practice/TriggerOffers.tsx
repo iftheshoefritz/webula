@@ -31,8 +31,10 @@ import { SAFE_INSET_CSS } from '../../../hooks/useSafeAreaInsets';
 import Button from '../../../components/Button';
 import Popover from '../../../components/Popover';
 import CardImage from '../../../components/CardImage';
+import ChoiceOption from '../../../components/ChoiceOption';
 import CountBadge from './CountBadge';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
+import { cardDisplayName } from '../../../lib/cardCount';
 import { NO_CALLOUT_STYLE, useCardHold } from './useCardHold';
 import type { CardInstance } from './tableReducer';
 import { eventAddressKey } from './game/record/entries';
@@ -271,6 +273,109 @@ export function TriggerOffers({
                   )}
                 </div>
               </div>
+            ))}
+          </div>
+        </Popover>
+      )}
+    </>
+  );
+}
+
+// The revealed dilemma's own reveal offer (#3309, `revealOfferOf`): Kobayashi Maru Scenario's "you may destroy any number
+// of events in your core". It shows as the stack of the offers above, with the dilemma's image in front, and opens by
+// itself, dimmed, since the Resolve waits on it. The events of the core are card images the player picks (`ChoiceOption`
+// `image`), with no name and no text (#3258); Destroy sends the picked ones to the discard pile, and Skip destroys none.
+export function RevealEventsOffer({
+  dilemma,
+  events,
+  hidden,
+  escapeActive,
+  onDestroy,
+}: {
+  dilemma: CardInstance;
+  events: CardInstance[];
+  hidden: boolean;
+  escapeActive: boolean;
+  // The picked events' ids; none is the Skip.
+  onDestroy: (ids: string[]) => void;
+}) {
+  const [open, setOpen] = useState(true);
+  const [picked, setPicked] = useState<string[]>([]);
+  const anchor = useAnchorAbovePile(true);
+  const right = anchor ? `${anchor.right}px` : `calc(0.5rem + ${SAFE_INSET_CSS.right})`;
+  const bottom = anchor ? `${anchor.bottom}px` : '30%';
+  const hiddenStyle: React.CSSProperties = {
+    visibility: hidden ? 'hidden' : 'visible',
+    pointerEvents: hidden ? 'none' : undefined,
+  };
+  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const kept = picked.filter((id) => events.some((c) => c.id === id));
+  return (
+    <>
+      <div
+        data-testid="reveal-offer-stack"
+        className={`fixed ${LAYER_TRIGGER_OFFERS} animate-fade-in`}
+        style={{ right, bottom, width: STACK_WIDTH, height: FRONT_HEIGHT, ...hiddenStyle }}
+      >
+        <button
+          type="button"
+          data-testid="reveal-offer-open"
+          aria-label={`Show ${cardDisplayName(dilemma.card)}: destroy events`}
+          aria-expanded={open}
+          className="absolute right-0 top-0 block rounded-sm border-2 border-amber-400 shadow-lg focus:outline-hidden"
+          style={{ width: FRONT_WIDTH + 4, height: FRONT_HEIGHT + 4, margin: -2 }}
+          onClick={() => setOpen(true)}
+        >
+          <HeldCardImage instance={dilemma} width={FRONT_WIDTH} height={FRONT_HEIGHT} />
+        </button>
+      </div>
+      {open && (
+        <Popover
+          onClose={() => setOpen(false)}
+          label={`${cardDisplayName(dilemma.card)}: destroy events`}
+          backdropLabel="Close the events"
+          title="Destroy events"
+          titleClassName="min-w-0 flex-1 truncate text-3xs font-semibold uppercase tracking-[0.08em] text-amber-300"
+          layer={LAYER_TRIGGER_OFFERS}
+          right={right}
+          bottom={`calc(0.5rem + ${SAFE_INSET_CSS.bottom})`}
+          dim
+          hidden={hidden}
+          escapeActive={escapeActive}
+          testId="reveal-offer"
+          backdropTestId="reveal-offer-backdrop"
+          scroll={false}
+          footer={
+            <div className="flex items-center justify-end gap-2 px-1">
+              <Button variant="secondary" size="sm" data-testid="reveal-offer-skip" className="h-7 shrink-0" onClick={() => onDestroy([])}>
+                Skip
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                data-testid="reveal-offer-destroy"
+                className="h-7 shrink-0"
+                disabled={!kept.length}
+                onClick={() => onDestroy(kept)}
+              >
+                Destroy
+              </Button>
+            </div>
+          }
+        >
+          <div className="flex min-h-0 gap-2 overflow-auto">
+            {events.map((event) => (
+              <ChoiceOption
+                key={event.id}
+                variant="image"
+                selected={kept.includes(event.id)}
+                data-testid="reveal-offer-event"
+                data-card-id={event.id}
+                aria-label={cardDisplayName(event.card)}
+                onClick={() => toggle(event.id)}
+              >
+                <HeldCardImage instance={event} width={OPEN_WIDTH} height={OPEN_HEIGHT} />
+              </ChoiceOption>
             ))}
           </div>
         </Popover>
