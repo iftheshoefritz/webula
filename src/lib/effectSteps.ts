@@ -485,6 +485,9 @@ export interface DownloadTest {
   shipOf?: string[];
 }
 
+/** "A card that has a cost of 4 or more", as a download, a discard or a win involving cards tests it (#1904, #2651). */
+export const COST_4_OR_MORE: DownloadTest[] = [{ costAtLeast: 4 }];
+
 /**
  * A selector of cards that a row names (#2315), read by the interpreter when the stage runs (`selectedCardsOf`,
  * `game/instructions/stop.ts`):

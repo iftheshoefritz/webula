@@ -2,6 +2,7 @@ import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { eventModuleOf, eventModules } from '../../../app/decks/practice/game/events';
 import { combatModule } from '../../../app/decks/practice/game/events/combat';
 import { shipMovedModule } from '../../../app/decks/practice/game/events/shipMoved';
+import { turnModule } from '../../../app/decks/practice/game/events/turn';
 import { unmovedEvents } from '../../../app/decks/practice/game/events/unmoved';
 import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
@@ -80,7 +81,7 @@ describe('the game half of shipMoved (#3257)', () => {
 
 describe('the registry of the game halves of the event kinds (#3257)', () => {
   it('holds unmoved first, then the moved kinds', () => {
-    expect(eventModules()).toEqual([unmovedEvents, shipMovedModule, combatModule]);
+    expect(eventModules()).toEqual([unmovedEvents, turnModule, shipMovedModule, combatModule]);
   });
 
   it('gives no module for a kind not moved yet, nor for a name that is no kind', () => {
@@ -89,7 +90,7 @@ describe('the registry of the game halves of the event kinds (#3257)', () => {
   });
 
   // Before #3257 the ship's move came before the change of segment; its address, the first `shipMoved`, is the same.
-  it("joins a move's events with the ship moved after unmoved's, the change of segment included", () => {
+  it("joins a move's events with the ship moved after the change of segment", () => {
     expect(gameEventsOf(moveEntry(), table).map((e) => e.kind)).toEqual(['segmentEnded', 'segmentStarted', 'shipMoved']);
   });
 });

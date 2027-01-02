@@ -6,7 +6,7 @@ import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } 
 import { ATTEMPT_ABILITIES, attemptAbilitiesOfTitle, type AttemptAbility } from '../../lib/attemptAbilities';
 import { CARD_DEFINITIONS, defineCard, indexOf, type CardDefinition } from '../../lib/cards';
 import { PERSONNEL_PLUS, triggered } from '../../lib/cards/actionAbilities';
-import { discardFromHand, discardTopByDownloadedCost, download, draw, score, shuffle } from '../../lib/effectSteps';
+import { COST_4_OR_MORE, discardFromHand, discardTopByDownloadedCost, download, draw, score, shuffle } from '../../lib/effectSteps';
 import { personnel, requiresSkill, shipWithCommanderAt, type ViewCard } from '../../lib/tableView';
 import {
   inChipOrder,
@@ -23,7 +23,6 @@ import {
 import { isNebula } from '../../lib/triggers/titles/completion';
 import { playedPersonnel } from '../../lib/triggers/titles/play';
 import { noStaffingIcon, replacePickRow, rolled, stfIcon } from '../../lib/triggers/titles/reveal';
-import { COST_4_OR_MORE } from '../../lib/triggers/titles/turnStart';
 import { ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../../lib/useLimit';
 import { expectSameRegistry } from '../fixtures/registryEquality';
 

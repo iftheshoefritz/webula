@@ -2,7 +2,7 @@ import { triggerRow } from '../../triggers/model';
 import { triggered } from '../actionAbilities';
 import { removeDamage } from '../../effectSteps';
 import { thisMissionComplete } from '../../tableView';
-import { damagedShipHere } from '../../triggers/titles/turnEnd';
+import { damagedShipHere } from '../../triggers/events/turn';
 import { defineCard } from '../model';
 
 export default defineCard('Tellarite Cargo Lane Automated Repair Station', [

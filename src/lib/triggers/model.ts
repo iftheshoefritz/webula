@@ -185,9 +185,7 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `unstopped`: a use of the verb `unstop` (#2347, Glossary › stopped, p. 19), read back from its record
  *   (`stoppedEventsOf` in `gameEvents.ts`): the personnel unstopped, each with its instance id where the table still
  *   holds it. Not the unstop of every stopped card at the end of the turn. No row listens yet;
- * - `turnStarted` (the first turn too, at Draw 7), `segmentStarted`, `segmentEnded`;
- * - `turnEnding`: the turn `turn` came to its discard segment, where "at the end of this turn" actions are done
- *   before the turn ends and stopped cards unstop (#1946; rulebook v4, "3. Discard Excess Cards", p. 13).
+ * - `turnStarted`, `segmentStarted`, `segmentEnded`, `turnEnding`: in their module, `events/turn.ts` (#3303).
  */
 export type GameEvent = GameEventBody & {
   /** The step of the rulebook's timing sequences the event is (#2005); `gameEventsOf` sets it, `stepOfEvent` gives it. */
@@ -351,10 +349,7 @@ type GameEventBody =
   // `alreadyHad` (#2974): the personnel had the skill before the gain, read as more levels of it on the table after the
   // gain than the gain gave; absent, it did not, Synergy Drone's "a skill he does not already have".
   | { kind: 'skillGained'; cards: GameEventCard[]; skill: string; alreadyHad?: true }
-  | { kind: 'unstopped'; cards: GameEventCard[] }
-  | { kind: 'turnStarted'; turn: number; first?: true }
-  | { kind: 'turnEnding'; turn: number }
-  | { kind: 'segmentStarted' | 'segmentEnded'; segment: GameEventSegment };
+  | { kind: 'unstopped'; cards: GameEventCard[] };
 
 /**
  * A personnel who used skills to meet a requirement (#2262): its instance id and the skills it provided ("Science").

@@ -11,6 +11,7 @@ import type { GameEventKind, GameEventOf } from '../../../../../lib/triggers/mod
 import type { GameEventModule } from './shared';
 import { combatModule } from './combat';
 import { shipMovedModule } from './shipMoved';
+import { turnModule } from './turn';
 import { unmovedEvents } from './unmoved';
 
 export type { EntryEventsContext, GameEventModule } from './shared';
@@ -21,12 +22,17 @@ type MovedModules = { [K in GameEventKind]?: GameEventModule<GameEventOf<K>> };
  * The entries, in the order their events join. `unmoved` is first, so that each kind not moved yet keeps its place
  * among the others; a moved kind's events follow. An event's address in a save is its kind and its count among the
  * events of that kind (#3260), so the order across kinds moves no address. Each module is listed once: a module of
- * several kinds (combat's seven, #3295) would read its records twice if the list were the lookup by kind.
+ * several kinds (combat's seven, #3295; the turn's four, #3303) would give its events twice if the list were the
+ * lookup by kind.
  */
-const modules = (): GameEventModule[] => [unmovedEvents, shipMovedModule, combatModule] as GameEventModule[];
+const modules = (): GameEventModule[] => [unmovedEvents, turnModule, shipMovedModule, combatModule] as GameEventModule[];
 
 /** The game half of each moved kind, by kind. */
 const modulesByKind = (): MovedModules => ({
+  turnStarted: turnModule,
+  turnEnding: turnModule,
+  segmentStarted: turnModule,
+  segmentEnded: turnModule,
   shipMoved: shipMovedModule,
   combatBegan: combatModule,
   inCombat: combatModule,
