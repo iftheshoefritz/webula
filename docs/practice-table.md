@@ -676,6 +676,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `remove.of beneathMission` | Reyga Young Scientist (#3024) | Farek Distrusting Doctor |
 | `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |
 | `remove.of randomFromSource` | Warrior's Resolve (#2689) | none in the data yet |
+| `remove.of eventSubject` | Singular Purpose (#3276) | Earth Stop First Contact, Hate |
 | `attemptAbilityStep cannotUseAbilities` | Julian Bashir Displaced Doctor | Isabella, Upstaged, Dereliction of Duty |
 | `draw.count perAffiliation` | Common Cause | Common Purpose (#2542 part 2) |
 | `draw.count pickedCost` | Worth the Price | Defragmentation Drone, Lon Suder Casual Killer |

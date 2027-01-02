@@ -1099,6 +1099,8 @@ export function removedFromGameEventsOf(table: TableState, effect: PlayEffectRec
       if ('eventDilemma' in s) return event('eventDilemma', names([s.removed]));
       // A trigger's own card (#2457, Annexation Drone).
       if ('ownCard' in s) return event('sourceCard', names(s.ownCard));
+      // The personnel a trigger's use named (#3276, Singular Purpose).
+      if ('eventSubject' in s) return event('eventSubject', names(s.eventSubject));
       return 'removed' in s ? event('pickedDilemma', names([s.removed])) : event('dilemmaPileTop', names(s.cards));
     }
     if (s.step === 'revealDilemmas') return event('revealedThisWay', names(s.removed));

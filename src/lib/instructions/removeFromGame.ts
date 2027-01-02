@@ -43,6 +43,9 @@ import type { InstructionSpec } from './index';
  * - `sourceCard` (#2457): the trigger row's own card wherever it now is, with no pick: Annexation Drone's and
  *   Pemberton's "When you lose command of this personnel, remove it from the game.", from the bot's `botCommanded`. A
  *   card gone already removes nothing. Distinct from `thisCard`, the resolving event.
+ * - `eventSubject` (#3276): the personnel the trigger's use named (`eventSubjects` of its `triggerUsed` entry), fixed
+ *   before its cost is paid, with no pick: Singular Purpose's "destroy this event to remove that personnel from the
+ *   game". A personnel who left the table or was removed already is not removed (Glossary › actions › Effects, p. 15).
  */
 export type RemoveOf =
   | { kind: 'pickedDilemma'; inCore?: true; onMission?: { test: DownloadTest[]; testText: string }; pileTop?: number }
@@ -64,7 +67,8 @@ export type RemoveOf =
   // The dilemma the trigger's `aboutToReturn` event names, while it is the face-up top card of the dilemma stack (#2637,
   // Ambitious Intellect's "remove that dilemma from the game"), no pick. Its Resolve ends there, as Playing by the
   // Rules' place ends it, so the return does not follow.
-  | { kind: 'eventDilemma' };
+  | { kind: 'eventDilemma' }
+  | { kind: 'eventSubject' };
 
 /**
  * The verb remove from the game (#2297, `game/instructions/removeFromGame.ts`), of the cards of its selector (`RemoveOf`). Glossary ›
@@ -94,6 +98,8 @@ export const removeEachFromDiscard = (testText: string, test: DownloadTest[]): R
 export const removeDilemmaFromGame = (): RemoveFromGameInstruction => ({ kind: 'removeFromGame', of: { kind: 'pickedDilemma' } });
 /** "Remove this event from the game." (#2545): the resolving event, as the last instruction of its resolve model. */
 export const removeThisFromGame = (): RemoveFromGameInstruction => ({ kind: 'removeFromGame', of: { kind: 'thisCard' } });
+/** "remove that personnel from the game" of a trigger row (#3276): the personnel its use named. */
+export const removeEventSubjectFromGame = (): RemoveFromGameInstruction => ({ kind: 'removeFromGame', of: { kind: 'eventSubject' } });
 /** "remove it from the game" of a trigger row (#2457): the row's own card, wherever it now is. */
 export const removeSourceFromGame = (): RemoveFromGameInstruction => ({ kind: 'removeFromGame', of: { kind: 'sourceCard' } });
 export const removeTopDilemmasFromGame = (count: number): RemoveFromGameInstruction => ({
