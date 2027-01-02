@@ -9,6 +9,7 @@
 
 import type { GameEventKind, GameEventOf } from '../../../../../lib/triggers/model';
 import type { GameEventModule } from './shared';
+import { cardVerbsModule } from './cardVerbs';
 import { combatModule } from './combat';
 import { shipMovedModule } from './shipMoved';
 import { turnModule } from './turn';
@@ -22,10 +23,10 @@ type MovedModules = { [K in GameEventKind]?: GameEventModule<GameEventOf<K>> };
  * The entries, in the order their events join. `unmoved` is first, so that each kind not moved yet keeps its place
  * among the others; a moved kind's events follow. An event's address in a save is its kind and its count among the
  * events of that kind (#3260), so the order across kinds moves no address. Each module is listed once: a module of
- * several kinds (combat's seven, #3295; the turn's four, #3303) would give its events twice if the list were the
+ * several kinds (combat's seven, #3295; the turn's four, #3303; the card verbs' fourteen, #3302) would give its events twice if the list were the
  * lookup by kind.
  */
-const modules = (): GameEventModule[] => [unmovedEvents, turnModule, shipMovedModule, combatModule] as GameEventModule[];
+const modules = (): GameEventModule[] => [unmovedEvents, turnModule, shipMovedModule, combatModule, cardVerbsModule] as GameEventModule[];
 
 /** The game half of each moved kind, by kind. */
 const modulesByKind = (): MovedModules => ({
@@ -41,6 +42,20 @@ const modulesByKind = (): MovedModules => ({
   engagementBegan: combatModule,
   engagementResult: combatModule,
   engagementEnded: combatModule,
+  exchanged: cardVerbsModule,
+  placed: cardVerbsModule,
+  taken: cardVerbsModule,
+  aboutToTake: cardVerbsModule,
+  cardsExamined: cardVerbsModule,
+  cardsRevealed: cardVerbsModule,
+  destroyed: cardVerbsModule,
+  discarded: cardVerbsModule,
+  returned: cardVerbsModule,
+  removedFromGame: cardVerbsModule,
+  damageRemoved: cardVerbsModule,
+  downloaded: cardVerbsModule,
+  shuffled: cardVerbsModule,
+  skillGained: cardVerbsModule,
 });
 
 /** The entries of the registry, in order. */

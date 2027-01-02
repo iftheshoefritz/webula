@@ -8,7 +8,8 @@ import { isPlayEffectRecord, type EffectStepRecord, type RecordEntry } from '../
 import { recordStepName, runStage } from '../../../app/decks/practice/game/runStage';
 import { runShuffle } from '../../../app/decks/practice/game/instructions/shuffle';
 import { initialGameState } from '../../../app/decks/practice/game/state';
-import { gameEventsOf, shuffledEventsOf } from '../../../app/decks/practice/gameEvents';
+import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
+import { shuffledEventsOf } from '../../../app/decks/practice/game/events/cardVerbs';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import {

@@ -268,8 +268,10 @@ describe('a log written before the cost steps (#2296)', () => {
       actions: [useDrone, { type: 'effectStep' }] as GameAction[],
       text: "Used Invented Drone's order: placed Invented Drone on the bottom of the draw deck, discarded Deck k0, Deck k1, Deck k2 and Deck k3 from the top of the draw deck, drew 1 card",
       // The verb draw gives `drew` (#2355), as the manual Draw does, and the cost's discard `discarded` (#2958), after it.
+      // The card verbs' module follows the turn's (#3302), so the discard follows the change of segment.
       events: [
         { kind: 'drew', count: 1, step: 'cards.drawn' },
+        ...segment,
         {
           kind: 'discarded',
           from: 'drawDeckTop',
@@ -277,7 +279,6 @@ describe('a log written before the cost steps (#2296)', () => {
           cards: ['k0', 'k1', 'k2', 'k3'].map((id) => ({ id, name: `Deck ${id}` })),
           step: 'cards.discarded',
         },
-        ...segment,
       ],
     },
     {
@@ -287,8 +288,8 @@ describe('a log written before the cost steps (#2296)', () => {
       // The cost's discard from the hand gives `discarded` from the hand (#2799), after the stop.
       events: [
         { kind: 'stopped', cards: [{ id: 'p1', name: 'Crewman p1' }], byDilemma: false, step: 'stopped' },
-        { kind: 'discarded', from: 'hand', count: 1, cards: [{ id: 'h1', name: 'Deck h1' }], step: 'cards.discarded' },
         ...segment,
+        { kind: 'discarded', from: 'hand', count: 1, cards: [{ id: 'h1', name: 'Deck h1' }], step: 'cards.discarded' },
       ],
     },
   ];

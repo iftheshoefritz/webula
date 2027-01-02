@@ -117,6 +117,13 @@ export function namedCards(table: TableState, cardNames: string[], pick: (f: Loc
   });
 }
 
+// The card `name` among `cards`, the last such card, with its instance id; by name alone where they no longer hold it.
+export function heldCard(cards: CardInstance[], name: string): GameEventCard {
+  const found = cards.filter((c) => nameOf(c) === name);
+  const last = found[found.length - 1];
+  return last ? { id: last.id, name } : { name };
+}
+
 export const onTable = (f: Located): boolean => f.place === 'awayTeam' || f.place === 'crew' || f.place === 'shipRow';
 
 export const names = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);

@@ -4,7 +4,7 @@ import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleO
 import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/game/pending';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { shownEventsOf } from '../../../app/decks/practice/gameEvents';
+import { shownEventsOf } from '../../../app/decks/practice/game/events/cardVerbs';
 import { isPlayEffectRecord } from '../../../app/decks/practice/game/record/entries';
 import { orderModelsOf } from '../../../lib/orderModels';
 import { cardDefinitionOf } from '../../../lib/cards';

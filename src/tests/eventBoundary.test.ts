@@ -76,6 +76,7 @@ const EXPECTED = [
   'src/lib/triggers/events/shipMoved.ts',
   'src/lib/triggers/events/combat.ts',
   'src/lib/triggers/events/turn.ts',
+  'src/lib/triggers/events/cardVerbs.ts',
 ];
 
 function missingFiles(files: string[], expected: string[] = EXPECTED): string[] {
@@ -154,12 +155,16 @@ function gameHalfBreaches(path: string, source: string): string[] {
   return found;
 }
 
-/** The files the rule must find: the contract and the game halves of `shipMoved`, of the combat family and of the turn family. */
+/**
+ * The files the rule must find: the contract and the game halves of `shipMoved`, of the combat family, of the turn family
+ * and of the card verbs.
+ */
 const EXPECTED_GAME = [
   'src/app/decks/practice/game/events/shared.ts',
   'src/app/decks/practice/game/events/shipMoved.ts',
   'src/app/decks/practice/game/events/combat.ts',
   'src/app/decks/practice/game/events/turn.ts',
+  'src/app/decks/practice/game/events/cardVerbs.ts',
 ];
 
 const GAME_FILES = filesUnder(GAME_EVENTS).filter((path) => path !== GAME_REGISTRY && path !== UNMOVED);
@@ -231,5 +236,12 @@ describe('the loop over the event modules (#3257)', () => {
     // The combat family (#3295): its reader, its window and its seven kinds.
     expect(source).not.toMatch(/combatEventsOf|inCombatEventOf/);
     expect(source).not.toMatch(/'(combatBegan|inCombat|combatResult|combatEnded|engagementBegan|engagementResult|engagementEnded)'/);
+    // The card verbs (#3302): an event of their fourteen kinds, and their readers. An overcome's `how: 'exchanged'` is no kind.
+    expect(source).not.toMatch(
+      /kind: '(exchanged|placed|taken|aboutToTake|cardsExamined|cardsRevealed|destroyed|discarded|returned|removedFromGame|damageRemoved|downloaded|shuffled|skillGained)'/,
+    );
+    expect(source).not.toMatch(
+      /function (exchangedEventsOf|shownEventsOf|placedEventsOf|discardPileEventsOf|downloadedEventsOf|costTopDiscards)\b/,
+    );
   });
 });

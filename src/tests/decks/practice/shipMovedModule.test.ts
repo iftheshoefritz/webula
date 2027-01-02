@@ -1,5 +1,6 @@
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { eventModuleOf, eventModules } from '../../../app/decks/practice/game/events';
+import { cardVerbsModule } from '../../../app/decks/practice/game/events/cardVerbs';
 import { combatModule } from '../../../app/decks/practice/game/events/combat';
 import { shipMovedModule } from '../../../app/decks/practice/game/events/shipMoved';
 import { turnModule } from '../../../app/decks/practice/game/events/turn';
@@ -81,7 +82,7 @@ describe('the game half of shipMoved (#3257)', () => {
 
 describe('the registry of the game halves of the event kinds (#3257)', () => {
   it('holds unmoved first, then the moved kinds', () => {
-    expect(eventModules()).toEqual([unmovedEvents, turnModule, shipMovedModule, combatModule]);
+    expect(eventModules()).toEqual([unmovedEvents, turnModule, shipMovedModule, combatModule, cardVerbsModule]);
   });
 
   it('gives no module for a kind not moved yet, nor for a name that is no kind', () => {

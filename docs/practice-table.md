@@ -352,9 +352,12 @@ kind has one, the group a trigger's cost reads as present (`costGroup`). `shipMo
 `events/shipMoved.ts` in each folder. The combat family (#3295), the seven kinds of a combat or an engagement, is the
 second: `events/combat.ts` in each folder, whose game half holds the window `inCombatEventOf` too. The turn family
 (#3303), `turnStarted`, `segmentStarted`, `segmentEnded` and `turnEnding`, is the third: `events/turn.ts` in each
-folder, with the filters of the "At the start of …" and "At the end of your turn" rows. A family which gives
-another family's event, as combat's end gives a `stopped`, builds it with a builder from the contract
-(`stoppedByPlayer` in `game/events/shared.ts`).
+folder, with the filters of the "At the start of …" and "At the end of your turn" rows. The card verbs (#3302), the
+fourteen kinds of a verb that moves, shows or changes cards (`exchanged`, `placed`, `discarded`, `downloaded`, …), are
+the fourth: `events/cardVerbs.ts` in each folder. A family which gives another family's event, as combat's end gives a
+`stopped`, builds it with a builder from the contract (`stoppedByPlayer` in `game/events/shared.ts`) or of that
+family's game half (`insteadRemoved`, `dilemmaRemoved` of the card verbs). The readers of `cardVerbs` give the verb
+kill's `killed` too, from the records of an effect, since `discardPileEventsOf` gives several kinds and stays whole.
 
 There are two registries. The data registry, `src/lib/triggers/events/index.ts`, holds `EVENT_SPECS`, one spec for
 every kind, and the type map `EventBodyOf`, a kind → shape map that `GameEventBody` of `model.ts` joins to the union

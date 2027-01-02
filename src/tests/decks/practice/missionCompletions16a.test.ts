@@ -5,7 +5,7 @@
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
-import { removedFromGameEventsOf } from '../../../app/decks/practice/gameEvents';
+import { removedFromGameEventsOf } from '../../../app/decks/practice/game/events/cardVerbs';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import {
