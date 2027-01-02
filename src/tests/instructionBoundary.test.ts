@@ -191,6 +191,7 @@ const EXPECTED_GAME = [
   'src/app/decks/practice/game/instructions/place/ships.ts',
   'src/app/decks/practice/game/instructions/place/deckTop.ts',
   'src/app/decks/practice/game/instructions/place/atOneMission.ts',
+  'src/app/decks/practice/game/instructions/place/shipToShip.ts',
 ];
 
 function missingHalves(files: string[], expected: string[] = EXPECTED): string[] {
