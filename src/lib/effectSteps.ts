@@ -113,7 +113,7 @@
 // - `nameCard`: a recorded name (#2024): a dilemma title, a dilemma or an event title, or the card title of a personnel
 //   the player commands that passes a test, kept on the order's or the played card as its `named` until the card
 //   moves or the order is executed again (Data From the City of Rateg, Roger Korby, the play of an event placed on a
-//   mission card). A later row reads it (`namedHere` of `triggers/titles/reveal.ts`); nothing else enforces it.
+//   mission card). A later row reads it (`namedHere` of `triggers/events/dilemmaRevealed.ts`); nothing else enforces it.
 // - `takeNamedDilemmas`: Krim Thoughtful Tactician (#2026), in a bot game only: a dilemma named, each copy of it in the
 //   bot's dilemma pile beneath the player's completed mission, then the pile shuffled face down; with `removeOne`
 //   (#2513, Ohhhh! Nothing Happened!), the first copy removed from the game instead; with `removeChosen` (#2620, My

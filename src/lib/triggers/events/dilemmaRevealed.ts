@@ -1,17 +1,102 @@
-// The helpers of the trigger rows that change the kept roll of a revealed dilemma (#1905, part 3 of #1867): Let's
-// Try That Again, Shall We? in the core and Dessert Disaster in the hand. They wait for `dilemmaRevealed` and are taken on the revealed
-// card's own buttons (`dilemma-select-again`, `dilemma-replace-pick`), never as offer chips: `selectAgainEventOf` and
-// `replacePickOptionsOf` in `tableReducer.ts` find these rows by their steps (`selectAgain`, `replacePick`), not by
-// a title (#2105), and read them against the standing reveal, while the card is
-// unresolved, so the buttons, the actions `selectAgain` and `replacePick` and their log entries stay as #1847 made them.
-// The rows are in the card definitions (`src/lib/cards/60s.ts`, #1999); this file keeps their helpers.
-// It also holds the condition of a row that returns a named dilemma when it is revealed (#1789, `namedHere`), and of
-// a row that prevents a dilemma its source named this turn and faces (#2141, `namedFacedThisTurn`).
+// The data half of the reveal of a dilemma (#3299, batch 6a of #3184): the shapes and the specs of `aboutToRevealDilemma`
+// and `dilemmaRevealed`, and the filters of the rows that wait for a reveal. The game half, the readers of the log and the
+// window of 3.b, is `src/app/decks/practice/game/events/dilemmaRevealed.ts`. A new filter changes this file and the card
+// definition that uses it; a new fact on an event changes this file's shape and the game half's reader.
+//
+// - `dilemmaRevealed`: the top card of the facing stack turned face up, its type, the kept picks, its card title
+//   (`rowCardTitleOf`, lowercased) and the attempted mission's slot; in a bot attempt, `revealed`, the dilemmas the
+//   attempt revealed so far, in order, this one last (#2140), and `facing`, the personnel unstopped in its reveal
+//   snapshot (`RevealSnapshot.personnel`), who face it whatever stops them later (#2141). They are subjects of the
+//   event with the dilemma, so a `self` row of a personnel listens to the dilemmas it faces;
+// - `aboutToRevealDilemma`: step 3.b of a bot attempt (#2186), "When . . . dilemma . . . about to (be) reveal(ed)",
+//   while the top card of the stack is face down and not yet revealed: that card by its instance id alone (the player
+//   has not seen it, so no offer and no log names it), the slot, the ship at a space mission, and the unstopped
+//   attempting personnel, its subjects. No entry gives it: the window is derived from the table
+//   (`aboutToRevealEventOf`), and a press of Reveal declines its offers.
+//
+// The filters hold the rows that change the kept roll of a revealed dilemma (#1905, part 3 of #1867): Let's Try That
+// Again, Shall We? in the core and Dessert Disaster in the hand. They wait for `dilemmaRevealed` and are taken on the
+// revealed card's own buttons (`dilemma-select-again`, `dilemma-replace-pick`), never as offer chips:
+// `selectAgainEventOf` and `replacePickOptionsOf` in `tableReducer.ts` find these rows by their steps (`selectAgain`,
+// `replacePick`), not by a title (#2105), and read them against the standing reveal, while the card is unresolved, so
+// the buttons, the actions `selectAgain` and `replacePick` and their log entries stay as #1847 made them. Beside them,
+// the condition of a row that returns a named dilemma when it is revealed (#1789, `namedHere`), and of a row that
+// prevents a dilemma its source named this turn and faces (#2141, `namedFacedThisTurn`). The rows are in the card
+// definitions (`src/lib/cards/`).
+//
+// `presentWithSource` and `unstoppedPersonnel` live here, and `../titles/aboutTo.ts` re-exports them: that file imports
+// the value `triggerRow` of `../model`, so a data half that imported it would load `../model` in a cycle.
 
 import { cardTitleOf, rowCardTitleOf } from '../../cardTitle';
-import { personnel, type ViewTableCard } from '../../tableView';
-import type { GameEventOf, RevealedCardInstruction, TriggerContext } from '../model';
-import { presentWithSource } from './aboutTo';
+import { personnel, type TableView, type ViewTableCard } from '../../tableView';
+import type { GameEventCard, GameEventOf, RevealedCardInstruction, TriggerContext } from '../model';
+import type { EventSpec } from './contract';
+
+/**
+ * A dilemma a bot attempt revealed (#2140): its instance id, its printed cost, and whether it requires a skill
+ * (`dilemmaRequiresSkill`: the bot's model where one exists, the text otherwise), read when first asked, since it plays
+ * the dilemma's model.
+ */
+export interface RevealedDilemmaFacts {
+  id: string;
+  cost: number;
+  readonly requiresSkill: boolean;
+  /** The skills it requires (#2827, `dilemmaRequiredSkills`), lower case, read when first asked. */
+  readonly requiredSkills: readonly string[];
+  /**
+   * Whether it "has requirements you cannot meet" (#3024, `dilemmaRequirementsUnmet`): a check of the group's
+   * requirements of its bot model that the attempting personnel do not meet, read when first asked.
+   */
+  readonly requirementsUnmet: boolean;
+}
+
+/** The shapes of the family, the rows of `EventBodyOf` (`index.ts`). */
+export interface DilemmaRevealedEventBodyOf {
+  dilemmaRevealed: {
+    kind: 'dilemmaRevealed';
+    dilemma: GameEventCard;
+    dilemmaType: string;
+    picks: string[][];
+    cardTitle?: string;
+    missionIndex?: number;
+    revealed?: RevealedDilemmaFacts[];
+    facing?: GameEventCard[];
+  };
+  aboutToRevealDilemma: {
+    kind: 'aboutToRevealDilemma';
+    dilemma: GameEventCard;
+    missionIndex: number;
+    shipId?: string;
+    personnel: GameEventCard[];
+    bot: true;
+  };
+}
+
+type DilemmaRevealedKind = keyof DilemmaRevealedEventBodyOf;
+
+const atMission = (e: { missionIndex?: number }): number | undefined => e.missionIndex;
+
+/** Their specs: the steps 3.b and 3.d, the attempting personnel or the dilemma and its facing personnel, and the mission. */
+export const dilemmaRevealedSpecs: { [K in DilemmaRevealedKind]: EventSpec<GameEventOf<K>> } = {
+  aboutToRevealDilemma: { step: 'dilemma.aboutToReveal', subjects: (e) => e.personnel, missionIndex: atMission },
+  dilemmaRevealed: { step: 'dilemma.revealed', subjects: (e) => [e.dilemma, ...(e.facing ?? [])], missionIndex: atMission },
+};
+
+/** The unstopped personnel `id` on the table, or null when it is stopped or not on the table. */
+export const unstoppedPersonnel = (view: TableView, id: string | undefined): ViewTableCard | null =>
+  id === undefined ? null : (personnel(view, { unstopped: true }).find((p) => p.id === id) ?? null);
+
+/**
+ * Whether the personnel `id` is present with the source card: both unstopped, in one away team or one crew at one
+ * mission. The Glossary has no entry "present"; the project reads it as `docs/ubiquitous-language.md` › "present with"
+ * does, "a stopped personnel is not present". A dilemma acts on the attempting group, so a personnel of its action
+ * present with the source puts the source in that group too.
+ */
+export function presentWithSource(view: TableView, source: TriggerContext['source'], id: string | undefined): boolean {
+  const self = unstoppedPersonnel(view, source?.id);
+  const other = unstoppedPersonnel(view, id);
+  return !!self && !!other && self.missionIndex === other.missionIndex && self.shipId === other.shipId;
+}
 
 export const rolled = (event: GameEventOf<'dilemmaRevealed'>): boolean => event.picks.some((p) => p.length > 0);
 

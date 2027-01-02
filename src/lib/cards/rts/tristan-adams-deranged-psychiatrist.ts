@@ -2,7 +2,7 @@ import { defineCard } from '../model';
 import { tristanAdams } from '../../costModels/titles/completedMission';
 import { costAction } from '../costAbilities';
 import { preventRevealed } from '../../triggers/titles/aboutTo';
-import { namedFacedThisTurn } from '../../triggers/titles/reveal';
+import { namedFacedThisTurn } from '../../triggers/events/dilemmaRevealed';
 
 export default defineCard('Tristan Adams Deranged Psychiatrist', [
   // "…if you command a completed mission requiring Anthropology or Treachery, he is cost -4." (#1749)

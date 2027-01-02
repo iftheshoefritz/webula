@@ -1,7 +1,7 @@
 import { printedOf } from '../../modifiers/words';
 import { defineCard } from '../model';
 import { triggerRow } from '../../triggers/model';
-import { replacePickRow } from '../../triggers/titles/reveal';
+import { replacePickRow } from '../../triggers/events/dilemmaRevealed';
 import { triggered } from '../actionAbilities';
 import { commandedPersonnel } from '../../costModels/titles/commanded';
 import { commands } from '../../tableView';

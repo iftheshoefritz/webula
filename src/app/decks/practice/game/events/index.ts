@@ -4,8 +4,9 @@
 // asks the entry of an event's kind for its cost group first. The registry is partial while the migration lasts:
 // `unmoved` holds every kind not moved yet, and goes with the last batch.
 //
-// The registry is built only inside a function, never at the top level: `unmoved.ts` imports `gameEvents.ts`, which
-// imports this file, so a read at load time could run before a half is initialised.
+// The registry is built only inside a function, never at the top level: the modules import the game (`tableReducer.ts`,
+// `attempt.ts`), which loads the loop of `gameEvents.ts` and this file in a cycle, so a read at load time could run
+// before a half is initialised.
 
 import type { GameEventKind, GameEventOf } from '../../../../../lib/triggers/model';
 import type { GameEventModule } from './shared';
@@ -13,7 +14,9 @@ import { attemptEndModule } from './attemptEnd';
 import { attemptStartModule } from './attemptStart';
 import { cardVerbsModule } from './cardVerbs';
 import { combatModule } from './combat';
+import { dilemmaFacingModule } from './dilemmaFacing';
 import { dilemmaOvercomeModule } from './dilemmaOvercome';
+import { dilemmaRevealedModule } from './dilemmaRevealed';
 import { drawModule } from './draw';
 import { missionCompletedModule } from './missionCompleted';
 import { personnelRemovedModule } from './personnelRemoved';
@@ -30,7 +33,9 @@ type MovedModules = { [K in GameEventKind]?: GameEventModule<GameEventOf<K>> };
  * The entries, in the order their events join. `unmoved` is near the front, so that each kind not moved yet keeps its
  * place among the others; a moved kind's events follow. The completion of a mission (#3298) comes before it, and so
  * before the kills of the completion (Ba'ku Planet), because the timing reads the step of an entry's last event
- * (`stepOfEvents`). The overcomes of a dilemma (#3301) come right after it, where they stood in it: after a Resolve
+ * (`stepOfEvents`). The facing and the reveal of a dilemma (#3299) come right after it: a Resolve and its parts before
+its overcomes, and a reveal before the stops of its placed dilemmas' hooks, where they stood in it. The overcomes of a
+dilemma (#3301) come next, where they stood in it: after a Resolve
  * and its parts, and after an exchange's records and before the kills of its placed dilemma. The start and the end of
  * an attempt (#3298) come next: the fail after the overcomes of Attempt done, and the start before the turn's events of an attempt begun in play
  * and draw. The stops and kills (#3297) come next: a reveal's stops follow the reveal, so the entry's step stays theirs,
@@ -39,13 +44,15 @@ type MovedModules = { [K in GameEventKind]?: GameEventModule<GameEventOf<K>> };
  * comes first. An event's address in a save is its kind and its count among the events of that kind (#3260), so the
  * order across kinds moves no address. Each module is listed once: a module of several kinds (combat's seven, #3295;
  * the turn's four, #3303; the play's two and the draw's two, #3296; the card verbs' fourteen, #3302; the attempt's
- * start's four and its end's three, #3298; the five of `personnelRemoved`, #3297; the overcome's three, #3301) would give its events twice if the
+ * start's four and its end's three, #3298; the five of `personnelRemoved`, #3297; the overcome's three, #3301; the reveal's two and the facing's three, #3299) would give its events twice if the
  * list were the lookup by kind.
  */
 const modules = (): GameEventModule[] =>
   [
     missionCompletedModule,
     unmovedEvents,
+    dilemmaFacingModule,
+    dilemmaRevealedModule,
     dilemmaOvercomeModule,
     attemptStartModule,
     attemptEndModule,
@@ -106,6 +113,11 @@ const modulesByKind = (): MovedModules => ({
   dilemmaOvercome: dilemmaOvercomeModule,
   aboutToOvercome: dilemmaOvercomeModule,
   aboutToReturn: dilemmaOvercomeModule,
+  dilemmaRevealed: dilemmaRevealedModule,
+  aboutToRevealDilemma: dilemmaRevealedModule,
+  aboutToFaceDilemma: dilemmaFacingModule,
+  dilemmaResolved: dilemmaFacingModule,
+  facingDilemma: dilemmaFacingModule,
 });
 
 /** The entries of the registry, in order. */

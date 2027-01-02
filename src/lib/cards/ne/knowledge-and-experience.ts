@@ -2,7 +2,7 @@ import { mustCommandPersonnel } from '../../modifiers/builders';
 import { defineCard } from '../model';
 import { mustCommand } from '../modifierAbilities';
 import { preventRevealed } from '../../triggers/titles/aboutTo';
-import { facingPasses } from '../../triggers/titles/reveal';
+import { facingPasses } from '../../triggers/events/dilemmaRevealed';
 
 export default defineCard('Knowledge and Experience', [
   mustCommand('interrupt', 3, '[Bor]'),

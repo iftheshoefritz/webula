@@ -1,6 +1,6 @@
 import { defineCard } from '../model';
 import { fromDiscardToHand } from '../../effectSteps';
-import { sourcePicked } from '../../triggers/titles/reveal';
+import { sourcePicked } from '../../triggers/events/dilemmaRevealed';
 import { triggerRow } from '../../triggers/model';
 import { triggered } from '../actionAbilities';
 

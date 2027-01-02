@@ -1,6 +1,6 @@
 import { defineCard } from '../model';
 import { triggerRow } from '../../triggers/model';
-import { replacePickRow, noStaffingIcon, stfIcon } from '../../triggers/titles/reveal';
+import { replacePickRow, noStaffingIcon, stfIcon } from '../../triggers/events/dilemmaRevealed';
 import { triggered } from '../actionAbilities';
 
 // Dessert Disaster's swap: a picked personnel with no staffing icon, for an unpicked [Stf] personnel present.

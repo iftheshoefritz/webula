@@ -4,8 +4,8 @@
 // event changes the shape there and the reader here. No effect record gives these kinds, so the module has no
 // `fromRecord`: its `fromEntry` reads the steps of a `triggerUsed` itself.
 //
-// It holds `underUnfacedOf` too, the dilemmas beneath the attempted mission that no attempt faced this turn, until the
-// facing family moves (#3299): `aboutToFaceEventOf` of `gameEvents.ts` and the exchange's instruction half
+// It holds `underUnfacedOf` too, the dilemmas beneath the attempted mission that no attempt faced this turn:
+// `aboutToFaceEventOf` of the facing's game half (`dilemmaFacing.ts`, #3299) and the exchange's instruction half
 // (`game/instructions/exchange/run.ts`) import it from here.
 
 import { dilemmaOvercomeSpecs } from '../../../../../lib/triggers/events/dilemmaOvercome';

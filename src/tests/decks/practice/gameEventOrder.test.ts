@@ -4,7 +4,7 @@
 // `legacyGameEventsOf`, the frozen copy that converts old saves, and the order of `gameEventsOf` is free. Each case covers
 // an entry kind of `entryEvents`, or a mix of kinds in one entry, and asserts the exact sequence of `kind`. The cards are
 // invented.
-import { continuedEventsOf } from '../../../app/decks/practice/gameEvents';
+import { continuedEventsOf } from '../../../app/decks/practice/game/events/dilemmaFacing';
 import { legacyGameEventsOf } from '../../../app/decks/practice/savedTargetMigration';
 import type { EffectStepRecord, PlayEffectRecord, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';

@@ -7,7 +7,7 @@
 // `?fixture=bot-resolve-becalmed`, with its top card face down again, as `aboutToReveal.test.ts` builds it, and a crew
 // of Bashir, James T. Kirk Original Thinker (a 3.b row, cost 5) and the fixture's cost-2 Simmons, each real card data.
 import { attemptAbilitiesOf } from '../../../app/decks/practice/attemptAbilities';
-import { aboutToRevealEventOf } from '../../../app/decks/practice/gameEvents';
+import { aboutToRevealEventOf } from '../../../app/decks/practice/game/events/dilemmaRevealed';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';

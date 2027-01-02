@@ -17,7 +17,9 @@ import { attemptEndSpecs, type AttemptEndEventBodyOf } from './attemptEnd';
 import { attemptStartSpecs, type AttemptStartEventBodyOf } from './attemptStart';
 import { cardVerbsSpecs, type CardVerbsEventBodyOf } from './cardVerbs';
 import { combatSpecs, type CombatEventBodyOf } from './combat';
+import { dilemmaFacingSpecs, type DilemmaFacingEventBodyOf } from './dilemmaFacing';
 import { dilemmaOvercomeSpecs, type DilemmaOvercomeEventBodyOf } from './dilemmaOvercome';
+import { dilemmaRevealedSpecs, type DilemmaRevealedEventBodyOf } from './dilemmaRevealed';
 import { drawSpecs, type DrawEventBodyOf } from './draw';
 import { missionCompletedSpecs, type MissionCompletedEventBodyOf } from './missionCompleted';
 import { personnelRemovedSpecs, type PersonnelRemovedEventBodyOf } from './personnelRemoved';
@@ -39,13 +41,13 @@ export interface EventBodyOf
     MissionCompletedEventBodyOf,
     AttemptEndEventBodyOf,
     PersonnelRemovedEventBodyOf,
-    DilemmaOvercomeEventBodyOf {
+    DilemmaOvercomeEventBodyOf,
+    DilemmaRevealedEventBodyOf,
+    DilemmaFacingEventBodyOf {
   shipMoved: ShipMovedEvent;
 }
 
 const cards = (e: { cards: GameEventCard[] }): GameEventCard[] => e.cards;
-const personnel = (e: { personnel: GameEventCard[] }): GameEventCard[] => e.personnel;
-const dilemma = (e: { dilemma: GameEventCard }): GameEventCard[] => [e.dilemma];
 const atMission = (e: { missionIndex?: number }): number | undefined => e.missionIndex;
 
 /**
@@ -66,11 +68,8 @@ export const EVENT_SPECS: { [K in GameEventKind]: EventSpec<GameEventOf<K>> } = 
   ...playSpecs,
   ...drawSpecs,
   ...attemptStartSpecs,
-  aboutToRevealDilemma: { step: 'dilemma.aboutToReveal', subjects: personnel, missionIndex: atMission },
-  dilemmaRevealed: { step: 'dilemma.revealed', subjects: (e) => [e.dilemma, ...(e.facing ?? [])], missionIndex: atMission },
-  aboutToFaceDilemma: { step: 'dilemma.aboutToFace', subjects: personnel, missionIndex: atMission },
-  dilemmaResolved: { step: 'dilemma.resolved', subjects: dilemma },
-  facingDilemma: { step: 'dilemma.action', subjects: personnel, missionIndex: atMission },
+  ...dilemmaRevealedSpecs,
+  ...dilemmaFacingSpecs,
   aboutTo: { step: 'dilemma.action', subjects: cards, missionIndex: atMission },
   ...dilemmaOvercomeSpecs,
   ...missionCompletedSpecs,
