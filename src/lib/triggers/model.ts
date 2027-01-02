@@ -102,6 +102,12 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => specO
  * The subjects a row that names its use's subject may be used on, each with the event narrowed to it, where the kind
  * gives them (its spec's `perSubject`, #3296); undefined for a kind with none, or one the code does not know.
  */
+/**
+ * Whether an event that a later effect entry gives joins the action the entry follows (`offersAt`): its kind's
+ * `joinsActionFromLaterEffect` (`EVENT_SPECS`); false for a kind with none, or one the code does not know.
+ */
+export const laterEffectJoinsAction = (event: GameEvent): boolean => specOfEvent(event)?.joinsActionFromLaterEffect?.(event) ?? false;
+
 export const eventPerSubject = <E extends GameEvent>(event: E): { id: string; event: E }[] | undefined =>
   specOfEvent(event)?.perSubject?.(event);
 

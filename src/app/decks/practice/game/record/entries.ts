@@ -1101,6 +1101,44 @@ export const moveEffects = (move: RecordMove): (PlayEffectRecord | null)[] => {
   return move.cards.map((_, i) => (isPlayEffectRecord(effects[i]) ? effects[i]! : null));
 };
 
+/** An effect record an entry holds, with the cards the entry played from the draw deck (a download with `play`, #1811). */
+export interface EntryEffectRecord {
+  effect: PlayEffectRecord | null | undefined;
+  played?: ReadonlySet<string>;
+}
+
+/**
+ * The effect records of `entry`, in the order the game events read them (`entryEvents` of `gameEvents.ts` calls every
+ * module's `fromRecord` once for each): a move's "when you play" records (#2303, #2307), each card's in turn, then a
+ * resolve's step that is one entry with the play after it (`effectOf`); the `effect` of an order, a trigger and their
+ * effects; a resolve's later stage (`effectStep`, #2354). A held play (#2057) has not landed yet, so it holds none.
+ */
+export function effectRecordsOf(entry: RecordEntry): EntryEffectRecord[] {
+  switch (entry.kind) {
+    case 'move': {
+      if (entry.held === true) return [];
+      const moves = Array.isArray(entry.moves) ? entry.moves : [];
+      const cardNames = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
+      const played = new Set(moves.flatMap((m) => (m?.from?.kind === 'drawDeck' ? cardNames(m.cards) : [])));
+      return [
+        ...moves.flatMap((m) => (Array.isArray(m?.cards) ? moveEffects(m) : []).map((effect) => ({ effect, played }))),
+        { effect: entry.effectOf?.effect, played },
+      ];
+    }
+    case 'orderUsed':
+    case 'playEffect':
+    case 'orderEffect':
+    case 'triggerEffect':
+    case 'stateEffect':
+    case 'triggerUsed':
+      return [{ effect: entry.effect }];
+    case 'effectStep':
+      return [{ effect: { steps: [entry.step] } }];
+    default:
+      return [];
+  }
+}
+
 export const isNestedAbilityUse = (u: unknown): u is NestedAttemptAbilityUse => {
   const x = u as Partial<NestedAttemptAbilityUse> | null;
   return !!x && typeof x === 'object' && typeof x.id === 'string' && typeof x.card === 'string' && isIndex(x.ability);

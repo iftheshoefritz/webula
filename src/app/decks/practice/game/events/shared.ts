@@ -12,8 +12,9 @@ import type { CardInstance, TableState } from '../../tableReducer';
 
 /**
  * What a module's `fromEntry` is called with, beside the entry and the table: the entry before it (for the segment the
- * turn left), and the events of an effect record, which are every module's `fromRecord` joined. A module reads the
- * records an entry holds through `recordEvents`, since it may not import the registry.
+ * turn left), and the events of an effect record, which are every module's `fromRecord` joined. The loop reads the
+ * records an entry holds itself (`effectRecordsOf`); a module that builds a record of its own reads it through
+ * `recordEvents`, since it may not import the registry.
  */
 export interface EntryEventsContext {
   previous?: RecordEntry;
@@ -22,8 +23,13 @@ export interface EntryEventsContext {
 
 /** The game half of an event kind: the events it reads from the log, and the group a trigger's cost reads as present. */
 export interface GameEventModule<E extends GameEvent = GameEvent> {
-  /** The module's events of one entry of the effective log, read with the table it left. */
+  /** The module's events of one entry of the effective log, read with the table it left, after the entry's records. */
   fromEntry: (entry: RecordEntry, table: TableState, context: EntryEventsContext) => GameEvent[];
+  /**
+   * Its events of the entry that come before the entry's effect records: what a cost or a prevent's instead did, which
+   * happened before the effect (`orderUsed`, `triggerUsed`).
+   */
+  beforeRecords?: (entry: RecordEntry, table: TableState) => GameEvent[];
   /** Its events of an effect's records; `played` names the cards the entry played from the draw deck. */
   fromRecord?: (table: TableState, effect: PlayEffectRecord | null | undefined, played?: ReadonlySet<string>) => GameEvent[];
   /** The group a trigger's cost on an event of the kind reads as present (`triggerCostGroupOf`), the source `sourceId`'s. */

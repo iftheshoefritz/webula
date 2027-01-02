@@ -7,8 +7,7 @@
 // attempting group (`costGroup`).
 //
 // The Resolve and its parts stay in one reader: the timing reads the step of an entry's last event (`stepOfEvents`), so
-// the parts, of the `personnelRemoved` and card verbs' kinds, follow the Resolve in this module, as they did in
-// `unmoved`. `underUnfacedOf` stays in the game half of the overcome (`dilemmaOvercome.ts`), and `aboutToFaceEventOf`
+// the parts, of the `personnelRemoved` and card verbs' kinds, follow the Resolve in this module. `underUnfacedOf` stays in the game half of the overcome (`dilemmaOvercome.ts`), and `aboutToFaceEventOf`
 // imports it from there.
 
 import { dilemmaRequiresSkill } from '../../../../../lib/dilemmaBot/pile/requiresSkill';

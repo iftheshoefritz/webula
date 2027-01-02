@@ -3,12 +3,12 @@
 // shape there and the reader here. No trigger's cost reads a group of these kinds, so the module has no `costGroup`.
 //
 // `stoppedEventsOf` gives `stopped` and `unstopped` in the order of the records, so it stays whole. The builders of a
-// cost's kill and of a prevent's stop or kill instead are exported: `partEvents` of `gameEvents.ts` (the facing of a
-// dilemma) calls them, and so does `unmoved` in its `orderUsed` and `triggerUsed`, before the effect's records, until
-// batch 10 (#3304). The stop of a player's action is the contract's `stoppedByPlayer`, which combat's end uses too.
+// cost's kill and of a prevent's stop or kill instead are exported: the facing of a dilemma (`dilemmaFacing.ts`) calls
+// them too. In `orderUsed` and `triggerUsed` the cost and the instead came before the effect, so their events are
+// `beforeRecords`. The stop of a player's action is the contract's `stoppedByPlayer`, which combat's end uses too.
 
 import type { GameEvent, GameEventOf } from '../../../../../lib/triggers/model';
-import type { PlayEffectRecord, RecordEntry } from '../record/entries';
+import { costRecordStopped, type PlayEffectRecord, type RecordEntry } from '../record/entries';
 import type { TableState } from '../../tableReducer';
 import { namedCards, names, onTable, stoppedByPlayer, type GameEventModule } from './shared';
 
@@ -49,8 +49,26 @@ export function placedDilemmaKills(table: TableState, entry: Extract<RecordEntry
   return [{ kind: 'killed', cards: namedCards(table, killed, (f) => f.place === 'discard'), byDilemma: true, ...dilemma }];
 }
 
-// The stops and kills of the entry itself. The registry lists the module right after `unmoved`, so a completion's kills
-// follow the completion, and a reveal's stops the reveal, and the step of the entry stays theirs (`stepOfEvents`).
+// The stops and kills of an order's or a trigger's cost, and of a prevent's instead (#2083, #2617), before the effect's
+// records: cost kill, then the stop of the cost or the instead, then the kill of the instead.
+function beforeRecordsOf(entry: RecordEntry, table: TableState): GameEvent[] {
+  switch (entry.kind) {
+    case 'orderUsed':
+      return [...costKills(table, entry.cost?.killedPersonnel), ...stoppedByPlayer(table, costRecordStopped(entry.cost))];
+    case 'triggerUsed':
+      return [
+        ...costKills(table, entry.cost?.killedPersonnel),
+        ...stoppedByPlayer(table, insteadStopped(entry.prevented)),
+        ...costKills(table, insteadKilled(entry.prevented)),
+      ];
+    default:
+      return [];
+  }
+}
+
+// The stops and kills of the entry itself. The registry lists the module after the completion and the reveal, so a
+// completion's kills follow the completion, and a reveal's stops the reveal, and the step of the entry stays theirs
+// (`stepOfEvents`).
 function personnelRemovedEventsOf(entry: RecordEntry, table: TableState): GameEvent[] {
   switch (entry.kind) {
     case 'stopped':
@@ -86,6 +104,7 @@ function personnelRemovedEventsOf(entry: RecordEntry, table: TableState): GameEv
 }
 
 export const personnelRemovedModule: GameEventModule<GameEventOf<'stopped' | 'killed' | 'brigged' | 'commandLost' | 'unstopped'>> = {
+  beforeRecords: beforeRecordsOf,
   fromEntry: (entry, table) => personnelRemovedEventsOf(entry, table),
   fromRecord: (table, effect) => stoppedEventsOf(table, effect),
 };

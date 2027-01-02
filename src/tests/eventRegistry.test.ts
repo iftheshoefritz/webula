@@ -3,7 +3,15 @@
 // subjects and the mission of each kind are those of the `switch` of `eventSubjects` and the chain of `eventMissionIndex`
 // it replaced. A kind missing from `EVENT_SPECS` is a type error (`yarn typecheck`), so no test here checks that.
 import { EVENT_SPECS, isKnownEvent } from '../lib/triggers/events';
-import { eventMissionIndex, eventSubjects, STEP_OF_EVENT, stepOfEvent, type GameEvent, type GameEventKind } from '../lib/triggers/model';
+import {
+  eventMissionIndex,
+  eventSubjects,
+  laterEffectJoinsAction,
+  STEP_OF_EVENT,
+  stepOfEvent,
+  type GameEvent,
+  type GameEventKind,
+} from '../lib/triggers/model';
 
 const STEPS = {
   played: 'play.played',
@@ -153,6 +161,16 @@ describe('the registry of the event kinds (#3256)', () => {
 
   it('gives a discard with no cards, of a save from before #2958, no subject', () => {
     expect(eventSubjects({ kind: 'discarded', from: 'hand', count: 1 } as unknown as GameEvent)).toEqual([]);
+  });
+
+  // #3304: the filter of `offersAt` on the events of a later effect entry is a field of the spec.
+  it('joins a download and a discard of the top of the draw deck, of a later effect entry, to the action', () => {
+    const joining = (Object.keys(EVENT_SPECS) as GameEventKind[]).filter((k) => EVENT_SPECS[k].joinsActionFromLaterEffect !== undefined);
+    expect(joining.sort()).toEqual(['discarded', 'downloaded']);
+    expect(laterEffectJoinsAction({ kind: 'downloaded', cards: [], to: 'hand' } as unknown as GameEvent)).toBe(true);
+    expect(laterEffectJoinsAction({ kind: 'discarded', from: 'drawDeckTop', count: 1, cards: [] } as GameEvent)).toBe(true);
+    expect(laterEffectJoinsAction({ kind: 'discarded', from: 'hand', count: 1, cards: [] } as GameEvent)).toBe(false);
+    expect(laterEffectJoinsAction({ kind: 'killed', cards: [], byDilemma: false } as GameEvent)).toBe(false);
   });
 
   it('gives a kind it does not know, or a name such as toString, no subjects and no mission', () => {

@@ -144,7 +144,6 @@ describe('the boundary of the registry of the event kinds (#3256)', () => {
 const PRACTICE = join(ROOT, 'src/app/decks/practice');
 const GAME_EVENTS = join(PRACTICE, 'game/events');
 const GAME_REGISTRY = join(GAME_EVENTS, 'index.ts');
-const UNMOVED = join(GAME_EVENTS, 'unmoved.ts');
 const LOOP = [join(PRACTICE, 'gameEvents.ts'), join(PRACTICE, 'triggers.ts'), join(PRACTICE, 'timing.ts'), GAME_REGISTRY];
 const INSTRUCTIONS = join(PRACTICE, 'game/instructions');
 
@@ -186,7 +185,7 @@ const EXPECTED_GAME = [
   'src/app/decks/practice/game/events/dilemmaFacing.ts',
 ];
 
-const GAME_FILES = filesUnder(GAME_EVENTS).filter((path) => path !== GAME_REGISTRY && path !== UNMOVED);
+const GAME_FILES = filesUnder(GAME_EVENTS).filter((path) => path !== GAME_REGISTRY);
 
 describe('the boundary of the game halves of the event kinds (#3257)', () => {
   it('finds the contract and the game half of shipMoved', () => {
@@ -244,6 +243,11 @@ describe('the loop over the event modules (#3257)', () => {
 
   it('holds no switch over the kind of an entry', () => {
     expect(source).not.toMatch(/switch\s*\(\s*entry\.kind\s*\)/);
+  });
+
+  // The records of an entry are `effectRecordsOf`'s, in `game/record/entries.ts` (#3304).
+  it('names no entry kind that holds effect records', () => {
+    expect(source).not.toMatch(/'(move|orderUsed|playEffect|orderEffect|triggerEffect|stateEffect|effectStep|triggerUsed)'/);
   });
 
   it('lists no reader of the records of an effect', () => {
