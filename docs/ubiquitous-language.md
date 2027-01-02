@@ -102,6 +102,30 @@ such as `cost:2` or `range:3-5`. `numericColumns` and `numericAbbreviations` in
 a ship (#855). The `ranges:` option passed to `search-query-parser` keeps its name,
 because that key belongs to the library.
 
+### Loaded keywords
+
+A loaded keyword (not a rulebook term) has rules text of its own, which the card prints in italics and in brackets after the keyword:
+"Decay: 3. (When there are three cards on this event, destroy it.)". The card data keeps the keyword in `Keywords` and
+drops that text, so neither a model made from `gametext` nor `modelCoverage.ts` sees it. Read this table before you
+model a card with one of these keywords. The text comes from the card images (January 2027); newer cards say "their"
+where older ones say "his or her". Every other keyword prints no such text.
+
+| Keyword | Printed text | Code |
+|---|---|---|
+| Artifact | "(To play this card, you must have completed a mission requiring Acquisition, Anthropology, or Archaeology.)" | not modelled (#3354) |
+| Commodity | "(When a player plays or takes command of this event, it is placed in that player's core.)" | not modelled (#3351) |
+| Consume: N | "(Your opponent places the top N cards of his or her dilemma pile face up beneath this mission.)" | modelled (#2485). `Consume: X` ("Your opponent chooses a number of cards to take from the top of his or her dilemma pile and places them face up beneath this mission.") only in Outmatched's own model (#3357) |
+| Decay: N | "(When there are N cards on this event, destroy it.)" | not modelled (#3327) |
+| Harbinger | "(Your opponent places this dilemma on your incomplete non-headquarters mission. At the end of your next turn, this dilemma is placed beneath this mission.)" | not modelled (#3356) |
+| Interlink: skill | "(While this personnel is attempting a mission, you may discard the top card of your deck to make each of your Borg gain that skill until the end of that mission attempt.)" | not modelled (#3352) |
+| Persistent | "(When your personnel complete this mission, this dilemma's owner may discard a non-personnel card from hand to return this dilemma to his or her dilemma pile.)" | not modelled (#3328) |
+| Recall: N | "(While this event is in your discard pile, you may play it from your discard pile at cost +N, then remove it from the game.)" | `recallOf`, `hasRecall` (`playCost.ts`, #1764) |
+| Replicate - cost | "(You may pay that cost when you play this event. If you do, put this event in your hand instead of destroying it.)" | not modelled (#3353) |
+| Ritual | "(When you play this event, if you do not command a Ritual, draw a card. Cards you own cannot destroy this event.)" | the draw: `ritualDraw` (`cards/effectAbilities.ts`, #3111); the second sentence is not modelled (#3355) |
+
+Three cards give one in their `gametext`, where a search of `Keywords` does not find it: Ghost Stories (Persistent),
+Vidiian Organ Bank (Recall: 1) and Orum Awoken From the Nightmare (Interlink: Telepathy).
+
 ### Card title and subtitle
 
 The rulebook keeps these apart. Rule "naming cards": you name a card by its title
@@ -281,7 +305,7 @@ is "open" or "closed", never "stacked".
 | draw (the top card of the deck into the hand) | action `drawCard`, from `'drawDeck'` to `'hand'`; the same action moves the top dilemma from `'dilemmaPile'` to `'dilemmaHand'`. A card's draw is the verb `draw` (`DrawInstruction`, its count `DrawCount`, run by `game/draw.ts` on the move primitive, #2355; the record `draw` or a stage's `drew`; the event `drew`, as the manual Draw gives it). Play and Draw Cards › Drawing Cards, p. 8: "You may pay one counter to draw a card." A card's draw pays none. |
 | stopped / unstopped | `CardInstance.stopped`, action `setStopped` |
 | cannot be stopped ("While this personnel is facing a dilemma, he cannot be stopped.") | `cannotBeStoppedFacingDilemma` (`cards/modifierAbilities.ts`), the `stop` permission, `cannotBeStoppedOf` (`dilemmaBot/gains.ts`), `PilePersonnel.cannotBeStopped`, `PlayState.stoppable`, `PlayEffect.cannotBeStopped`, `PileAction.cannotBeStopped` (#2167) | In a bot game only. A dilemma's stop of the personnel is ignored and recorded apart from a prevent ("Lore The One cannot be stopped"); no choice of a personnel to be stopped offers him, so an "If you cannot" branch runs. A kill, a brig and the stop of a failed attempt still apply. |
-| Recall | `recallOf`, `hasRecall`, `recallRefused` (`playCost.ts`), `CostModel.recall`, `resolvingRecalled` (#1764) | "Recall: N." in `Keywords`, or granted by a card's text. `docs/loaded-keywords.md` has the printed text of this and every other loaded keyword. A play from the discard pile into the resolving zone at cost + N; the event then ends removed from the game. |
+| Recall | `recallOf`, `hasRecall`, `recallRefused` (`playCost.ts`), `CostModel.recall`, `resolvingRecalled` (#1764) | "Recall: N." in `Keywords`, or granted by a card's text. A play from the discard pile into the resolving zone at cost + N; the event then ends removed from the game. |
 | removed from the game | `CardInstance.removedFromGame`, action `setRemovedFromGame`, the Remove from game button of the discard pile panel (#1564) | The practice table marks a card only while it is in the discard pile: the card stays there and counts in the pile, shows the stopped look and a "Removed from game" label, and a move out of the discard pile clears the mark. The next turn leaves it alone. |
 | face up / face down | `Face`, `ZONE_FACE`, action `flip` |
 | flip a double-sided mission over ("flip this mission", "flip it over") | `CardInstance.flipped`, action `flipMission`, card field `backimagefile` (the second name of `ImageFile`), the Flip button of `MissionRow` (#765). **This is not `face`/`flip`.** `face: 'down'` shows `cardback.jpg` for every card, and `flip` never applies to a mission card. A flipped mission shows its back face image, and a move clears `flipped`. |
