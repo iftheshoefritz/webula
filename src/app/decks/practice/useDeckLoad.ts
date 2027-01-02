@@ -216,6 +216,7 @@ export function useDeckLoad({
           ? { extraCore: [...core.slice(0, -1), { ...core[core.length - 1], placedOn: createCardInstances(extras.placedOnCore, 'up') }] }
           : {}),
         ...(extras.noHand ? { noHand: true } : {}),
+        ...(extras.noCore ? { noCore: true } : {}),
       };
     };
     const deal: TableAction = {

@@ -68,6 +68,8 @@ import {
   BOT_REQUIRED_SKILL_CREW,
   PRACTICE_BOT_MISSION_SKILLS_TSV,
   BOT_MISSION_SKILLS_CREW,
+  PRACTICE_BOT_KOBAYASHI_TSV,
+  BOT_KOBAYASHI_CORE,
   PRACTICE_BOT_ROUSING_TSV,
   PRACTICE_BOT_CHANGE_OF_HEART_TSV,
   PRACTICE_BOT_LEAP_OF_FAITH_TSV,
@@ -212,6 +214,8 @@ export interface FixtureExtras {
   placedOnCore?: any[];
   // The deal's hand of 7 goes to the draw deck (#2518), so the hand holds only `hand` and `lateHand`.
   noHand?: boolean;
+  // The deal's 4 core events go to the draw deck (#3309), so the core holds only `core`.
+  noCore?: boolean;
 }
 
 export interface PracticeFixture {
@@ -510,7 +514,9 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
                                                     ? PRACTICE_BOT_REQUIRED_SKILL_TSV
                                                     : fixture === 'bot-mission-skills'
                                                       ? PRACTICE_BOT_MISSION_SKILLS_TSV
-                                                      : null;
+                                                      : fixture === 'bot-kobayashi'
+                                                        ? PRACTICE_BOT_KOBAYASHI_TSV
+                                                        : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -969,6 +975,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
     // `?fixture=bot-group-gains` (#2966): Three of Twelve and Leonard H. McCoy Remarkable Man at the end of the crew.
     // `?fixture=bot-required-skill` (#2983): Silik Chameleon at the end of the crew, facing Bynars' Password.
     // `?fixture=bot-mission-skills` (#2985): Melora Pazlar and Richard Galen at the end of the crew, facing Bynars' Password.
+    // `?fixture=bot-kobayashi` (#3309): a Ritual event and two other events at the end of the core, facing Kobayashi Maru Scenario.
     const botCostsFixtureExtras = () => {
       const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
       const inCore = (r: any) =>
@@ -977,6 +984,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
         r.originalName === PLAYING_BY_THE_RULES_TITLE ||
         r.originalName === OVERRUN_TITLE ||
         r.originalName === ROUSING_REMINISCENCE_TITLE ||
+        (fixture === 'bot-kobayashi' && BOT_KOBAYASHI_CORE.includes(r.originalName)) ||
         (fixture === 'bot-responses' && [...BOT_STOP_PREVENTS_CORE, ...BOT_WATCH_DOG_CORE].includes(r.originalName));
       if (fixture === 'bot-orders') return { hand: [] as any[], crew: rows, core: [] as any[], lateHand: [] as any[] };
       const inCrew = (r: any) =>
@@ -1017,6 +1025,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
           (r: any) => !inCore(r) && !inCrew(r) && !inDiscard(r) && !(fixture === 'bot-gains' && r.originalName === BOT_GAINS_SHIP),
         ),
         discard: rows.filter(inDiscard),
+        // The core holds only the three events of `?fixture=bot-kobayashi` (#3309), so the Resolve counts two.
+        ...(fixture === 'bot-kobayashi' ? { noCore: true } : {}),
       };
     };
     const fixtureDeck = (): DeckList => {

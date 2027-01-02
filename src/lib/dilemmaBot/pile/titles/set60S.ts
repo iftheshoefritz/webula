@@ -251,7 +251,7 @@ dilemma(
   },
 );
 
-// The player destroys the events by hand before the Resolve, which reads the core as it stands.
+// The table offers the destroy at the reveal (#3309, `revealOffer`), and the Resolve reads the core as it stands after it.
 dilemma(
   'Kobayashi Maru Scenario',
   D,
@@ -261,9 +261,7 @@ dilemma(
     const n = s.attempt.table.coreNonRitualEvents ?? 0;
     if (n) s.kill(s.playerChooses(s.unstopped(), n));
   },
-  {
-    gap: 'you destroy any events of your core by hand before the Resolve, which reads the core as it stands',
-  },
+  { revealOffer: 'destroyCoreEvents' },
 );
 
 dilemma(

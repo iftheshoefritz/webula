@@ -236,6 +236,13 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         ? { kind: 'selectedAgain', card, dilemma }
         : { kind: 'pickReplaced', card, dilemma, from: cardName(before, action.from), to: cardName(before, action.to) };
     }
+    case 'destroyRevealEvents':
+      if (after === before) return null;
+      return {
+        kind: 'revealEventsDestroyed',
+        dilemma: cardName(before, before.attempt!.revealSnapshot!.dilemmaId),
+        cards: action.ids.map((id) => cardName(before, id)),
+      };
     case 'flip': {
       const cards = flipEntry(before, [action]);
       const hooks = (after.attempt?.revealSnapshot?.dilemmaId === action.id ? after.attempt.revealSnapshot.hooks : undefined) ?? [];
