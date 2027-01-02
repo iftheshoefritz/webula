@@ -290,7 +290,11 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
     // reload pay with the same one.
     const offer = action.ids ? undefined : offerInWindow({ table, log }, action.target);
     const random = offer?.row.useCost?.find(stepIsRandom);
-    const candidates = offer && random ? triggerRandomCandidatesOf(table, random, offer.source?.id, offer.event) : [];
+    // Never a card the extra discard of a prevent of a stop took first (#3289, `extraIds`).
+    const candidates =
+      offer && random
+        ? triggerRandomCandidatesOf(table, random, offer.source?.id, offer.event).filter((id) => !action.extraIds?.includes(id))
+        : [];
     const costRolled = candidates.length ? { ...action, ids: [candidates[Math.floor(Math.random() * candidates.length)]] } : action;
     // Twist of Fate's "randomly select another of your personnel present to be killed instead" (#2617) carries the
     // personnel rolled here among those present with the one the prevent is for, named or the only one it may be.

@@ -14,7 +14,7 @@ import type { TriggerTarget } from './game/record/entries';
 import type { ResolveStep } from './ResolvingPanel';
 import { namesEventSubject, subjectCountOf } from '../../../lib/triggers';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
-import { preventableSubjectsOf, triggerCostCandidates, type TriggerOffer } from './triggers';
+import { preventableSubjectsOf, preventStopCostOf, triggerCostCandidates as candidatesOf, type TriggerOffer } from './triggers';
 
 /** The picks made so far of the offer at `target`: the discarded cards, once picked. */
 export interface TriggerUsePick {
@@ -24,6 +24,8 @@ export interface TriggerUsePick {
   option?: number;
   /** The personnel to prevent for, once chosen, when the cost is read from him (#2621, `costAnchoredOnSubject`). */
   subject?: string;
+  /** The cards of the extra discard of `preventStopCostOf` (#3289), once picked: the first pick of the use. */
+  extraIds?: string[];
 }
 
 // The personnel a prevent for some of them asks the player to choose among: none when they are no more than its count.
@@ -36,7 +38,7 @@ const subjectsToPick = (offer: TriggerOffer, table: TableState): string[] => {
 
 /** Whether taking `offer` asks for a pick before the use: a pick step of its cost, or a personnel to prevent for. */
 export const triggerUseNeedsPick = (offer: TriggerOffer, table: TableState): boolean =>
-  costNeedsPick(offer.row.useCost ?? []) || subjectsToPick(offer, table).length > 0;
+  preventStopCostOf(offer, table).length > 0 || costNeedsPick(offer.row.useCost ?? []) || subjectsToPick(offer, table).length > 0;
 
 /**
  * The step of the next pick of `pick` for `offer`, or undefined when none is left. `onPick` records a pick that has
@@ -47,8 +49,30 @@ export function triggerUseStepOf(
   table: TableState,
   pick: TriggerUsePick,
   onPick: (pick: TriggerUsePick) => void,
-  onUse: (action: Extract<GameAction, { type: 'useTrigger' }>) => void,
+  onUseAction: (action: Extract<GameAction, { type: 'useTrigger' }>) => void,
 ): Extract<ResolveStep, { step: 'orderCost' }> | undefined {
+  // The extra discard of a prevent of a stop (#3289, `preventStopCostOf`) is picked first, and the payment takes it
+  // first: the picks of the row's own cost leave its cards out, and the use carries them as `extraIds`.
+  const [extra] = preventStopCostOf(offer, table);
+  if (extra && pick.extraIds === undefined) {
+    const words = costStepWords(extra);
+    return {
+      step: 'orderCost',
+      task: `${words.task} to use ${offer.name}`,
+      action: words.action,
+      count: costPickCount(extra),
+      cards: candidatesOf(offer, table, extra),
+      // With nothing else to pick, the use follows at once.
+      onPay: (extraIds) =>
+        costNeedsPick(offer.row.useCost ?? []) || subjectsToPick(offer, table).length
+          ? onPick({ ...pick, extraIds })
+          : onUseAction({ type: 'useTrigger', target: offer.target, extraIds }),
+    };
+  }
+  const extraIds = pick.extraIds ?? [];
+  const onUse = (action: Extract<GameAction, { type: 'useTrigger' }>) => onUseAction(extra ? { ...action, extraIds } : action);
+  const triggerCostCandidates = (...args: Parameters<typeof candidatesOf>): CardInstance[] =>
+    candidatesOf(...args).filter((c) => !extraIds.includes(c.id));
   const step = pickStepsOf(offer.row.useCost ?? [])[0];
   const subjects = subjectsToPick(offer, table);
   // A cost read from the personnel the use is for (#2621, Precautionary Measures' "stop one of your [E] personnel
