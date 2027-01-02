@@ -205,6 +205,13 @@ export interface PileAttempt {
    */
   botBrig?: PilePersonnel[];
   /**
+   * The player's side (#3310): at a planet attempt, the unstopped personnel aboard each of the player's ships at the
+   * attempted mission, by ship, each read as a captive is, with no gain of the attempt. They follow the captives in the
+   * play's group, out of the attempt until a play exchanges them in (`PlayState.exchange`, Alice in Wonderland). Absent:
+   * none, as in the dilemma lab, the search's own attempts and the Chula pile.
+   */
+  aboardShips?: { name: string; personnel: PilePersonnel[] }[];
+  /**
    * The equipment of the attempt, each with its keywords lowercased, for example `['hand weapon']`
    * (Center of Attention, Rogue Borg Ambush). Absent: none.
    */
@@ -449,6 +456,12 @@ export type PlayEffect = {
      * mission attempt"): `ks` index the play's group, the captives after `attempt.personnel`.
      */
     | { op: 'join'; ks: number[] }
+    /**
+     * An exchange with personnel aboard a ship (#3310, Alice in Wonderland): `aboard` takes `ks` out of the attempt and
+     * aboard the ship, and `joinFromShip` brings `ks` from its crew into the attempt. `ship` indexes
+     * `PileAttempt.aboardShips`.
+     */
+    | { op: 'aboard' | 'joinFromShip'; ks: number[]; ship: number }
     | { op: 'returnsToPile' }
     /** `to`: where it goes (#2191), the core when absent. */
     | { op: 'notPlacedUnder'; where: string; to?: DilemmaPlacement }
@@ -470,7 +483,19 @@ export type PlayEffect = {
      * personnel (`playerChoice`, Chula: Pick One to Save Two), which the table cannot make (#1588). `exclude` marks
      * the personnel the player leaves out of a selection (#2690, `excludeThenBotChooses`), which feeds no action.
      */
-    | { op: 'playerChooses'; count?: number; pool?: number[]; ks?: number[]; exclude?: true }
+    | {
+        op: 'playerChooses';
+        count?: number;
+        pool?: number[];
+        ks?: number[];
+        exclude?: true;
+        /**
+         * A choice the player may decline (#3310, `PlayState.exchange`): no personnel chosen is the decline. `refused`:
+         * why the personnel chosen make no legal choice, so the play declined it.
+         */
+        optional?: true;
+        refused?: string;
+      }
     /**
      * A call of `botChooses` (#2435): the opponent's choice of `count` personnel from the live candidates `pool`, and
      * the `ks` it chose. No action of the Resolve: what the choice feeds is. It names the pool a choice draws from.
@@ -502,9 +527,10 @@ export interface PlayContext {
   /**
    * The player's choice (#1593): the indexes a `playerChooses` call of the first dilemma's own play returns
    * in place of the model's pick, from the `count` it asks and its live candidates `pool`. Absent: the model
-   * picks. A fork never takes it. The search and the label never set it.
+   * picks. A fork never takes it. The search and the label never set it. `optional` (#3310): a choice the player may
+   * decline, which takes every chosen personnel of the pool, however many, so the play can refuse a wrong number.
    */
-  chooses?: (count: number, pool: number[]) => number[];
+  chooses?: (count: number, pool: number[], optional?: true) => number[];
   /**
    * The recorded outcome of a `check` of the first dilemma's own play (#2059), in call order: which of
    * `ks` met it, as a Resolve already applied it, or undefined for a check the play computes. A re-play

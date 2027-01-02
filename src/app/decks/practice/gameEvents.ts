@@ -423,10 +423,12 @@ export function aboutToEventOf(table: TableState, prevented: string | null = nul
   const top = table.dilemmaStack[0];
   if (!attempt || !top) return null;
   const pending = pendingDilemmaActionOf(table, prevented);
-  // A captive freed into the attempt (#3189) is no action a personnel is about to suffer.
+  // A captive freed into the attempt (#3189), or an exchange (#3310), is no action a personnel is about to suffer.
   if (
     !pending?.action.op ||
     pending.action.op === 'join' ||
+    pending.action.op === 'aboard' ||
+    pending.action.op === 'joinFromShip' ||
     attempt.revealSnapshot?.preventedActions?.some((p) => p.index === pending.index)
   )
     return null;
@@ -1032,6 +1034,8 @@ export function removedFromGameEventsOf(table: TableState, effect: PlayEffectRec
       if ('eventDilemma' in s) return event('eventDilemma', names([s.removed]));
       // A trigger's own card (#2457, Annexation Drone).
       if ('ownCard' in s) return event('sourceCard', names(s.ownCard));
+      // The personnel a trigger's use named (#3276, Singular Purpose).
+      if ('eventSubject' in s) return event('eventSubject', names(s.eventSubject));
       return 'removed' in s ? event('pickedDilemma', names([s.removed])) : event('dilemmaPileTop', names(s.cards));
     }
     if (s.step === 'revealDilemmas') return event('revealedThisWay', names(s.removed));

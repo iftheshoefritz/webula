@@ -8,7 +8,8 @@
 // (Joachim Sensible Challenger). A card of a source removed at random (#2689, Warrior's Resolve) records `remove` with
 // `fromDiscard` and `atRandom`, each card of a source that passes a test (#2639, Cultist Attack) with `fromDiscard` and
 // `each`. The resolving event's own removal (#2545) records `remove` with `thisEvent`, and its
-// entry's `removed` says the event left the game. A trigger's own card (#2457) records `remove` with `ownCard`. `removedFromGameEventsOf` (`gameEvents.ts`) reads them back as `removedFromGame`, never
+// entry's `removed` says the event left the game. A trigger's own card (#2457) records `remove` with `ownCard`, and the personnel a trigger's use named (#3276) with
+// `eventSubject`. `removedFromGameEventsOf` (`gameEvents.ts`) reads them back as `removedFromGame`, never
 // `discarded`.
 
 import { cardSourceText, downloadTakes, type RemoveFromGameInstruction } from '../../../../../lib/effectSteps';
@@ -47,7 +48,10 @@ export type RemoveRecord =
   // With `each` (#2639, Cultist Attack), every card of the discard pile that passed the instruction's test, with no pick.
   | { step: 'remove'; fromDiscard: string[]; drawn?: true; atRandom?: true; each?: true }
   // The trigger's own card removed from the game (#2457, Annexation Drone), by name; none when it was gone already.
-  | { step: 'remove'; ownCard: string[] };
+  | { step: 'remove'; ownCard: string[] }
+  // The personnel the trigger's use named, removed from the game (#3276, Singular Purpose), by name; none when it was gone
+  // already.
+  | { step: 'remove'; eventSubject: string[] };
 
 /**
  * The interrupt an order played, out of the game (#2697, Historical Monitor's "remove this interrupt from the game"): it
@@ -116,6 +120,13 @@ export function removedCardsOf(
       // The trigger's own card (#2457), wherever it now is; none once it left the table or was removed already.
       const found = source === undefined ? null : findInstanceAnywhere(table, source);
       return found && !found.instance.removedFromGame ? [found.instance] : [];
+    }
+    case 'eventSubject': {
+      // Singular Purpose (#3276): the personnel the use named, while it is still in play, stopped or not. One who left play
+      // meanwhile is not removed (Glossary › actions › Effects, p. 15).
+      const ids = used?.kind === 'triggerUsed' && Array.isArray(used.eventSubjects) ? used.eventSubjects : [];
+      const inPlay = commandedCardsOf(table, { stopped: true });
+      return inPlay.filter((c) => ids.includes(c.id));
     }
     case 'thisCard':
       // The resolving event: the end of its stage removes it (`finishResolving`), so the instruction itself moves none.
@@ -209,6 +220,8 @@ export function runRemoveFromGame(
     }
     case 'sourceCard':
       return { table: next, record: { step: 'remove', ownCard: removed }, removed };
+    case 'eventSubject':
+      return { table: next, record: { step: 'remove', eventSubject: removed }, removed };
   }
 }
 
@@ -364,7 +377,9 @@ export const removeFromGameRunner: InstructionRunner<RemoveFromGameInstruction, 
     // The dilemma of the trigger's `aboutToReturn` event removed from the game (#2637, Ambitious Intellect).
     step.of.kind === 'eventDilemma' ||
     // The trigger's own card removed from the game (#2457, Annexation Drone).
-    step.of.kind === 'sourceCard',
+    step.of.kind === 'sourceCard' ||
+    // The personnel the trigger's use named removed from the game (#3276, Singular Purpose).
+    step.of.kind === 'eventSubject',
   run: runRemoveStage,
   prompt: removePrompt,
   // A removal of a random card of a source (#2689, Warrior's Resolve) carries the roll, so undo, redo and a reload remove
@@ -383,6 +398,7 @@ export const removeFromGameRunner: InstructionRunner<RemoveFromGameInstruction, 
             (s.each === undefined || s.each === true)
           );
         if ('ownCard' in s) return isNames(s.ownCard);
+        if ('eventSubject' in s) return isNames(s.eventSubject);
         return 'cards' in s ? isNames(s.cards) : typeof s.removed === 'string' && s.removed !== '';
       },
       clauses: (s) => {
@@ -411,6 +427,9 @@ export const removeFromGameRunner: InstructionRunner<RemoveFromGameInstruction, 
           ];
         // Annexation Drone (#2457): "removed Annexation Drone from the game".
         if ('ownCard' in s) return [s.ownCard.length ? `removed ${cardsText(s.ownCard)} from the game` : 'removed no card from the game'];
+        // Singular Purpose (#3276): "removed Data from the game".
+        if ('eventSubject' in s)
+          return [s.eventSubject.length ? `removed ${cardsText(s.eventSubject)} from the game` : 'removed no personnel from the game'];
         if ('cards' in s)
           return [
             s.cards.length

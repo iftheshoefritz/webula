@@ -233,6 +233,8 @@ const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 const PLAYS_ADDED_SINCE: Record<string, string> = {
   // #3111: the draw of the keyword Ritual, `ritualDraw.test.ts`.
   'Shadows of the Night': '#3111',
+  // #3276: the name of a personnel at play, `singularPurpose.test.ts`.
+  'Singular Purpose': '#3276',
   // #2878: the "When you play" clauses of `whenPlayedHeadquartersAboardShip.test.ts`.
   'Leonardo da Vinci Renaissance Man': '#2878',
   // #2873: the "When you play" effects of `whenPlayedDestroyDownloadPlace.test.ts`.

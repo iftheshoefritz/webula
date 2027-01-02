@@ -206,6 +206,8 @@ const RESOLVE_OP_TEXT: Record<ResolveOp, string> = {
   returnToHand: 'returned to the hand',
   topOfDeck: 'put on top of the draw deck',
   join: "freed from the bot's brig",
+  aboard: 'placed aboard the ship',
+  joinFromShip: 'brought into the attempt from the ship',
 };
 
 // What a prevent of a dilemma's action did in its place (#2083, #2505): ", stopped instead", ", placed on Medical Teams

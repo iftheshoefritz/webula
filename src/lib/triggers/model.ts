@@ -663,6 +663,8 @@ export const namesEventSubject = (row: TriggerRow): boolean =>
       (s.kind === 'modify' && (s.of.kind === 'presentSubject' || s.gainsSkillOf?.kind === 'presentSubject')) ||
       // The personnel the use named, back to the hand or into the deck (#2880, Phlox Damaged Doctor, Katherine Pulaski).
       (s.kind === 'return' && s.of.kind === 'eventSubject') ||
+      // Or a removal of that personnel from the game (#3276, Singular Purpose).
+      (s.kind === 'removeFromGame' && s.of.kind === 'eventSubject') ||
       (s.kind === 'forbid' && 'of' in s && (s.of.kind === 'eventSubject' || s.of.kind === 'presentSubject')) ||
       (s.kind === 'draw' && typeof s.count === 'object' && s.count.kind === 'selectedCost' && s.count.of.kind === 'eventSubject') ||
       // A download of the named personnel's affiliation (#2866, Laavros Kreetassan Civil Servant).
