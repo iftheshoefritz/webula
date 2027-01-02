@@ -8,7 +8,15 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf, rowCardTitleOf } from '../../../lib/cardTitle';
 import type { CostTurnPlay, PendingDiscount } from '../../../lib/costModels/model';
 import { partnerTraitsOf } from '../../../lib/dilemmaBot/simulator';
-import { iconChangesOfCore, iconChangesOfShip, pointsChangeOf, rowAboard, withIconChanges, type IconChange } from '../../../lib/modifiers';
+import {
+  asIfInCombatOf,
+  iconChangesOfCore,
+  iconChangesOfShip,
+  pointsChangeOf,
+  rowAboard,
+  withIconChanges,
+  type IconChange,
+} from '../../../lib/modifiers';
 import { personnel, regionsOf } from '../../../lib/tableView';
 import type {
   FacedDilemma,
@@ -304,9 +312,12 @@ export function tableViewOfInput(table: TableViewInput, pending: PendingDiscount
   // The current points of each mission (#2926): its printed points and the changes of the missions' `points` rows, read
   // on the view with the printed points.
   const changes = view.missions.map((m) => pointsChangeOf(view, m));
-  return changes.some((n) => n !== 0)
+  const pointed = changes.some((n) => n !== 0)
     ? { ...view, missions: view.missions.map((m, i) => ({ ...m, points: m.points + changes[i] })) }
     : view;
+  // The personnel that may use some cards as if in combat during the attempt (#3272), read on the view as it stands.
+  const asIf = asIfInCombatOf(pointed);
+  return asIf.length ? { ...pointed, asIfInCombat: asIf } : pointed;
 }
 
 /**
