@@ -616,7 +616,7 @@ export const triggerCostCandidates = (
  * unstopped personnel facing the dilemma of a `facingDilemma` event that passes the row's filter alone: Are You Brain
  * Dead?!'s "stop that personnel"; and each personnel a `killed` event killed that passes it alone (#2637), Shri-tal's
  * "that personnel's cost"; and each personnel a `dilemmaRevealed` event's random selections took that passes it alone (#2685),
- * Leap of Faith's "he or she"; and the card a `played` event played (#2950), Eleven of Eighteen's "that interrupt". For a row whose steps read the selector `presentSubject` (#2869), of any event, each
+ * Leap of Faith's "he or she"; and the card a `played` event played (#2950), Eleven of Eighteen's "that interrupt"; and each personnel involved in a `missionCompleted` event that passes it alone (#3276), Singular Purpose's "that named personnel". For a row whose steps read the selector `presentSubject` (#2869), of any event, each
  * unstopped personnel present with the source. Empty for an offer of any other event.
  */
 export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' | 'source' | 'usedOn'>, table: TableState): string[] {
@@ -655,6 +655,12 @@ export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' 
     return (event.cards ?? []).flatMap((c) =>
       c.id && eventPasses(row, { ...event, cards: [c] } as GameEvent, context, source?.id) ? [c.id] : [],
     );
+  }
+  if (event.kind === 'missionCompleted' && namesEventSubject(row)) {
+    // Singular Purpose (#3276): "that named personnel", each personnel involved in the completion whose event, with that
+    // personnel alone involved, passes the row's filter.
+    const context: TriggerContext = { view: tableViewOf(table), source: source ? viewCardOf(source) : null };
+    return event.involved.filter((id) => eventPasses(row, { ...event, involved: [id] }, context, source?.id));
   }
   if (event.kind === 'played' && namesEventSubject(row)) {
     // Eleven of Eighteen Augmentation Drone (#2950): "that interrupt", the played card, when the row's filter takes it.

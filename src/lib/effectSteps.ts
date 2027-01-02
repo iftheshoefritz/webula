@@ -329,6 +329,7 @@ export {
   removeDilemmaFromGame,
   removeThisFromGame,
   removeSourceFromGame,
+  removeEventSubjectFromGame,
   removeTopDilemmasFromGame,
   removeRevealedDilemmasFromGame,
 } from './instructions/removeFromGame';

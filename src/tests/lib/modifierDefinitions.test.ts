@@ -149,6 +149,8 @@ const LATER_ROWS = new Set([
   'Wyatt Reno Defiant Helmsman',
   // The play requirement of Central Plexus (#3275): `centralPlexus.test.ts`.
   'Central Plexus',
+  // The play requirement of Singular Purpose (#3276): `singularPurpose.test.ts`.
+  'Singular Purpose',
 ]);
 // The play requirement of a title whose other rows the move recorded (#2968): `shippedDeckModifiers10a1.test.ts`.
 const LATER_PLAY_ROWS = new Set(['Biological Distinctiveness']);
