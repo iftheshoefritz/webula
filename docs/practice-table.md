@@ -677,6 +677,8 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `draw.count recordedCost` | Seven of Nine Part of the Greater Whole (#3052) | N'Vek Soldier of the Underground |
 | `draw.count setAsideFromHand` | Quantum Incursions | none in the data yet |
 | `place.of onYourEvents` | Doctor Chaotica Ruler of the Cosmos (#2865) | Lonzak Loyal Henchman |
+| `place.of shipToShip` | Central Plexus (#3275) | none in the data yet |
+| `place.to aboardOtherShip` | Central Plexus (#3275) | none in the data yet |
 | `place.of setAside` | Quantum Incursions | Ajur Temporal Thief, Falow Gamemaster |
 | `download.of copyOfCommanded` | Second Edition | Mariposa Aid Clone Colony |
 | `download.upTo perDiscarded` | Amaros Freedom Fighter (#2877) | Boheeka Clandestine Connection, Hollister (a draw of an equal number) |

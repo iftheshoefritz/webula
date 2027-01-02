@@ -29,6 +29,7 @@ import chaoticSpace from './chaotic-space';
 import hijackedPrototype from './hijacked-prototype';
 import forraGegenUnorthodoxTheorist from './forra-gegen-unorthodox-theorist';
 import pavelAChekovDistractingNegotiator from './pavel-a-chekov-distracting-negotiator';
+import centralPlexus from './central-plexus';
 
 export const SET_60S: CardDefinition[] = [
   enduringLove,
@@ -58,4 +59,5 @@ export const SET_60S: CardDefinition[] = [
   hijackedPrototype,
   forraGegenUnorthodoxTheorist,
   pavelAChekovDistractingNegotiator,
+  centralPlexus,
 ];

@@ -569,6 +569,8 @@ const ALLOWED = new Map<string, string>([
   ['draw.count recordedCost', "a count equal to a number the order's cost recorded, the cost of the card it placed (#3052)"], // Seven of Nine Part of the Greater Whole; N'Vek Soldier of the Underground
   ['draw.count setAsideFromHand', 'a count equal to the cards of the hand set aside before the draw (#2569)'], // Quantum Incursions: no second card in the data yet
   ['place.of onYourEvents', "a card placed on one of the player's events of a test, placed"], // Doctor Chaotica (#2865); Lonzak Loyal Henchman
+  ['place.of shipToShip', "cards of one ship's crew, up to a limit for each card type (#3275)"], // Central Plexus; none other in the data yet
+  ['place.to aboardOtherShip', "aboard another ship of the player's, at any mission (#3275)"], // Central Plexus; none other in the data yet
   ['place.of setAside', 'the cards an effect set aside, put back where the card says (#2569)'], // Quantum Incursions; Ajur Temporal Thief, Falow Gamemaster
   ['download.of copyOfCommanded', 'a download of a copy of a personnel you command'], // Second Edition; Mariposa Aid Clone Colony
   ['download.upTo perDiscarded', "a count equal to the cards the effect's discard from the hand took (#2877)"], // Amaros Freedom Fighter; Boheeka Clandestine Connection, Hollister (a draw of an equal number)

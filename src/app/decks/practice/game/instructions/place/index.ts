@@ -11,6 +11,7 @@
 // - `ships.ts`: the cost's ship and the player's ship (`costShip`, `yourShip`); `place`.
 // - `deckTop.ts`: the card itself, the top of the draw deck and the cards set aside; `beneath` and `topOnThis`.
 // - `atOneMission.ts`: the cards at one mission, aboard a ship there.
+// - `shipToShip.ts`: the cards of one ship's crew, aboard another ship at any mission.
 // `run.ts` holds the record name, `runPlace`, which hands each place to its selector's module, and the run in a stage;
 // `missionPick.ts` the prompt of a mission the player picks, which each selector's prompt asks first.
 //
@@ -32,12 +33,14 @@ import { dilemmasPrompt, dilemmasRecords, type DilemmasRecord } from './dilemmas
 import { handPrompt, handRecords, type HandRecord } from './hand';
 import { inPlayPrompt, inPlayRecords, type InPlayRecord } from './inPlay';
 import { placeRecordName, runPlaceStage } from './run';
+import { shipToShipPrompt } from './shipToShip';
 import { shipsPrompt, shipsRecords, shipsRoll, type ShipRecord } from './ships';
 import { sourcePrompt, sourceRecords, type SourceRecord } from './source';
 
 export { placeRecordName, runPlace, type PlacePick } from './run';
 export { drawnCountOf, withDrawnCount } from './hand';
 export { atOneMissionCandidates, atOneMissionShips } from './atOneMission';
+export { shipToShipCandidates, shipToShipTargets } from './shipToShip';
 export { pickedFromSourceCandidates, placedShipCrewCandidates } from './source';
 
 /** The records of the stages a place leads, one member for each name it owns. */
@@ -48,6 +51,8 @@ function placePrompt(step: PlaceInstruction, ctx: PromptContext): ResolveStep | 
   switch (step.of.kind) {
     case 'atOneMission':
       return atOneMissionPrompt(step, ctx);
+    case 'shipToShip':
+      return shipToShipPrompt(step, ctx);
     case 'fromHand':
       return handPrompt(step, ctx);
     case 'fromSource':

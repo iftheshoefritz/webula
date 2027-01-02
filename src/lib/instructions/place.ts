@@ -71,7 +71,22 @@ export type PlaceOf =
   | PickedFromSourceOf
   | SelectedOf
   | PlacedShipCrewOf
-  | AtOneMissionOf;
+  | AtOneMissionOf
+  | ShipToShipOf;
+
+/**
+ * "Take up to three personnel and/or an equipment you command aboard your ship and place them aboard another ship you
+ * command" (#3275, Central Plexus, `PlaceOf`): the player picks a ship of theirs (`aboardOtherShip`) and cards of the crew
+ * of one other ship of theirs, at any mission, the same or another. Each card passes the test of one of `limits`, and
+ * the pick holds at most `max` cards of each limit's test. None is a pick too: "up to". A place is no move and no play
+ * (Glossary › play and place, p. 18), so neither ship uses Range and no cost is paid.
+ */
+export interface ShipToShipOf {
+  kind: 'shipToShip';
+  limits: { test: DownloadTest[]; max: number }[];
+  /** Its words for the panel: "up to three personnel and an equipment". */
+  text: string;
+}
 
 /**
  * "any number of your Jem'Hadar and equipment at a mission" (#2623, Invasive Transporters, Dimensional Shifting,
@@ -315,7 +330,10 @@ export type PlaceTo =
   // your stopped personnel at this mission"): aboard a ship there, from the away team or another ship, or down from the
   // ships to the mission when it is a planet or headquarters mission: "Beaming cannot be used to move from one mission
   // to another mission." (2. Execute Orders › Order – Beam Personnel, p. 10).
-  | { kind: 'aboardShipThere'; orDown?: true };
+  | { kind: 'aboardShipThere'; orDown?: true }
+  // "aboard another ship you command" (#3275, `ShipToShipOf`): the crew of the ship the player picks, at any mission,
+  // which is not the ship the picked cards are aboard.
+  | { kind: 'aboardOtherShip' };
 
 /**
  * A place aboard one of the player's ships (#2320, `PlaceTo`): a download's, of an `affiliation`, which the player picks;
@@ -648,6 +666,7 @@ export const placeNeedsNoPick = (step: PlaceInstruction): boolean => {
     case 'pickedFromSource':
     case 'placedShipCrew':
     case 'atOneMission':
+    case 'shipToShip':
       return false;
   }
 };
