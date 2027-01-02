@@ -36,11 +36,7 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `checkingRequirements`, `aboutToFail`, `attemptFailed`: in their module, `events/attemptEnd.ts` (#3298);
  * - `dilemmaRevealed`, `aboutToRevealDilemma`: in their module, `events/dilemmaRevealed.ts` (#3299);
  * - `aboutToFaceDilemma`, `dilemmaResolved`, `facingDilemma`: in their module, `events/dilemmaFacing.ts` (#3299);
- * - `aboutTo`: a pending action of a dilemma in a bot's stepped Resolve (#2076), the next of its list after the
- *   progress, which has not happened: the op (`stop`, `kill`, `brig`, or a place's), its personnel, the dilemma, the
- *   mission slot and the action's index in the dilemma's list. The "When … is about to be …" responses wait for it, and
- *   no subscriber of `stopped`, `killed` or `brigged` hears it. "In the case of dilemmas, "prevent" response actions
- *   can be taken before or after any action of the dilemma" (Glossary › actions › Response actions, p. 15);
+ * - `aboutTo`: in its module, `events/dilemmaFacing.ts` (#3300);
  * - `dilemmaOvercome`, `aboutToOvercome`, `aboutToReturn`: in their module, `events/dilemmaOvercome.ts` (#3301);
  * - `stopped`, `killed`, `brigged`, `commandLost`, `unstopped`: in their module, `events/personnelRemoved.ts` (#3297);
  * - `shipMoved`: in its module, `events/shipMoved.ts` (#3257);
@@ -56,27 +52,8 @@ export type GameEvent = GameEventBody & {
   step?: TimingEvent;
 };
 
-// The kinds moved into modules come from the type map `EventBodyOf` (`events/index.ts`); each batch of #3184 adds its
-// kinds there and takes their members out of this union.
-type GameEventBody =
-  | EventBodyOf[keyof EventBodyOf]
-  | {
-      kind: 'aboutTo';
-      op: AboutToOp;
-      cards: GameEventCard[];
-      byDilemma: boolean;
-      dilemma: GameEventCard;
-      missionIndex: number;
-      action: number;
-      /** The printed cost of the dilemma (#2617), Dear Friends' "by a dilemma that costs 3 or more". */
-      dilemmaCost?: number;
-      /**
-       * Whether the dilemma requires a skill (#2864), Neelix "Fearless Warrior"'s "by a dilemma that does not require a
-       * skill": the fact of `RevealedDilemmaFacts.requiresSkill` (`dilemmaRequiresSkill`), read when first asked.
-       * Absent outside a bot attempt, where no row that reads it qualifies.
-       */
-      readonly dilemmaRequiresSkill?: boolean;
-    };
+// Every kind has its shape in its module, a row of the type map `EventBodyOf` (`events/index.ts`, #3184).
+type GameEventBody = EventBodyOf[keyof EventBodyOf];
 
 /**
  * A personnel who used skills to meet a requirement (#2262): its instance id and the skills it provided ("Science").
@@ -91,9 +68,7 @@ export type GameEventKind = GameEvent['kind'];
 
 export type { RevealedDilemmaFacts } from './events/dilemmaRevealed';
 export type { OvercomeHow } from './events/dilemmaOvercome';
-
-/** The op of a pending action of a dilemma (#2076), as the Resolve names it. */
-export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'holdInCore' | 'returnToHand' | 'topOfDeck';
+export type { AboutToOp } from './events/dilemmaFacing';
 
 /**
  * The step each kind of event is (#2005), built from the registry (`EVENT_SPECS` in `events/index.ts`): Glossary ›

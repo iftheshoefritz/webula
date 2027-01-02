@@ -1,24 +1,27 @@
-// The game half of the facing of a dilemma (#3299, batch 6a of #3184): its readers of the log, the Resolve of a
-// `dilemmaResolved` entry with its parts (`partEvents`) and the parts of a `dilemmaContinued` (`continuedEventsOf`), and
-// the windows of 3.g and of a moment of the facing, which no entry gives. The data half, the shapes and the specs, is
+// The game half of the facing of a dilemma (#3299, batch 6a of #3184; `aboutTo`, #3300, batch 6b): its readers of the
+// log, the Resolve of a `dilemmaResolved` entry with its parts (`partEvents`) and the parts of a `dilemmaContinued`
+// (`continuedEventsOf`), and the windows of 3.g, of a moment of the facing and of a dilemma's pending action
+// (`aboutToEventOf`), which no entry gives. The data half, the shapes, the specs and the filter, is
 // `src/lib/triggers/events/dilemmaFacing.ts`. A new fact on an event changes the shape there and the reader here. No
-// effect record gives these kinds, so the module has no `fromRecord`, and no trigger's cost reads a group of them, so
-// it has no `costGroup`.
+// effect record gives these kinds, so the module has no `fromRecord`; a trigger's cost on an `aboutTo` reads the
+// attempting group (`costGroup`).
 //
 // The Resolve and its parts stay in one reader: the timing reads the step of an entry's last event (`stepOfEvents`), so
 // the parts, of the `personnelRemoved` and card verbs' kinds, follow the Resolve in this module, as they did in
 // `unmoved`. `underUnfacedOf` stays in the game half of the overcome (`dilemmaOvercome.ts`), and `aboutToFaceEventOf`
 // imports it from there.
 
+import { dilemmaRequiresSkill } from '../../../../../lib/dilemmaBot/pile/requiresSkill';
 import { STEP_OF_EVENT, type GameEvent, type GameEventOf } from '../../../../../lib/triggers/model';
 import type { RecordEntry } from '../record/entries';
-import { attemptingCards, facedDilemmaOf, type TableState } from '../../tableReducer';
+import { pendingDilemmaActionOf, revealedPileAttemptOf } from '../../attempt';
+import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type TableState } from '../../tableReducer';
 import { dilemmaRemoved, insteadRemoved } from './cardVerbs';
 import { underUnfacedOf } from './dilemmaOvercome';
 import { costKills, insteadKilled, insteadStopped } from './personnelRemoved';
 import { nameOf, namedCards, names, onTable, stoppedByPlayer, withAttemptInProgress, type GameEventModule } from './shared';
 
-type DilemmaFacingEvent = GameEventOf<'aboutToFaceDilemma' | 'dilemmaResolved' | 'facingDilemma'>;
+type DilemmaFacingEvent = GameEventOf<'aboutToFaceDilemma' | 'dilemmaResolved' | 'facingDilemma' | 'aboutTo'>;
 
 /**
  * The moment of the dilemma the table faces (#2075), or null when it faces none (`facedDilemmaOf`): the dilemma, the
@@ -80,6 +83,54 @@ export function aboutToFaceEventOf(table: TableState, log: RecordEntry[] = []): 
     dilemmaType: String(top.card?.dilemmatype ?? '').toLowerCase(),
     underUnfaced: underUnfacedOf(table, log),
     step: STEP_OF_EVENT.aboutToFaceDilemma,
+  };
+}
+
+/**
+ * The pending action of the revealed dilemma as an "about to" event (#2076), or null: the next action of its list after
+ * the progress (`pendingDilemmaActionOf`), with its op, its personnel and its index, at step `'dilemma.action'`. It is
+ * derived, never stored, and no log entry gives it, so no `stopped` or `killed` subscriber hears an action that has not
+ * happened. Null once a prevent was used on that action: "If a card, action, or effect is prevented, no further
+ * response actions to that card, action, or effect may be taken" (Rulebook v4, Glossary › actions › Response actions,
+ * p. 15). `prevented`: the card that prevents the whole dilemma (`revealedPreventionOf`), which leaves it no pending action.
+ */
+export function aboutToEventOf(table: TableState, prevented: string | null = null): GameEvent | null {
+  const attempt = table.attempt;
+  const top = table.dilemmaStack[0];
+  if (!attempt || !top) return null;
+  const pending = pendingDilemmaActionOf(table, prevented);
+  // A captive freed into the attempt (#3189), or an exchange (#3310), is no action a personnel is about to suffer.
+  if (
+    !pending?.action.op ||
+    pending.action.op === 'join' ||
+    pending.action.op === 'aboard' ||
+    pending.action.op === 'joinFromShip' ||
+    attempt.revealSnapshot?.preventedActions?.some((p) => p.index === pending.index)
+  )
+    return null;
+  let requires: boolean | undefined;
+  return {
+    kind: 'aboutTo',
+    op: pending.action.op,
+    cards: pending.action.ids.map((id) => {
+      const instance = findInstanceAnywhere(table, id)?.instance;
+      return { id, name: instance ? nameOf(instance) : '' };
+    }),
+    byDilemma: true,
+    dilemma: { id: top.id, name: nameOf(top) },
+    missionIndex: attempt.missionIndex,
+    action: pending.index,
+    dilemmaCost: Number(top.card?.cost) || 0,
+    // Read once and only when a row asks (#2864), as `revealedDilemmasOf` reads it: a dilemma that cannot be read
+    // against the attempt requires a skill.
+    get dilemmaRequiresSkill() {
+      if (requires === undefined) {
+        const read = revealedPileAttemptOf(table);
+        requires = !read || dilemmaRequiresSkill(top.card, read);
+      }
+      return requires;
+    },
+    step: STEP_OF_EVENT.aboutTo,
   };
 }
 
@@ -163,4 +214,10 @@ function partEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dile
 export const dilemmaFacingModule: GameEventModule<DilemmaFacingEvent> = {
   // Its overcomes follow, in the module of the overcome (`dilemmaOvercome.ts`, #3301).
   fromEntry: (entry, table) => (entry.kind === 'dilemmaResolved' ? resolvedEvents(table, entry) : []),
+  // A dilemma's pending action (#2617, Brutal Experiments' "an equipment present"): the away team or crew facing it.
+  // None for the three other kinds.
+  costGroup: (table, event) => {
+    const attempt = table.attempt;
+    return event.kind === 'aboutTo' && attempt ? (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? undefined) : undefined;
+  },
 };

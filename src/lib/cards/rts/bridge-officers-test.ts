@@ -1,5 +1,6 @@
 import { defineCard } from '../model';
-import { preventAboutTo, takesAllFacing, unstoppedPersonnel } from '../../triggers/titles/aboutTo';
+import { preventAboutTo, unstoppedPersonnel } from '../../triggers/titles/aboutTo';
+import { takesAllFacing } from '../../triggers/events/dilemmaFacing';
 import { SKILL_INDEX } from '../../dilemmaBot/requirements';
 
 export default defineCard("Bridge Officer's Test", [

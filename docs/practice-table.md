@@ -383,21 +383,23 @@ The overcome of a dilemma (#3301), `dilemmaOvercome`, `aboutToOvercome` and `abo
 stands after the facing's module in the game registry, so the overcomes of a Resolve follow it and its parts, and the
 overcomes of Attempt done come before the fail.
 The reveal of a dilemma (`dilemmaRevealed`, `aboutToRevealDilemma`) and the facing of a dilemma (`aboutToFaceDilemma`,
-`facingDilemma`, `dilemmaResolved`) (#3299) are the twelfth and thirteenth: `events/dilemmaRevealed.ts` and
+`facingDilemma`, `dilemmaResolved`, and `aboutTo` since #3300) (#3299) are the twelfth and thirteenth: `events/dilemmaRevealed.ts` and
 `events/dilemmaFacing.ts` in each folder. The reveal's data half holds the filters of the reveal rows (`namedHere`,
 `replacePickRow`, …) and `presentWithSource`, which `titles/aboutTo.ts` re-exports; its game half holds the window
 `aboutToRevealEventOf`. The facing's game half holds the windows `facingDilemmaEventOf` and `aboutToFaceEventOf`, and
-`resolvedEvents`, `continuedEventsOf` and `partEvents` whole, so a Resolve's parts follow the Resolve. Both stand right
-after `unmoved` in the game registry.
+`resolvedEvents`, `continuedEventsOf` and `partEvents` whole, so a Resolve's parts follow the Resolve. It holds the
+window of a dilemma's pending action, `aboutToEventOf`, too, and the cost group of an `aboutTo`; no entry gives one. The
+facing's data half holds the `aboutTo` filter `takesAllFacing`. The builder of its prevents, `preventAboutTo`, stays in
+`titles/aboutTo.ts` with the "present" helpers: it imports the value `triggerRow` of `model.ts`, which a data half may
+not. Both stand right after `unmoved` in the game registry.
 
 There are two registries. The data registry, `src/lib/triggers/events/index.ts`, holds `EVENT_SPECS`, one spec for
-every kind, and the type map `EventBodyOf`, a kind → shape map that `GameEventBody` of `model.ts` joins to the union
-of the kinds not moved yet. The game registry, `game/events/index.ts`, holds one entry per moved kind and the
+every kind, and the type map `EventBodyOf`, a kind → shape map whose union is `GameEventBody` of `model.ts`.
+The game registry, `game/events/index.ts`, holds one entry per kind and the
 temporary entry `unmoved`; its list of modules holds each module once, apart from the lookup by kind, so a module of
-several kinds gives its events once. `unmoved` holds every kind not moved yet: the events of the entry itself (the old
-`switch` over `entry.kind`) and the readers of an effect's records. Each batch of #3184 moves its families out of
-`unmoved`, and the last batch deletes it. A reader that gives several kinds stays whole in it until its last kind
-moves.
+several kinds gives its events once. Every kind has moved (#3300): `unmoved` holds no kind, only the `switch` over the
+entries no module owns, which reads their effect records through `recordEvents`, and the two exceptions that batch 10
+(#3304) moves before it deletes `unmoved`.
 
 `gameEventsOf` calls `entryEvents`, which loops over the game registry: it calls each entry's `fromEntry` with the
 entry, the table and a context, joins the results in the registry's order, then wraps them with
@@ -421,8 +423,7 @@ timing step of an entry (`stepOfEvents` in `timing.ts`) does not read the place 
 its turn events, is still at `cards.drawn`.
 
 To move a kind (or to add one), write its data half and add its shape to `EventBodyOf` and its spec to `EVENT_SPECS`.
-Then write its game half, add it to the game registry, and take the kind out of `unmoved` and out of `GameEventBody`'s
-union. A new filter changes the data half and the card definition that uses it. A new fact on the event changes its
+Then write its game half and add it to the game registry. A new filter changes the data half and the card definition that uses it. A new fact on the event changes its
 shape in the data half and its reader in the game half. `src/tests/eventBoundary.test.ts` keeps each half to its
 imports. A data half imports nothing from `src/app` and no value from `model.ts` or `index.ts`. A game half imports
 none of `gameEvents.ts`, `triggers.ts`, `timing.ts` and `game/events/index.ts`, not even a type. It imports no game

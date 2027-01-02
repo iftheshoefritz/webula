@@ -1,17 +1,16 @@
-// The temporary entry of the registry of the game halves of the event kinds (#3257, #3184's Decision, point 4): every
-// event kind not moved into a module yet, read as before the modules. Its `fromEntry` gives the events of the entry
-// itself (the `switch` that was `entryEvents`); the turn events of the entry are the turn module's (#3303), its plays
+// The temporary entry of the registry of the game halves of the event kinds (#3257, #3184's Decision, point 4). Since
+// #3300 it holds no kind: every kind has its module. Its `fromEntry` gives the events of the entries no module owns (the
+// rest of the `switch` that was `entryEvents`), which read their effect records through `recordEvents`; the turn events of the entry are the turn module's (#3303), its plays
 // the play module's and its draws the draw module's (#3296), the card verbs' are theirs (#3302), the start of an
 // attempt, the completion of a mission and the fail of an attempt are in their modules (#3298), the stops, kills
 // and unstops are the `personnelRemoved` module's (#3297), the overcomes of a dilemma and their windows are the
 // `dilemmaOvercome` module's (#3301), and the reveal and the facing of a dilemma are the `dilemmaRevealed` and
-// `dilemmaFacing` modules' (#3299). Two exceptions keep their events before the effect's
+// `dilemmaFacing` modules' (#3299, `aboutTo` #3300). Two exceptions keep their events before the effect's
 // records until batch 10 (#3304) moves them: the call of `insteadRemoved` in `triggerUsed`, and the calls of the cost
 // and instead builders of `personnelRemoved` in `orderUsed` and `triggerUsed`. The effect's records are read through
-// `recordEvents`, every module's `fromRecord`; this entry has none. A reader that gives several kinds stays whole here
-// until its last kind moves.
+// `recordEvents`, every module's `fromRecord`; this entry has none.
 //
-// Each batch of #3184 moves its families out of this file, and the last one deletes it. Since #3299 it imports no
+// Batch 10 of #3184 (#3304) moves the two exceptions and deletes this file. Since #3299 it imports no
 // reader of `gameEvents.ts`.
 
 import type { GameEvent } from '../../../../../lib/triggers/model';

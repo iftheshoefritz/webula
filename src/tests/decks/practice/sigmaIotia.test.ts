@@ -4,7 +4,7 @@ import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleO
 import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { abilityUsesThisTurn } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { aboutToEventOf } from '../../../app/decks/practice/gameEvents';
+import { aboutToEventOf } from '../../../app/decks/practice/game/events/dilemmaFacing';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { aboutToTriggersOf, dilemmaPreventionOf, pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { dilemmaRequiresSkill, modelRequiresSkill, textRequiresSkill } from '../../../lib/dilemmaBot/pile/requiresSkill';

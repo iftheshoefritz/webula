@@ -4,14 +4,13 @@
 //
 // A kind moved into a module (#3257, batches 1 on of #3184) has its data half in this folder: its shape, a row of the
 // type map `EventBodyOf`, which `GameEventBody` of `../model.ts` joins; its spec, entered in `EVENT_SPECS`; and its
-// filters. Its game half, the reader of the log, is in `src/app/decks/practice/game/events/`. The kinds not moved yet
-// keep their shapes in `../model.ts`, their filters in `../titles/` and their readers in `gameEvents.ts`. The builders of a
-// row a data half uses are in `../rows.ts`, which imports types alone (#3298).
+// filters. Its game half, the reader of the log, is in `src/app/decks/practice/game/events/`. Every kind has moved
+// (#3300). The builders of a row a data half uses are in `../rows.ts`, which imports types alone (#3298).
 //
 // `../model.ts` reads this registry as a value at load, so a file of this folder imports nothing but types from
 // `../model` and `../index`, and nothing from `src/app` (`eventBoundary.test.ts`).
 
-import type { GameEventCard, GameEventKind, GameEventOf } from '../model';
+import type { GameEventKind, GameEventOf } from '../model';
 import type { EventSpec } from './contract';
 import { attemptEndSpecs, type AttemptEndEventBodyOf } from './attemptEnd';
 import { attemptStartSpecs, type AttemptStartEventBodyOf } from './attemptStart';
@@ -47,9 +46,6 @@ export interface EventBodyOf
   shipMoved: ShipMovedEvent;
 }
 
-const cards = (e: { cards: GameEventCard[] }): GameEventCard[] => e.cards;
-const atMission = (e: { missionIndex?: number }): number | undefined => e.missionIndex;
-
 /**
  * The spec of each kind, one entry each: a kind with no entry is a type error here.
  *
@@ -70,7 +66,6 @@ export const EVENT_SPECS: { [K in GameEventKind]: EventSpec<GameEventOf<K>> } = 
   ...attemptStartSpecs,
   ...dilemmaRevealedSpecs,
   ...dilemmaFacingSpecs,
-  aboutTo: { step: 'dilemma.action', subjects: cards, missionIndex: atMission },
   ...dilemmaOvercomeSpecs,
   ...missionCompletedSpecs,
   ...attemptEndSpecs,

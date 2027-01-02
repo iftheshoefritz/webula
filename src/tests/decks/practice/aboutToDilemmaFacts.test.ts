@@ -20,7 +20,7 @@
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
-import { aboutToEventOf } from '../../../app/decks/practice/gameEvents';
+import { aboutToEventOf } from '../../../app/decks/practice/game/events/dilemmaFacing';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import {
   attemptingCards,

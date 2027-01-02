@@ -1,8 +1,8 @@
 // The registry of the game halves of the event kinds (#3257, batch 1 of #3184). A kind moved into a module has its data
 // half in `src/lib/triggers/events/` and its game half in this folder, with one entry in each registry. `entryEvents` of
 // `gameEvents.ts` asks every entry here for its events of a log entry and joins them, in this order; `triggerCostGroupOf`
-// asks the entry of an event's kind for its cost group first. The registry is partial while the migration lasts:
-// `unmoved` holds every kind not moved yet, and goes with the last batch.
+// asks the entry of an event's kind for its cost group. Every kind has moved (#3300): the temporary entry `unmoved` holds
+// no kind, only the entries no module owns, and goes with the last batch (#3304).
 //
 // The registry is built only inside a function, never at the top level: the modules import the game (`tableReducer.ts`,
 // `attempt.ts`), which loads the loop of `gameEvents.ts` and this file in a cycle, so a read at load time could run
@@ -44,7 +44,7 @@ dilemma (#3301) come next, where they stood in it: after a Resolve
  * comes first. An event's address in a save is its kind and its count among the events of that kind (#3260), so the
  * order across kinds moves no address. Each module is listed once: a module of several kinds (combat's seven, #3295;
  * the turn's four, #3303; the play's two and the draw's two, #3296; the card verbs' fourteen, #3302; the attempt's
- * start's four and its end's three, #3298; the five of `personnelRemoved`, #3297; the overcome's three, #3301; the reveal's two and the facing's three, #3299) would give its events twice if the
+ * start's four and its end's three, #3298; the five of `personnelRemoved`, #3297; the overcome's three, #3301; the reveal's two and the facing's four, #3299 and #3300) would give its events twice if the
  * list were the lookup by kind.
  */
 const modules = (): GameEventModule[] =>
@@ -65,7 +65,7 @@ const modules = (): GameEventModule[] =>
     cardVerbsModule,
   ] as GameEventModule[];
 
-/** The game half of each moved kind, by kind. */
+/** The game half of each kind, by kind. */
 const modulesByKind = (): MovedModules => ({
   turnStarted: turnModule,
   turnEnding: turnModule,
@@ -118,12 +118,13 @@ const modulesByKind = (): MovedModules => ({
   aboutToFaceDilemma: dilemmaFacingModule,
   dilemmaResolved: dilemmaFacingModule,
   facingDilemma: dilemmaFacingModule,
+  aboutTo: dilemmaFacingModule,
 });
 
 /** The entries of the registry, in order. */
 export const eventModules = (): GameEventModule[] => modules();
 
-/** The game half of `kind`, where it has moved into one; none for a kind of `unmoved`, or one the code does not know. */
+/** The game half of `kind`, or none for a name the code does not know as a kind. */
 export function eventModuleOf<K extends GameEventKind>(kind: K): GameEventModule<GameEventOf<K>> | undefined {
   const all = modulesByKind();
   return Object.prototype.hasOwnProperty.call(all, kind) ? (all[kind] as GameEventModule<GameEventOf<K>>) : undefined;
