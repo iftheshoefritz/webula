@@ -28,6 +28,7 @@ import wyattRenoDefiantHelmsman from './wyatt-reno-defiant-helmsman';
 import chaoticSpace from './chaotic-space';
 import hijackedPrototype from './hijacked-prototype';
 import forraGegenUnorthodoxTheorist from './forra-gegen-unorthodox-theorist';
+import pavelAChekovDistractingNegotiator from './pavel-a-chekov-distracting-negotiator';
 
 export const SET_60S: CardDefinition[] = [
   enduringLove,
@@ -56,4 +57,5 @@ export const SET_60S: CardDefinition[] = [
   chaoticSpace,
   hijackedPrototype,
   forraGegenUnorthodoxTheorist,
+  pavelAChekovDistractingNegotiator,
 ];

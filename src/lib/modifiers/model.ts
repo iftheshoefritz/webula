@@ -51,6 +51,7 @@ export type Quantity =
   | 'requirementAttributes'
   | 'byDilemmas'
   | 'facedSelection'
+  | 'asIfInCombat'
   | PermissionQuantity;
 
 /**
@@ -415,6 +416,18 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
    * where the practice attempt builds the play of the faced dilemma, as the timed changes of an ability's use are.
    */
   facedSelection?: FacedSelection;
+  /**
+   * The personnel that count as in combat for the cards of one keyword only (#3272), "he and each of your [TOS] personnel
+   * present may use Hand Weapons as if they were in combat": the source itself and each other of its group that passes
+   * `who`. Read by `asIfInCombatOf` while the table view is built, into the view's `asIfInCombat`.
+   */
+  asIfInCombat?: AsIfInCombat;
+}
+
+/** The change of `asIfInCombat` (#3272): the keyword of the cards it is for, lowercased, and the test of the others. */
+export interface AsIfInCombat {
+  keyword: string;
+  who: (p: ViewCard) => boolean;
 }
 
 /**

@@ -193,6 +193,12 @@ export interface TableView {
    * empty. Absent: none. An engagement is not a combat (pp. 13–14): its cards are in `inEngagement`.
    */
   inCombat?: { personnel: string[]; ships: string[] };
+  /**
+   * The personnel that count as in combat for the cards `sources` only (#3272), by instance id: "may use Hand Weapons as
+   * if they were in combat" while a personnel attempts a mission (`asIfInCombatOf`). Read by the Hand Weapons'
+   * `strengthInCombat`, not by `inCombat`, so no text that waits for a combat, or reads one, sees it. Absent: none.
+   */
+  asIfInCombat?: { personnel: string[]; sources: string[] }[];
   /** The ships involved in an engagement in progress and the personnel aboard them (#3066), by instance id. Absent: none. */
   inEngagement?: { personnel: string[]; ships: string[] };
 }

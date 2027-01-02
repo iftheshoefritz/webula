@@ -27,7 +27,7 @@ import { botTableFactsOfView } from '../dilemmaBot/tableFacts';
 import { rowCardTitleOf } from '../cardTitle';
 import { isCommanderOf } from '../commander';
 import type { TableView, ViewCard, ViewMission, ViewShip, ViewTableCard } from '../tableView';
-import { cardHasTraits, missions, personnel, regionsOf } from '../tableView';
+import { attemptingPersonnelAt, cardHasTraits, missions, personnel, regionsOf } from '../tableView';
 import { countedAmount, PERMISSION_QUANTITIES, type FacedSelection } from './model';
 import type {
   AmountContext,
@@ -75,6 +75,7 @@ const AMOUNT_PLACES: Record<
   | 'requirementAttributes'
   | 'byDilemmas'
   | 'facedSelection'
+  | 'asIfInCombat'
   | PermissionQuantity,
   [SourcePlace, TargetRelation][]
 > = {
@@ -217,6 +218,9 @@ const AMOUNT_PLACES: Record<
   byDilemmas: [['self', 'self']],
   // A personnel's change of the selections of a dilemma it faces (#2827), read by `facedSelectionsOf`.
   facedSelection: [['self', 'self']],
+  // The personnel that count as in combat for the cards of a keyword (#3272), read by `asIfInCombatOf` while the table
+  // view is built: an unstopped personnel for itself and the others of its group.
+  asIfInCombat: [['unstopped', 'group']],
   // A personnel's immunity to a stop of its own (#2167), read by the dilemma bot's `cannotBeStoppedOf`, and an
   // unstopped personnel's grant of it to each attempting personnel the player commands but does not own (#2462),
   // read by `grantsStopImmunityOf`.
@@ -264,7 +268,8 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
             q === 'points' ||
             q === 'requirementAttributes' ||
             q === 'byDilemmas' ||
-            q === 'facedSelection'
+            q === 'facedSelection' ||
+            q === 'asIfInCombat'
           ? q
           : 'attributes';
 
@@ -795,6 +800,28 @@ export const canUseAbilities = (view: TableView, card: ViewCard): boolean => !is
 /** The changes `card` makes to the selections of a dilemma it faces (#2827, `FacedSelection`); none for a stopped card. */
 export const facedSelectionsOf = (view: TableView, card: ViewCard): FacedSelection[] =>
   rowsAt(view, card, 'self', 'self', 'facedSelection').flatMap((r) => r.changes.facedSelection ?? []);
+
+/**
+ * The personnel that count as in combat for some cards only, while a mission attempt is under way (#3272), the view's
+ * `asIfInCombat`: for each `asIfInCombat` row of an unstopped attempting personnel, that personnel and each other
+ * unstopped attempting personnel of its group that passes the row's `who`, for the cards of the group with the row's
+ * keyword as the table changes it (`keywordsOf`, so a personnel that gains Hand Weapon is one while it has it). "While
+ * this personnel is attempting a mission" is the whole attempt (Glossary › attempting missions, p. 16), so a stopped
+ * source, one out of the attempting group, or no attempt at all gives none. No combat begins, so `inCombat` stays as it is.
+ */
+export function asIfInCombatOf(view: TableView): NonNullable<TableView['asIfInCombat']> {
+  if (!view.attempt) return [];
+  const attempting = attemptingPersonnelAt(view, view.attempt.missionIndex);
+  return attempting.flatMap((source) =>
+    rowsAt(view, source, 'unstopped', 'group', 'asIfInCombat').flatMap((r) => {
+      const { keyword, who } = r.changes.asIfInCombat!;
+      const group = groupOf(view, source.id)?.group ?? [];
+      const sources = group.filter((c) => keywordsOf(view, c).includes(keyword)).map((c) => c.id);
+      const personnel = attempting.filter((p) => p.id === source.id || who(p)).map((p) => p.id);
+      return sources.length ? [{ personnel, sources }] : [];
+    }),
+  );
+}
 
 /** The keywords the timed changes gave the card `id` (#2398), lowercased, each once. */
 export const timedKeywordsOf = (view: TableView, id: string): string[] => [
