@@ -120,6 +120,8 @@ export function downloadPlaceText(step: Pick<DownloadInstruction, 'to' | 'play'>
       return 'and place it on that ship';
     case 'aboardShipThere':
       return to.orDown ? 'and beam it at the same mission' : 'and place it aboard a ship at the same mission';
+    case 'aboardOtherShip':
+      return 'and place it aboard another ship';
   }
 }
 

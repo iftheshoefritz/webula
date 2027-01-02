@@ -25,6 +25,7 @@ import { placeRevealedBeneath, runDilemmasPlace } from './dilemmas';
 import { runHandPlace, withDrawnCount } from './hand';
 import { runInPlayPlace } from './inPlay';
 import { runShipsPlace } from './ships';
+import { runShipToShipPlace } from './shipToShip';
 import { pickedFromSourceCandidates, placedShipCrewCandidates, runSourcePlace } from './source';
 
 /** The name a record gives a place stage: the shape its selector and destination wrote before the verb. */
@@ -66,6 +67,7 @@ export const placeRecordName = (
                   : 'inPlayOnThis'
               : step.to.kind === 'headquarters' ||
                   step.to.kind === 'aboardShipThere' ||
+                  step.to.kind === 'aboardOtherShip' ||
                   (step.of.kind === 'fromHand' && (step.to.kind === 'aboardShip' || step.to.kind === 'aboardThis')) ||
                   (step.of.kind === 'pickedFromSource' && (step.to.kind === 'aboardShip' || step.to.kind === 'presentWithThis'))
                 ? 'atHeadquarters'
@@ -150,6 +152,8 @@ export function runPlace(
       return runDeckTopPlace(args);
     case 'atOneMission':
       return runAtOneMissionPlace(args);
+    case 'shipToShip':
+      return runShipToShipPlace(args);
   }
 }
 
@@ -228,6 +232,10 @@ export function runPlaceStage(placeStep: PlaceInstruction, input: EffectStepInpu
     // Invasive Transporters (#2623): the cards, the mission and the ship the player picks, always the stage's lead.
     if (!lead) return null;
     pick = { ids: input.ids, candidates: [], at: { missionIndex: input.missionIndex, shipId: input.shipId } };
+  } else if (step.of.kind === 'shipToShip') {
+    // Central Plexus (#3275): the cards and the ship they go aboard, which the player picks, always the stage's lead.
+    if (!lead) return null;
+    pick = { ids: input.ids, candidates: [], at: { shipId: input.shipId } };
   } else if (step.of.kind === 'fromSource' && step.to.kind === 'headquarters') {
     // Rescue Captives (#2548): the headquarters destination the player picks, the first by default.
     pick = { ids: [], candidates: [], at: { missionIndex: input.missionIndex, shipId: input.shipId } };

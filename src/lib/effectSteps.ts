@@ -222,6 +222,7 @@ import type { PickedFromSourceOf, PlaceTo, PlaceInstruction } from './instructio
 export {
   type PlaceOf,
   type AtOneMissionOf,
+  type ShipToShipOf,
   type PlacedShipCrewOf,
   type SelectedOf,
   type YourShipOf,
