@@ -352,9 +352,14 @@ kind has one, the group a trigger's cost reads as present (`costGroup`). `shipMo
 `events/shipMoved.ts` in each folder. The combat family (#3295), the seven kinds of a combat or an engagement, is the
 second: `events/combat.ts` in each folder, whose game half holds the window `inCombatEventOf` too. The turn family
 (#3303), `turnStarted`, `segmentStarted`, `segmentEnded` and `turnEnding`, is the third: `events/turn.ts` in each
-folder, with the filters of the "At the start of …" and "At the end of your turn" rows. The card verbs (#3302), the
+folder, with the filters of the "At the start of …" and "At the end of your turn" rows. The play family (`played`,
+`aboutToPlay`) and the draw family (`drew`, `aboutToDrawCard`) (#3296) are the fourth and fifth: `events/play.ts` and
+`events/draw.ts` in each folder. One filter of the play half (`playedPersonnel`) reads both play kinds, and the
+`played` spec's `perSubject` gives the played card to a row that names its use's subject (`preventableSubjectsOf`).
+`withAttemptInProgress`, which stamps the attempt on a `played`, a `stopped` and a `killed`, is in the contract
+(`game/events/shared.ts`). The card verbs (#3302), the
 fourteen kinds of a verb that moves, shows or changes cards (`exchanged`, `placed`, `discarded`, `downloaded`, …), are
-the fourth: `events/cardVerbs.ts` in each folder. A family which gives another family's event, as combat's end gives a
+the sixth: `events/cardVerbs.ts` in each folder. A family which gives another family's event, as combat's end gives a
 `stopped`, builds it with a builder from the contract (`stoppedByPlayer` in `game/events/shared.ts`) or of that
 family's game half (`insteadRemoved`, `dilemmaRemoved` of the card verbs). The readers of `cardVerbs` give the verb
 kill's `killed` too, from the records of an effect, since `discardPileEventsOf` gives several kinds and stays whole.
@@ -377,7 +382,8 @@ entry, the table and a context, joins the results in the registry's order, then 
 
 The registry is built inside a function, never at a module's top level. `unmoved.ts` imports the readers of
 `gameEvents.ts`, which imports the registry, so the modules load in a cycle. `unmoved` is first in the registry, so
-every kind not moved yet keeps its place among the others, and a moved kind's events come after them. The order across
+every kind not moved yet keeps its place among the others, and a moved kind's events come after them (the play and the
+draw before the turn's, as before their move). The order across
 kinds does not matter to a save: an offer's address is `{ kind, n }`, the n-th event of its kind among the entry's
 events (#3260). A move of a kind to its module keeps the order within that kind, so no address changes. The frozen
 `legacyGameEventsOf` of `savedTargetMigration.ts` converts the saves from before #3260, and it never changes. The
@@ -795,7 +801,7 @@ event, `src/lib/triggers/events/shipMoved.ts` (see "The event modules").
 The trigger rows and the attempt abilities are all in the definitions too (#1999): `TRIGGER_ROWS` and
 `ATTEMPT_ABILITIES` are their indexes. `triggered(opens, triggerRow(…))` and `usedInAttempt(row)` of
 `cards/actionAbilities.ts` wrap one row; the files of `src/lib/triggers/titles/` hold the helpers of a
-family (`scoreOnCompletion`, `drawOnPlay`, `killedAtEndOfTurn`). An attempt ability opens
+family (`scoreOnCompletion`, `killedAtEndOfTurn`), and a moved event kind's data half its filters (`playedPersonnel`). An attempt ability opens
 `{ while: 'selfAttempting' }` or `{ while: 'personnelFacing' }`, and the delayed kill it sets up is a
 trigger row beside it in the card's definition. An interrupt played from the hand while a personnel faces a dilemma (#2398) is an attempt ability of `source: 'hand'`:
 its use plays the card to the discard pile ("which you destroy (place in your discard pile) after you play it", Types of

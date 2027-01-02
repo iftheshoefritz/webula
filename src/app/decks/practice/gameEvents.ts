@@ -13,7 +13,6 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { rowCardTitleOf } from '../../../lib/cardTitle';
-import type { CostTurnPlay } from '../../../lib/costModels/model';
 import { missionAt } from '../../../lib/tableView';
 import { dilemmaRequiredSkills, dilemmaRequiresSkill, dilemmaRequirementsUnmet } from '../../../lib/dilemmaBot/pile/requiresSkill';
 import {
@@ -22,7 +21,6 @@ import {
   type GameEventCard,
   type GameEventOf,
   type GameEventSegment,
-  type PlayedPlace,
   type RevealedDilemmaFacts,
   type SkillUse,
 } from '../../../lib/triggers/model';
@@ -34,7 +32,6 @@ import {
   type PlayEffectRecord,
   type RecordEntry,
   type RecordMove,
-  type RecordPlace,
 } from './game/record/entries';
 import {
   pendingDilemmaActionOf,
@@ -43,13 +40,11 @@ import {
   requirementSubtractOptionsOf,
   revealedPileAttemptOf,
 } from './attempt';
-import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, tableReducer, type CardInstance, type TableState } from './tableReducer';
+import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
-import { turnPlayOf } from './costFacts';
 import { eventModules, type EntryEventsContext } from './game/events';
 import { dilemmaRemoved, insteadRemoved } from './game/events/cardVerbs';
 import {
-  atPlace,
   locatedCards,
   missionName,
   nameOf,
@@ -58,58 +53,9 @@ import {
   names,
   onTable,
   stoppedByPlayer,
+  withAttemptInProgress,
   type Located,
 } from './game/events/shared';
-
-// The instance a move logged at `to` by `name`: the one at that place, else none.
-function playedInstance(table: TableState, name: string, to: RecordPlace): Located | null {
-  return locatedCards(table).find((f) => nameOf(f.instance) === name && atPlace(table, f, to)) ?? null;
-}
-
-const isTurnPlay = (play: unknown): play is CostTurnPlay =>
-  typeof play === 'object' && play !== null && typeof (play as CostTurnPlay).type === 'string';
-
-// The plays of a move: each card whose cost is a number. A move of an entry from before #1703 has no `plays`.
-export function playedEvents(table: TableState, move: RecordMove): GameEvent[] {
-  if (!Array.isArray(move.costs)) return [];
-  return move.costs.flatMap((cost, c) => {
-    const name = move.cards[c];
-    if (typeof cost !== 'number' || !name) return [];
-    const found = playedInstance(table, name, move.to);
-    const traits = move.plays?.[c];
-    const place: PlayedPlace = found
-      ? (found.place as PlayedPlace)
-      : move.to.kind === 'core' || move.to.kind === 'resolving'
-        ? move.to.kind
-        : 'other';
-    return [
-      {
-        kind: 'played' as const,
-        card: found ? { id: found.instance.id, name } : { name },
-        type: String(found?.instance.card?.type ?? (isTurnPlay(traits) ? traits.type : '')).toLowerCase(),
-        ...(isTurnPlay(traits) ? { traits } : {}),
-        place,
-        ...(found?.missionIndex !== undefined ? { missionIndex: found.missionIndex } : {}),
-        ...(found?.shipId !== undefined ? { shipId: found.shipId } : {}),
-      },
-    ];
-  });
-}
-
-/**
- * The pending play of a held `move` entry (#2057, `TableState.heldPlay`): one `aboutToPlay` for each play of its moves,
- * read as `played` reads it on the table the play would leave, "that card enters play at the location specified by the
- * Active Player" (Glossary › playing a card, step 7, p. 18), so a filter reads the same card, type, traits and place.
- * A card a prevent took out of the play is in none of the moves still pending, so its event keeps the name alone; none
- * once the play is no longer pending.
- */
-export function aboutToPlayEvents(table: TableState, moves: RecordMove[]): GameEvent[] {
-  const held = table.heldPlay;
-  if (!held) return [];
-  const { heldPlay: _pending, ...unheld } = table;
-  const landed = held.moves.reduce<TableState>(tableReducer, unheld);
-  return moves.flatMap((m) => playedEvents(landed, m).map((e): GameEvent => (e.kind === 'played' ? { ...e, kind: 'aboutToPlay' } : e)));
-}
 
 // The start of an attempt: the slot and the ship from the attempt in progress, or, after it ended, the slot of the
 // mission's name with no ship; the attempting personnel only while it is in progress.
@@ -615,17 +561,6 @@ export function stoppedEventsOf(table: TableState, effect: PlayEffectRecord | nu
   });
 }
 
-/**
- * The draws of an effect's records (#2355, `game/draw.ts`), in the order of the records: one `drew` for each record of the
- * verb draw that drew a card, as the manual Draw gives it: a `draw` record by its `count`, and the `drew` of a stage whose
- * draw came after its first step. A draw of no card (an empty draw deck, an up-to draw of 0), or skipped, gives none.
- */
-export function drewEventsOf(effect: PlayEffectRecord | null | undefined): GameEvent[] {
-  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
-  const drew = (count: unknown): GameEvent[] => (typeof count === 'number' && count > 0 ? [{ kind: 'drew', count }] : []);
-  return steps.flatMap((s): GameEvent[] => (!s || 'skipped' in s ? [] : [...(s.step === 'draw' ? drew(s.count) : []), ...drew(s.drew)]));
-}
-
 // The dilemma a 3.b prevent overcame before it was revealed (#2186, James T. Kirk Original Thinker), beneath the
 // attempted mission, prevented by the trigger's card, as a 3.d prevent's Resolve gives it.
 export function unrevealedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
@@ -671,17 +606,6 @@ export function continuedEventsOf(table: TableState, entry: RecordEntry): GameEv
   return entry.kind === 'dilemmaContinued'
     ? withAttemptInProgress(table, partEvents(table, entry)).map((e) => ({ ...e, step: STEP_OF_EVENT[e.kind] }))
     : [];
-}
-
-// A stop while an attempt is in progress names it (#2643): the table after the entry still holds the attempt, which the
-// end of the attempt has cleared before its fail's stop. A kill names it too (#2866, #2882): the personnel a
-// dilemma killed stood in that group. A play names it too (#2950): K'rad's "When you play an interrupt, if this
-// personnel is attempting a mission".
-export function withAttemptInProgress(table: TableState, events: GameEvent[]): GameEvent[] {
-  const { attempt } = table;
-  if (!attempt) return events;
-  const at = { missionIndex: attempt.missionIndex, ...(attempt.shipId ? { shipId: attempt.shipId } : {}) };
-  return events.map((e) => (e.kind === 'stopped' || e.kind === 'killed' || e.kind === 'played' ? { ...e, attempt: at } : e));
 }
 
 // The stops, kills, brigs and takes of command of a dilemma's entry or its continuation, and the stops of the prevents nested in it.
@@ -867,17 +791,6 @@ export const insteadStopped = (prevented: { cards?: unknown; instead?: unknown }
 export const insteadKilled = (prevented: { instead?: unknown; killedInstead?: unknown } | undefined): string[] =>
   prevented?.instead === 'killRandomPresent' ? names(prevented.killedInstead) : [];
 
-// The play of an interrupt by its use (#2596, #2520): an order's or a response's, which the entry records as `played`.
-// "An interrupt is a card representing an important occurrence, which you destroy (place in your discard pile) after
-// you play it." (Types of Cards › Interrupt, p. 5) It is the play's own event, so the rows that hear a play hear it, in
-// the resolving zone, where the card is while its window stands. It goes after the entry's other events, so the records
-// of an older save keep their addresses. An attempt ability's interrupt gives it too (#2675).
-export function interruptPlayedEvents(table: TableState, id: string, name: string): GameEvent[] {
-  const card = findInstanceAnywhere(table, id)?.instance.card;
-  const traits = turnPlayOf(card);
-  return [{ kind: 'played', card: { id, name }, type: traits.type || 'interrupt', traits, place: 'resolving' }];
-}
-
 // The kills of a bot dilemma's end-of-turn clause (#2191, Nanite Attack), by that dilemma, its offer's source.
 export function placedDilemmaKills(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
   const killed = names(entry.placedDilemma?.killed);
@@ -889,8 +802,8 @@ export function placedDilemmaKills(table: TableState, entry: Extract<RecordEntry
 /**
  * The game events of `entry`, an entry of the effective log, read with `table`, the table it left (or one later,
  * whose instances it still finds), and `previous`, the entry before it, for the segment the turn left. A `move`
- * gives a `played` for each card it charged, and a ship's move by the order its event (in its module, `game/events/`);
- * a Draw 7 starts the first turn. A change of segment, by the next-turn
+ * gives a `played` for each card it charged, and a ship's move by the order its event (each in its module,
+ * `game/events/`); a Draw 7 starts the first turn. A change of segment, by the next-turn
  * button or by an attempt started in play and draw, ends the segment before it and starts the new one; the next
  * turn ends the last segment, starts the turn and its play and draw; the start of the discard segment ends the
  * turn (`turnEnding`). An entry from before a field existed gives the events it can: a move with no `plays` its

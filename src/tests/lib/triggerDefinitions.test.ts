@@ -21,7 +21,7 @@ import {
   type TriggerRow,
 } from '../../lib/triggers';
 import { isNebula } from '../../lib/triggers/titles/completion';
-import { playedPersonnel } from '../../lib/triggers/titles/play';
+import { playedPersonnel } from '../../lib/triggers/events/play';
 import { noStaffingIcon, replacePickRow, rolled, stfIcon } from '../../lib/triggers/titles/reveal';
 import { ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../../lib/useLimit';
 import { expectSameRegistry } from '../fixtures/registryEquality';

@@ -9,7 +9,6 @@
 
 import type { TimingEvent } from '../cards/model';
 import type { CardSelector, Instruction } from '../effectSteps';
-import type { CostTurnPlay } from '../costModels/model';
 import type { Cost } from '../costSteps';
 import type { Condition, MissionQuery, TableView, ViewCard, ViewMission, ViewTableCard } from '../tableView';
 import type { UseLimit } from '../useLimit';
@@ -29,21 +28,8 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
 
 /**
  * One event of the game, with its subjects:
- * - `played`: a play of the player's: the card, its lowercased type, the traits a standing rule tests (absent in an
- *   entry from before #1703), and where it landed. An interrupt's play gives it too (#2520), in the resolving zone,
- *   whether it is played by an order, as a response from the hand or as an attempt ability: "Interrupts have no cost."
- *   (Types of Cards › Interrupt, p. 5);
- * - `aboutToPlay` (#2057): the play of a card that enters play (a personnel, a ship, an equipment, an event that plays in
- *   the core or on a card), pending (`TableState.heldPlay`): its cost is paid (step 4) and the card is not in play yet.
- *   It carries what `played` carries, the place the player dropped it on, so one filter reads both. The prevents of
- *   steps 5–6 answer it; Skip or Pass then lands the card (step 7), and its `played` event follows (steps 8–9). Only a
- *   play that a row of this kind answers is held, so with none every play lands at once, as before;
- * - `drew`: cards into the hand, from the draw deck (`opening` for Draw 7), by the manual Draw or by a card's verb draw
- *   (#2355, `drewEventsOf`). No row listens yet;
- * - `aboutToDrawCard` (#2439): the counter draw, "You may pay one counter to draw a card." (Play and Draw Cards, p. 8),
- *   held before its card moves (`TableState.heldDraw`) while a "When you spend 1 counter to draw a card" row listens: the
- *   held `draw` entry gives it in place of `drew`. A free draw (Draw 7, a card's verb draw) gives none. Not
- *   `aboutToDrawDilemmas`;
+ * - `played`, `aboutToPlay`: in their module, `events/play.ts` (#3296);
+ * - `drew`, `aboutToDrawCard`: in their module, `events/draw.ts` (#3296);
  * - `attemptStarted`: the mission slot, the ship at a space mission, the attempting personnel; `bot` in a bot game;
  * - `aboutToDrawDilemmas`: step 2.a of an attempt (#2151), "When . . . about to draw dilemmas", after the start and
  *   before any dilemma is drawn for it: the slot, the ship, the attempting personnel, the attempt's draw and spend as
@@ -146,29 +132,6 @@ export type GameEvent = GameEventBody & {
 // kinds there and takes their members out of this union.
 type GameEventBody =
   | EventBodyOf[keyof EventBodyOf]
-  | {
-      kind: 'played';
-      card: GameEventCard;
-      type: string;
-      traits?: CostTurnPlay;
-      place: PlayedPlace;
-      missionIndex?: number;
-      shipId?: string;
-      // `attempt` (#2950): the attempt in progress at the play, as a stop's (#2643), so a row hears a play "if this
-      // personnel is attempting a mission" (K'rad). Absent outside an attempt.
-      attempt?: { missionIndex: number; shipId?: string };
-    }
-  | {
-      kind: 'aboutToPlay';
-      card: GameEventCard;
-      type: string;
-      traits?: CostTurnPlay;
-      place: PlayedPlace;
-      missionIndex?: number;
-      shipId?: string;
-    }
-  | { kind: 'drew'; count: number; opening?: true }
-  | { kind: 'aboutToDrawCard'; count: number }
   | { kind: 'attemptStarted'; missionIndex: number; shipId?: string; personnel: string[]; bot?: true }
   | {
       kind: 'aboutToDrawDilemmas';
@@ -344,6 +307,13 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
 
 /** The mission slot an event is at, where it has one: its kind's `missionIndex` (`EVENT_SPECS`), such as a moved ship's destination. */
 export const eventMissionIndex = (event: GameEvent): number | undefined => specOfEvent(event)?.missionIndex?.(event);
+
+/**
+ * The subjects a row that names its use's subject may be used on, each with the event narrowed to it, where the kind
+ * gives them (its spec's `perSubject`, #3296); undefined for a kind with none, or one the code does not know.
+ */
+export const eventPerSubject = <E extends GameEvent>(event: E): { id: string; event: E }[] | undefined =>
+  specOfEvent(event)?.perSubject?.(event);
 
 /**
  * Where the source card must be for its row to listen:
