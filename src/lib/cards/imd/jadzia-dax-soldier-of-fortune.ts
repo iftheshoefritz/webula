@@ -1,6 +1,6 @@
 import { defineCard } from '../model';
 import { triggerRow } from '../../triggers/model';
-import { sourcePicked } from '../../triggers/titles/reveal';
+import { sourcePicked } from '../../triggers/events/dilemmaRevealed';
 import { triggered } from '../actionAbilities';
 
 export default defineCard('Jadzia Dax Soldier of Fortune', [

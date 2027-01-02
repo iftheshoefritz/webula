@@ -8,7 +8,8 @@
 // The cards of the acceptance, each with its real card data: Empok Nor Deadly Salvage (`?fixture=bot-about-to-face`),
 // T'Pol Damaged Science Officer, and Chula: The Game, a dilemma of the bot's pile placed on the mission.
 import { botResolveOf } from '../../../app/decks/practice/attempt';
-import { aboutToFaceEventOf, gameEventsOf } from '../../../app/decks/practice/gameEvents';
+import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
+import { aboutToFaceEventOf } from '../../../app/decks/practice/game/events/dilemmaFacing';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';

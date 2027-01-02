@@ -26,15 +26,9 @@ import {
 import type { GameEvent, GameEventKind, TriggerContext, TriggerRow } from '../../../lib/triggers';
 import { costAnchoredOnSubject, costPickCount, type Cost, type CostStep, type HandPick } from '../../../lib/costSteps';
 import { modelOf, pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
-import {
-  aboutToEventOf,
-  aboutToFaceEventOf,
-  aboutToRevealEventOf,
-  continuedEventsOf,
-  dilemmaRevealedEventOf,
-  facingDilemmaEventOf,
-  gameEventsOf,
-} from './gameEvents';
+import { aboutToEventOf, gameEventsOf } from './gameEvents';
+import { aboutToFaceEventOf, continuedEventsOf, facingDilemmaEventOf } from './game/events/dilemmaFacing';
+import { aboutToRevealEventOf, dilemmaRevealedEventOf } from './game/events/dilemmaRevealed';
 import { botResolveOf } from './attempt';
 import { gameReducer } from './game/gameReducer';
 import { eventModuleOf } from './game/events';

@@ -1,6 +1,6 @@
 import { triggered } from '../actionAbilities';
 import { triggerRow } from '../../triggers/model';
-import { sourcePicked } from '../../triggers/titles/reveal';
+import { sourcePicked } from '../../triggers/events/dilemmaRevealed';
 import { defineCard } from '../model';
 
 export default defineCard('Leeta Union Member', [

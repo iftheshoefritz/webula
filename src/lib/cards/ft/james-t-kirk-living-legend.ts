@@ -1,6 +1,6 @@
 import { defineCard } from '../model';
 import { preventRevealed } from '../../triggers/titles/aboutTo';
-import { sourceFacesUnmetRevealed } from '../../triggers/titles/reveal';
+import { sourceFacesUnmetRevealed } from '../../triggers/events/dilemmaRevealed';
 
 export default defineCard('James T. Kirk Living Legend', [
   // (#3024) Donatra Honorable Commander's prevent of the whole revealed dilemma (#2978), a "may" (Glossary › actions ›

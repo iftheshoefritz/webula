@@ -4,7 +4,7 @@ import { triggerRow } from '../../triggers/model';
 import { triggered } from '../actionAbilities';
 import { preventRevealed } from '../../triggers/titles/aboutTo';
 import { atThatMission } from '../../triggers/events/missionCompleted';
-import { isTheNamedCard } from '../../triggers/titles/reveal';
+import { isTheNamedCard } from '../../triggers/events/dilemmaRevealed';
 
 export default defineCard("Marayna's Nebula Inversion Mystery", [
   // (#2862) Mandatory, with no "may": the completion of this mission names a dilemma, by card title alone ("When you

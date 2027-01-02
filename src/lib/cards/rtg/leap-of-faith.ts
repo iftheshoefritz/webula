@@ -1,7 +1,7 @@
 import { defineCard } from '../model';
 import { triggered } from '../actionAbilities';
 import { triggerRow } from '../../triggers/model';
-import { randomlySelected } from '../../triggers/titles/reveal';
+import { randomlySelected } from '../../triggers/events/dilemmaRevealed';
 import { hasKeyword, printedOf } from '../../modifiers/words';
 
 export default defineCard('Leap of Faith', [

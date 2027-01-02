@@ -1336,7 +1336,7 @@ export function resolvableSnapshot(table: TableState, dilemmaId: string): boolea
 }
 
 // The player cards that change the kept roll of a bot game's revealed top card (#1847), trigger rows since #1905
-// (their definitions in `src/lib/cards/60s.ts`, their helpers in `src/lib/triggers/titles/reveal.ts`), found by the
+// (their definitions in `src/lib/cards/60s.ts`, their helpers in `src/lib/triggers/events/dilemmaRevealed.ts`), found by the
 // step their row takes, `selectAgain` or `replacePick`, never by a title (#2105).
 
 const titled = (card: CardInstance, title: string) => !!card.card?.originalName && cardTitleOf(card.card.originalName) === title;

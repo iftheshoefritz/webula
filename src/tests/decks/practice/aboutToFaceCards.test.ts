@@ -6,7 +6,7 @@
 //
 // The cards of the acceptance, each with its real card data: Math is Just Another Language, Telle Macet's Aide and
 // Quantum Filament. The other personnel are invented.
-import { aboutToFaceEventOf } from '../../../app/decks/practice/gameEvents';
+import { aboutToFaceEventOf } from '../../../app/decks/practice/game/events/dilemmaFacing';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';

@@ -94,7 +94,7 @@ import { facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableStat
 import { spanHolds, spansOf } from './timing';
 import { asIfInHandOf } from './playFrom';
 import { cardAboard, modifierCardOf, printedCostOf, tableReadOf, tableViewOf } from './tableView';
-import { aboutToRevealEventOf } from './gameEvents';
+import { aboutToRevealEventOf } from './game/events/dilemmaRevealed';
 import { examinableBottomDilemmaOf } from './game/examine';
 import { faceSelectionChangesOf, pendingBotChoicesOf, pendingRandomSelectionOf, revealedPileAttemptOf } from './attempt';
 

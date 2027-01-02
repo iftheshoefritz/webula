@@ -22,7 +22,7 @@ import {
 } from '../../lib/triggers';
 import { isNebula } from '../../lib/triggers/events/missionCompleted';
 import { playedPersonnel } from '../../lib/triggers/events/play';
-import { noStaffingIcon, replacePickRow, rolled, stfIcon } from '../../lib/triggers/titles/reveal';
+import { noStaffingIcon, replacePickRow, rolled, stfIcon } from '../../lib/triggers/events/dilemmaRevealed';
 import { ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../../lib/useLimit';
 import { expectSameRegistry } from '../fixtures/registryEquality';
 

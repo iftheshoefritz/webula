@@ -3,7 +3,7 @@ import { nameCard } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
 import { triggered } from '../actionAbilities';
 import { preventRevealed } from '../../triggers/titles/aboutTo';
-import { namedFacedThisTurn } from '../../triggers/titles/reveal';
+import { namedFacedThisTurn } from '../../triggers/events/dilemmaRevealed';
 
 export default defineCard('Two of Two Adaptation Drone', [
   // (#2920) Step 1.b of the attempt, "your personnel begin a mission attempt" (Glossary › attempting missions, p. 16):

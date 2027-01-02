@@ -1,5 +1,5 @@
 import { defineCard } from '../model';
-import { sourceFacesRequiring } from '../../triggers/titles/reveal';
+import { sourceFacesRequiring } from '../../triggers/events/dilemmaRevealed';
 import { preventRevealed, isEquipped } from '../../triggers/titles/aboutTo';
 
 export default defineCard('Montgomery Scott Relic', [

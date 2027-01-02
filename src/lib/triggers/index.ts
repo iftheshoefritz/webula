@@ -21,7 +21,7 @@ import { RULE_TRIGGER_ROWS } from './rules';
 
 export * from './model';
 export { DAMAGE_RULE_ROW, PLACED_DILEMMA_ROWS, RULE_TRIGGER_ROWS } from './rules';
-export { isTheNamedCard, namedHere, replacePickOf } from './titles/reveal';
+export { isTheNamedCard, namedHere, replacePickOf } from './events/dilemmaRevealed';
 
 /** What kind of response a row is (#2006): the `response` and `mandatory` of its ability in its card's definition. */
 export interface RowResponse {

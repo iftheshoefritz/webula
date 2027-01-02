@@ -1,6 +1,6 @@
 import { defineCard } from '../model';
 import { preventRevealed } from '../../triggers/titles/aboutTo';
-import { sourceFacesRevealed } from '../../triggers/titles/reveal';
+import { sourceFacesRevealed } from '../../triggers/events/dilemmaRevealed';
 
 export default defineCard('Reyga Young Scientist', [
   // (#3024) Donatra Honorable Commander's prevent of the whole revealed dilemma (#2978, `sourceFacesRevealed`), a "may"

@@ -34,28 +34,8 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   `events/attemptStart.ts` (#3298);
  * - `missionCompleted`: in its module, `events/missionCompleted.ts` (#3298);
  * - `checkingRequirements`, `aboutToFail`, `attemptFailed`: in their module, `events/attemptEnd.ts` (#3298);
- * - `dilemmaRevealed`: the top card of the facing stack turned face up, its type, the kept picks, its card title
- *   (`rowCardTitleOf`, lowercased) and the attempted mission's slot; in a bot attempt, `revealed`, the dilemmas the
- *   attempt revealed so far, in order, this one last (#2140), and `facing`, the personnel unstopped in its reveal
- *   snapshot (`RevealSnapshot.personnel`), who face it whatever stops them later (#2141). They are subjects of the
- *   event with the dilemma, so a `self` row of a personnel listens to the dilemmas it faces;
- * - `aboutToRevealDilemma`: step 3.b of a bot attempt (#2186), "When . . . dilemma . . . about to (be) reveal(ed)",
- *   while the top card of the stack is face down and not yet revealed: that card by its instance id alone (the player
- *   has not seen it, so no offer and no log names it), the slot, the ship at a space mission, and the unstopped
- *   attempting personnel, its subjects. No entry gives it: the window is derived from the table
- *   (`aboutToRevealEventOf`), and a press of Reveal declines its offers;
- * - `aboutToFaceDilemma`: step 3.g of a bot attempt (#2185), "When . . . about to face . . . dilemma", after the cost
- *   check of 3.f and before the first action of the revealed dilemma: the dilemma, the slot, the ship at a space
- *   mission, the unstopped attempting personnel about to face it, and `faced`, its place among the dilemmas the attempt
- *   faces (1 for the first; a dilemma prevented, returned or overcome unfaced does not count). No entry gives it: the
- *   window is derived from the table (`aboutToFaceEventOf`), and its offers stand at the flip that revealed the dilemma.
- *   `dilemmaType` is the dilemma's `dilemmatype`, lowercased ("d" for a dual dilemma), and `underUnfaced` the dilemmas
- *   beneath the attempted mission that no attempt faced this turn, each with its type (#2187, Telle Macet's Aide);
- * - `dilemmaResolved`: the bot's Resolve of a revealed dilemma;
- * - `facingDilemma`: a moment of the facing of a revealed dilemma, between two of its actions in a bot's stepped
- *   Resolve (#2075): the dilemma, the mission slot and the unstopped personnel facing it, the "When … facing a
- *   dilemma" responses' moment ("2. Execute Orders" › "Facing Dilemmas", p. 11: "only before or after any of these
- *   actions, not in the middle of one");
+ * - `dilemmaRevealed`, `aboutToRevealDilemma`: in their module, `events/dilemmaRevealed.ts` (#3299);
+ * - `aboutToFaceDilemma`, `dilemmaResolved`, `facingDilemma`: in their module, `events/dilemmaFacing.ts` (#3299);
  * - `aboutTo`: a pending action of a dilemma in a bot's stepped Resolve (#2076), the next of its list after the
  *   progress, which has not happened: the op (`stop`, `kill`, `brig`, or a place's), its personnel, the dilemma, the
  *   mission slot and the action's index in the dilemma's list. The "When … is about to be …" responses wait for it, and
@@ -80,30 +60,6 @@ export type GameEvent = GameEventBody & {
 // kinds there and takes their members out of this union.
 type GameEventBody =
   | EventBodyOf[keyof EventBodyOf]
-  | {
-      kind: 'dilemmaRevealed';
-      dilemma: GameEventCard;
-      dilemmaType: string;
-      picks: string[][];
-      cardTitle?: string;
-      missionIndex?: number;
-      revealed?: RevealedDilemmaFacts[];
-      facing?: GameEventCard[];
-    }
-  | { kind: 'aboutToRevealDilemma'; dilemma: GameEventCard; missionIndex: number; shipId?: string; personnel: GameEventCard[]; bot: true }
-  | {
-      kind: 'aboutToFaceDilemma';
-      dilemma: GameEventCard;
-      missionIndex: number;
-      shipId?: string;
-      personnel: GameEventCard[];
-      faced: number;
-      bot: true;
-      dilemmaType?: string;
-      underUnfaced?: (GameEventCard & { dilemmaType: string })[];
-    }
-  | { kind: 'dilemmaResolved'; dilemma: GameEventCard }
-  | { kind: 'facingDilemma'; dilemma: GameEventCard; missionIndex: number; personnel: GameEventCard[] }
   | {
       kind: 'aboutTo';
       op: AboutToOp;
@@ -133,24 +89,7 @@ export interface SkillUse {
 
 export type GameEventKind = GameEvent['kind'];
 
-/**
- * A dilemma a bot attempt revealed (#2140): its instance id, its printed cost, and whether it requires a skill
- * (`dilemmaRequiresSkill`: the bot's model where one exists, the text otherwise), read when first asked, since it plays
- * the dilemma's model.
- */
-export interface RevealedDilemmaFacts {
-  id: string;
-  cost: number;
-  readonly requiresSkill: boolean;
-  /** The skills it requires (#2827, `dilemmaRequiredSkills`), lower case, read when first asked. */
-  readonly requiredSkills: readonly string[];
-  /**
-   * Whether it "has requirements you cannot meet" (#3024, `dilemmaRequirementsUnmet`): a check of the group's
-   * requirements of its bot model that the attempting personnel do not meet, read when first asked.
-   */
-  readonly requirementsUnmet: boolean;
-}
-
+export type { RevealedDilemmaFacts } from './events/dilemmaRevealed';
 export type { OvercomeHow } from './events/dilemmaOvercome';
 
 /** The op of a pending action of a dilemma (#2076), as the Resolve names it. */

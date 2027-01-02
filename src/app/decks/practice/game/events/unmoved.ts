@@ -3,21 +3,20 @@
 // itself (the `switch` that was `entryEvents`); the turn events of the entry are the turn module's (#3303), its plays
 // the play module's and its draws the draw module's (#3296), the card verbs' are theirs (#3302), the start of an
 // attempt, the completion of a mission and the fail of an attempt are in their modules (#3298), the stops, kills
-// and unstops are the `personnelRemoved` module's (#3297), and the overcomes of a dilemma and their windows are the
-// `dilemmaOvercome` module's (#3301). Two exceptions keep their events before the effect's
+// and unstops are the `personnelRemoved` module's (#3297), the overcomes of a dilemma and their windows are the
+// `dilemmaOvercome` module's (#3301), and the reveal and the facing of a dilemma are the `dilemmaRevealed` and
+// `dilemmaFacing` modules' (#3299). Two exceptions keep their events before the effect's
 // records until batch 10 (#3304) moves them: the call of `insteadRemoved` in `triggerUsed`, and the calls of the cost
 // and instead builders of `personnelRemoved` in `orderUsed` and `triggerUsed`. The effect's records are read through
 // `recordEvents`, every module's `fromRecord`; this entry has none. A reader that gives several kinds stays whole here
 // until its last kind moves.
 //
-// Each batch of #3184 moves its families out of this file, and the last one deletes it. It is the one module of this
-// folder that imports the readers of `gameEvents.ts` (`eventBoundary.test.ts` names it): they load in a cycle with the
-// registry, so each field calls them inside its body and none binds a reader at load.
+// Each batch of #3184 moves its families out of this file, and the last one deletes it. Since #3299 it imports no
+// reader of `gameEvents.ts`.
 
 import type { GameEvent } from '../../../../../lib/triggers/model';
 import { costRecordStopped, moveEffects, type RecordEntry } from '../record/entries';
 import type { TableState } from '../../tableReducer';
-import { resolvedEvents, revealedEvent } from '../../gameEvents';
 import { insteadRemoved } from './cardVerbs';
 import { costKills, insteadKilled, insteadStopped } from './personnelRemoved';
 import { names, stoppedByPlayer, type EntryEventsContext, type GameEventModule } from './shared';
@@ -38,14 +37,6 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
         ...recordEvents(entry.effectOf?.effect, fromDeck),
       ];
     }
-    case 'flip': {
-      // The stops of its placed dilemmas' hooks are the `personnelRemoved` module's, after the reveal (#3297).
-      const event = revealedEvent(table, entry);
-      return event ? [event] : [];
-    }
-    case 'dilemmaResolved':
-      // Its overcomes follow, in the module of the overcome (`dilemmaOvercome.ts`, #3301).
-      return resolvedEvents(table, entry);
     case 'orderUsed':
       return [
         ...costKills(table, entry.cost?.killedPersonnel),

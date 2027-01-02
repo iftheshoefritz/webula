@@ -1,7 +1,7 @@
 import { hasAffiliation } from '../../modifiers/words';
 import { defineCard } from '../model';
 import { preventRevealed } from '../../triggers/titles/aboutTo';
-import { facingPasses, copyOvercomeAtYourMission } from '../../triggers/titles/reveal';
+import { facingPasses, copyOvercomeAtYourMission } from '../../triggers/events/dilemmaRevealed';
 
 export default defineCard('Adapt', [
   // An interrupt (#2397, batch 1 of #2361): a prevent of the whole revealed dilemma (`preventRevealed`), offered from

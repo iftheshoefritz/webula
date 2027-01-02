@@ -84,6 +84,8 @@ const EXPECTED = [
   'src/lib/triggers/events/attemptEnd.ts',
   'src/lib/triggers/events/personnelRemoved.ts',
   'src/lib/triggers/events/dilemmaOvercome.ts',
+  'src/lib/triggers/events/dilemmaRevealed.ts',
+  'src/lib/triggers/events/dilemmaFacing.ts',
 ];
 
 function missingFiles(files: string[], expected: string[] = EXPECTED): string[] {
@@ -165,7 +167,7 @@ function gameHalfBreaches(path: string, source: string): string[] {
 /**
  * The files the rule must find: the contract and the game halves of `shipMoved`, of the combat family, of the turn family
  * of the play and draw families, of the card verbs, of the start, the completion and the end of an attempt, of
- * `personnelRemoved`, and of the overcome of a dilemma.
+ * `personnelRemoved`, of the overcome of a dilemma, and of the reveal and the facing of a dilemma.
  */
 const EXPECTED_GAME = [
   'src/app/decks/practice/game/events/shared.ts',
@@ -180,6 +182,8 @@ const EXPECTED_GAME = [
   'src/app/decks/practice/game/events/attemptEnd.ts',
   'src/app/decks/practice/game/events/personnelRemoved.ts',
   'src/app/decks/practice/game/events/dilemmaOvercome.ts',
+  'src/app/decks/practice/game/events/dilemmaRevealed.ts',
+  'src/app/decks/practice/game/events/dilemmaFacing.ts',
 ];
 
 const GAME_FILES = filesUnder(GAME_EVENTS).filter((path) => path !== GAME_REGISTRY && path !== UNMOVED);
@@ -268,13 +272,19 @@ describe('the loop over the event modules (#3257)', () => {
     expect(source).not.toMatch(
       /function (attemptEvent|chosenEvent|completedEvent|failedEvents|aboutToDrawEventOf|drawnDilemmasEventOf|checkingRequirementsEventOf|aboutToFailEventOf)\b/,
     );
-    // The family `personnelRemoved` (#3297): its readers. `partEvents`, of the facing of a dilemma, still gives its kinds.
+    // The family `personnelRemoved` (#3297): its readers.
     expect(source).not.toMatch(/(function|const) (stoppedEventsOf|costKills|placedDilemmaKills|insteadStopped|insteadKilled)\b/);
     // The overcome of a dilemma (#3301): its three kinds, its readers, its windows and `underUnfacedOf`. An entry's
-    // `overcome` field and the kind `dilemmaResolved` stay.
+    // `overcome` field stays.
     expect(source).not.toMatch(/'(dilemmaOvercome|aboutToOvercome|aboutToReturn)'/);
     expect(source).not.toMatch(
       /(function|const) (overcomeEvent|underMissionRun|underUnfacedOf|aboutToOvercomeEventOf|aboutToReturnEventOf|exchangedOvercomeEvents|unrevealedOvercomeEvents|resolvedOvercomeEvents|movedOvercomeEvents|endedOvercomeEvents)\b/,
+    );
+    // The reveal and the facing of a dilemma (#3299): their five kinds, their readers and their windows, and the parts of
+    // a Resolve.
+    expect(source).not.toMatch(/kind: '(dilemmaRevealed|aboutToRevealDilemma|aboutToFaceDilemma|dilemmaResolved|facingDilemma)'/);
+    expect(source).not.toMatch(
+      /(function|const) (revealedEvent|dilemmaRevealedEventOf|facingPersonnelOf|revealedDilemmasOf|aboutToRevealEventOf|facingDilemmaEventOf|aboutToFaceEventOf|resolvedEvents|continuedEventsOf|partEvents)\b/,
     );
   });
 });
