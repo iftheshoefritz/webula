@@ -10,6 +10,8 @@
 import type { GameEventKind, GameEventOf } from '../../../../../lib/triggers/model';
 import type { GameEventModule } from './shared';
 import { combatModule } from './combat';
+import { drawModule } from './draw';
+import { playModule } from './play';
 import { shipMovedModule } from './shipMoved';
 import { turnModule } from './turn';
 import { unmovedEvents } from './unmoved';
@@ -20,12 +22,14 @@ type MovedModules = { [K in GameEventKind]?: GameEventModule<GameEventOf<K>> };
 
 /**
  * The entries, in the order their events join. `unmoved` is first, so that each kind not moved yet keeps its place
- * among the others; a moved kind's events follow. An event's address in a save is its kind and its count among the
+ * among the others; a moved kind's events follow. The plays and the draws (#3296) come before the turn's events, as they
+ * did before their move, so a play or a draw that changes the segment still comes first. An event's address in a save is its kind and its count among the
  * events of that kind (#3260), so the order across kinds moves no address. Each module is listed once: a module of
- * several kinds (combat's seven, #3295; the turn's four, #3303) would give its events twice if the list were the
- * lookup by kind.
+ * several kinds (combat's seven, #3295; the turn's four, #3303; the play's two and the draw's two, #3296) would give its
+ * events twice if the list were the lookup by kind.
  */
-const modules = (): GameEventModule[] => [unmovedEvents, turnModule, shipMovedModule, combatModule] as GameEventModule[];
+const modules = (): GameEventModule[] =>
+  [unmovedEvents, playModule, drawModule, turnModule, shipMovedModule, combatModule] as GameEventModule[];
 
 /** The game half of each moved kind, by kind. */
 const modulesByKind = (): MovedModules => ({
@@ -41,6 +45,10 @@ const modulesByKind = (): MovedModules => ({
   engagementBegan: combatModule,
   engagementResult: combatModule,
   engagementEnded: combatModule,
+  played: playModule,
+  aboutToPlay: playModule,
+  drew: drawModule,
+  aboutToDrawCard: drawModule,
 });
 
 /** The entries of the registry, in order. */

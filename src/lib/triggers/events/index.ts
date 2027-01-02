@@ -13,13 +13,15 @@
 import type { GameEventCard, GameEventKind, GameEventOf } from '../model';
 import type { EventSpec } from './contract';
 import { combatSpecs, type CombatEventBodyOf } from './combat';
+import { drawSpecs, type DrawEventBodyOf } from './draw';
+import { playSpecs, type PlayEventBodyOf } from './play';
 import { shipMovedSpec, type ShipMovedEvent } from './shipMoved';
 import { turnSpecs, type TurnEventBodyOf } from './turn';
 
 export type { EventSpec } from './contract';
 
 /** The shape of each kind moved into a module, by kind (#3257): `GameEventBody` of `../model.ts` joins them. */
-export interface EventBodyOf extends CombatEventBodyOf, TurnEventBodyOf {
+export interface EventBodyOf extends CombatEventBodyOf, TurnEventBodyOf, PlayEventBodyOf, DrawEventBodyOf {
   shipMoved: ShipMovedEvent;
 }
 
@@ -44,10 +46,8 @@ const atMission = (e: { missionIndex?: number }): number | undefined => e.missio
  * an optional `missionIndex` that `eventMissionIndex` has never given; they keep no mission here (#3184, open question 3).
  */
 export const EVENT_SPECS: { [K in GameEventKind]: EventSpec<GameEventOf<K>> } = {
-  played: { step: 'play.played', subjects: (e) => [e.card], missionIndex: atMission },
-  aboutToPlay: { step: 'play.prevent', subjects: (e) => [e.card], missionIndex: atMission },
-  aboutToDrawCard: { step: 'cards.aboutToDraw', subjects: none },
-  drew: { step: 'cards.drawn', subjects: none },
+  ...playSpecs,
+  ...drawSpecs,
   attemptStarted: { step: 'attempt.begins', subjects: none, missionIndex: atMission },
   aboutToDrawDilemmas: { step: 'attempt.aboutToDrawDilemmas', subjects: personnel, missionIndex: atMission },
   // Its `missionIndex` is not the event's mission (see above).
