@@ -34,6 +34,7 @@ import CardImage from '../../../components/CardImage';
 import ChoiceOption from '../../../components/ChoiceOption';
 import CountBadge from './CountBadge';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
+import { cardDisplayName } from '../../../lib/cardCount';
 import { NO_CALLOUT_STYLE, useCardHold } from './useCardHold';
 import type { CardInstance } from './tableReducer';
 import { eventAddressKey } from './game/record/entries';
@@ -319,7 +320,7 @@ export function RevealEventsOffer({
         <button
           type="button"
           data-testid="reveal-offer-open"
-          aria-label={`Show ${dilemma.card.name}: destroy events`}
+          aria-label={`Show ${cardDisplayName(dilemma.card)}: destroy events`}
           aria-expanded={open}
           className="absolute right-0 top-0 block rounded-sm border-2 border-amber-400 shadow-lg focus:outline-hidden"
           style={{ width: FRONT_WIDTH + 4, height: FRONT_HEIGHT + 4, margin: -2 }}
@@ -331,7 +332,7 @@ export function RevealEventsOffer({
       {open && (
         <Popover
           onClose={() => setOpen(false)}
-          label={`${dilemma.card.name}: destroy events`}
+          label={`${cardDisplayName(dilemma.card)}: destroy events`}
           backdropLabel="Close the events"
           title="Destroy events"
           titleClassName="min-w-0 flex-1 truncate text-3xs font-semibold uppercase tracking-[0.08em] text-amber-300"
@@ -370,7 +371,7 @@ export function RevealEventsOffer({
                 selected={kept.includes(event.id)}
                 data-testid="reveal-offer-event"
                 data-card-id={event.id}
-                aria-label={event.card.name}
+                aria-label={cardDisplayName(event.card)}
                 onClick={() => toggle(event.id)}
               >
                 <HeldCardImage instance={event} width={OPEN_WIDTH} height={OPEN_HEIGHT} />
