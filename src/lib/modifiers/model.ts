@@ -555,6 +555,14 @@ export function rowLimits(r: Pick<ModifierRow, 'changes'>): number[] {
 }
 
 /**
+ * The exception of a loss of all skills (#3273), "lose all his skills (except Honor)": the skills it keeps, each spelled
+ * as `SKILLS` spells it. "Whenever "all skills" are … subtracted from a card, all levels of those skills are …
+ * subtracted" (Glossary › skills, p. 19), so a kept skill keeps every level, printed, given by the table and gained. The
+ * one shape of the cost step `lose` of `allSkills`, the attempt step `LoseStep` and `TimedChange.keptSkills`.
+ */
+export type SkillsKept = string[];
+
+/**
  * A change an effect made for the rest of the attempt (#1835): "make the ship he is aboard Weapons +5 until the end
  * of this mission attempt". Plain numbers, so the save keeps it on `Attempt.timed` and `endAttempt` ends it; the
  * view carries it (`TableView.timed`), and `attributeOf` and `rangeOf` add it to the card of `targetId`.
@@ -584,9 +592,14 @@ export interface TimedChange {
   species?: string;
   /**
    * The target loses all of its skills while it lasts (#2399, Stricken Dumb): printed, given by the table and gained, so
-   * the readers of its skills read none. Absent: none lost.
+   * the readers of its skills read none, save those of `keptSkills`. Absent: none lost.
    */
   losesSkills?: true;
+  /**
+   * The exception of `losesSkills` (#3273, Forra Gegen Unorthodox Theorist's "lose all his skills (except Honor)"): the
+   * skills the loss keeps, every level of each (`SkillsKept`). It means nothing without `losesSkills`. Absent: none kept.
+   */
+  keptSkills?: SkillsKept;
   /**
    * The skills the target loses while it lasts (#2610, Reconfigure, Deleted Subroutines), each spelled as `SKILLS`
    * spells it: every level of each, printed, given by the table and gained, so the readers of its skills read none of

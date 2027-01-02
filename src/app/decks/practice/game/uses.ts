@@ -88,6 +88,7 @@ import {
 } from '../../../../lib/attemptAbilities';
 import { downloadTakes, readsPlayedCard } from '../../../../lib/effectSteps';
 import type { AmountQuantity } from '../../../../lib/modifiers/model';
+import { allSkillsLoss } from '../../../../lib/modifiers';
 import { costFactsOf } from '../costFacts';
 import { type AttemptAbilityUse, type RecordEntry, type TriggerCostRecord, type TriggerTarget, isNames } from './record/entries';
 import { cardName } from './record/entryFor';
@@ -242,6 +243,8 @@ export function triggerCostRecordOf(paid: CostStepPaid[], start: TableState, sou
     if (step.kind === 'place') return step.to.kind === 'onThis' ? { ...record, placedOnThis: names } : { ...record, bottomOfDeck: names };
     if (step.kind === 'score') return { ...record, lostPoints: lostPoints ?? 0 };
     // No field of the record: these steps wrote none before the steps (#2341).
+    // Forra Gegen Unorthodox Theorist (#3273): "lost all skills except Honor".
+    if (step.kind === 'lose' && 'allSkills' in step) return { ...record, lostAllSkills: [...(step.except ?? [])] };
     if (step.kind === 'return' || step.kind === 'choose' || step.kind === 'lose') return record;
     unhandledKind(step);
     return record;
@@ -1059,6 +1062,7 @@ function attemptAbilityChange(
       skills?: string[];
       keywords?: string[];
       losesSkills?: true;
+      keptSkills?: string[];
       lostSkills?: string[];
       lostKeywords?: string[];
       reducedSkills?: string[];
@@ -1088,6 +1092,7 @@ function attemptAbilityChange(
         ...(more.skills?.length ? { skills: [...more.skills] } : {}),
         ...(more.keywords?.length ? { keywords: [...more.keywords] } : {}),
         ...(more.losesSkills ? { losesSkills: true as const } : {}),
+        ...(more.keptSkills?.length ? { keptSkills: [...more.keptSkills] } : {}),
         ...(more.lostSkills?.length ? { lostSkills: [...more.lostSkills] } : {}),
         ...(more.lostKeywords?.length ? { lostKeywords: [...more.lostKeywords] } : {}),
         ...(more.reducedSkills?.length ? { reducedSkills: [...more.reducedSkills] } : {}),
@@ -1122,7 +1127,8 @@ function attemptAbilityChange(
   else set(modified, {}, modifiedUntil, shipOfTarget?.id ?? offer.targetId);
   // The verb lose (#2399, Stricken Dumb): all the target's skills, until its end.
   const lose = loseStepOf(offer.ability);
-  if (lose?.of === 'allSkills') set({}, { losesSkills: true }, stepUntilOf(offer.ability, lose));
+  // With `except` (#3273), save those skills.
+  if (lose?.of === 'allSkills') set({}, { ...allSkillsLoss(lose.except) }, stepUntilOf(offer.ability, lose));
   // The verb replace on the faced dilemma's requirements (#2400): a change keyed to that dilemma, until its end.
   // Its attribute form (#2609) takes no pick.
   const requirement = requirementSkillReplaceOf(offer.ability);
@@ -1267,7 +1273,7 @@ function attemptAbilityChange(
       ...(excludedGroup ? { changed: excludedGroup.map((id) => cardName(on, id)) } : {}),
       ...(oneSkill ? { skill: skills[0] } : skills.length ? { skills } : {}),
       ...(keywords.length ? { keywords } : {}),
-      ...(lose?.of === 'allSkills' ? { lostSkills: true as const } : {}),
+      ...(lose?.of === 'allSkills' ? { lostSkills: true as const, ...(lose.except?.length ? { keptSkills: [...lose.except] } : {}) } : {}),
       ...(species ? { species } : {}),
       ...(lost.length ? { lost } : {}),
       ...(replaced ? { requirement: { ...replaced } } : {}),

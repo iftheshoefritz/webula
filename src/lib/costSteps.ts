@@ -63,6 +63,10 @@
 // - `lose` of a skill (#2984): "have him lose 2 Treachery", `level` levels of the skill off the card itself until the end
 //   of the turn (`TimedChange.reducedSkills`), a reduction by a specific amount (Glossary › modifications, 3, p. 18).
 //   It needs that many levels on the table: a cost is paid whole or not at all (Play and Draw Cards › Paying Costs, p. 8).
+// - `lose` of `allSkills` (#3273): "make him lose all his skills (except Honor)", every skill of the card itself save
+//   those of `except` until the end of the turn (`TimedChange.losesSkills` with `keptSkills`, `allSkillsLoss`). A card
+//   with no skill but the kept ones would lose nothing, so it cannot pay it: the payment refuses a step that changes
+//   nothing.
 // "No cost" is the empty list.
 //
 // Each step is paid on the table the steps before it left (#2012), so a later step never takes a card an earlier one
@@ -75,6 +79,7 @@
 // It imports no React and no reducer.
 
 import type { CardSource, DestroyOf, DownloadTest, HandPick, PlaceOf, PlaceTo } from './effectSteps';
+import type { SkillsKept } from './modifiers/model';
 import { unhandledKind } from './unhandledKind';
 
 export type { HandPick };
@@ -347,7 +352,12 @@ export type CostStep =
    * The verb lose on the ability's own card (#2984): `level` levels of `skill`, as `SKILLS` spells it, until the end of the
    * turn, Chang Gorkon's Chief of Staff's "have him lose 2 Treachery".
    */
-  | { kind: 'lose'; skill: string; level: number };
+  | { kind: 'lose'; skill: string; level: number }
+  /**
+   * The verb lose of all skills on the ability's own card (#3273), save every level of each of `except` (`SkillsKept`),
+   * until the end of the turn, Forra Gegen Unorthodox Theorist's "make him lose all his skills (except Honor)".
+   */
+  | { kind: 'lose'; allSkills: true; except?: SkillsKept };
 
 /** A cost: its steps, paid in their order; none for no cost. */
 export type Cost = CostStep[];
