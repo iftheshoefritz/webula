@@ -42,9 +42,11 @@ import type {
   PermissionQuantity,
   PersonnelQuantity,
   Quantity,
+  SkillsKept,
   SourcePlace,
   StaffingChange,
   TargetRelation,
+  TimedChange,
 } from './model';
 import { hasWord, isEquipment, isPersonnel, printedOf, rowTitleKey } from './words';
 
@@ -703,9 +705,29 @@ export const timedSkillsOf = (view: TableView, id: string): string[] =>
 export const timedSpeciesOf = (view: Pick<TableView, 'timed'>, id: string): string | undefined =>
   (view.timed ?? []).reduce<string | undefined>((species, t) => (t.targetId === id && t.species ? t.species : species), undefined);
 
-/** Whether a timed change made the card `id` lose all of its skills (#2399, Stricken Dumb): it then has none. */
-export const timedSkillLossOf = (view: TableView, id: string): boolean =>
-  (view.timed ?? []).some((t) => t.targetId === id && (t.losesSkills === true || t.cannotUse === true));
+/**
+ * Whether a timed change made the card `id` lose all of its skills (#2399, Stricken Dumb): it then has none, save those
+ * every such loss keeps (`timedSkillsKeptOf`, #3273).
+ */
+export const timedSkillLossOf = (view: TableView, id: string): boolean => timedSkillsKeptOf(view, id) !== undefined;
+
+/**
+ * The skills the timed losses of all skills of the card `id` leave it (#3273): undefined with no such loss, else the
+ * skills each of them keeps (`TimedChange.keptSkills`), every level of each. A skill survives only when every loss keeps
+ * it, so a Stricken Dumb on top of Forra Gegen's "except Honor" takes Honor too, and a `cannotUse` (#2483) keeps none.
+ */
+export function timedSkillsKeptOf(view: Pick<TableView, 'timed'>, id: string): SkillsKept | undefined {
+  const losses = (view.timed ?? []).filter((t) => t.targetId === id && (t.losesSkills === true || t.cannotUse === true));
+  if (!losses.length) return undefined;
+  const keptBy = (t: TimedChange) => (t.cannotUse ? [] : (t.keptSkills ?? []));
+  return losses.slice(1).reduce((kept, t) => kept.filter((k) => keptBy(t).includes(k)), keptBy(losses[0]));
+}
+
+/** The fields of a `TimedChange` that make its target lose all of its skills save `except` (#2399, #3273). */
+export const allSkillsLoss = (except: SkillsKept = []): Pick<TimedChange, 'losesSkills' | 'keptSkills'> => ({
+  losesSkills: true,
+  ...(except.length ? { keptSkills: [...except] } : {}),
+});
 
 /** The skills a timed change made the card `id` lose (#2610), every level of each, each once. */
 export const timedLostSkillsOf = (view: Pick<TableView, 'timed'>, id: string): string[] => [

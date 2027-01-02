@@ -15,7 +15,8 @@ import {
   type CostPlaceTo,
   type CostStep,
 } from '../../../../lib/costSteps';
-import { costCandidates, missionSlotTitled, shipAboardOf, skillLevelOnTableOf } from '../orders';
+import { costCandidates, losesASkill, missionSlotTitled, shipAboardOf, skillLevelOnTableOf } from '../orders';
+import { allSkillsLoss } from '../../../../lib/modifiers';
 import { setUntil } from './stop';
 import { killMoves } from './toDiscardPile';
 import { moveCards } from './move';
@@ -429,6 +430,8 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
   // The personnel a cost chose (#3018) are named by the effect that takes them.
   if (step.kind === 'choose') return {};
   // Chang Gorkon's Chief of Staff (#2984): "lost 2 Treachery".
+  // Forra Gegen Unorthodox Theorist (#3273): "lost all skills except Honor".
+  if (step.kind === 'lose' && 'allSkills' in step) return { lostAllSkills: [...(step.except ?? [])] };
   if (step.kind === 'lose') return { lostSkill: { skill: step.skill, level: step.level } };
   if (step.kind === 'score') return { lostPoints: paid.lostPoints ?? 0 };
   unhandledKind(step);
@@ -653,6 +656,14 @@ function costStepPaid(
   }
   // "Have him lose 2 Treachery" (#2984): the levels off the card itself until the end of the turn, on the set primitive;
   // refused with fewer levels on the table, "You cannot play these cards unless you pay all of their costs".
+  // "Make him lose all his skills (except Honor)" (#3273): a loss of all skills save those, on the same primitive; refused
+  // when it would take nothing, a cost that changes nothing.
+  if (step.kind === 'lose' && 'allSkills' in step) {
+    if (!losesASkill(start, sourceId, step.except)) return null;
+    const title = rowCardTitleOf(findInstanceAnywhere(start, sourceId)?.instance.card ?? {});
+    const table = setUntil(start, { title, sourceId, targetId: sourceId, changes: {}, ...allSkillsLoss(step.except) }, true);
+    return { table, paid: { step, names } };
+  }
   if (step.kind === 'lose') {
     if (skillLevelOnTableOf(start, sourceId, step.skill) < step.level) return null;
     const title = rowCardTitleOf(findInstanceAnywhere(start, sourceId)?.instance.card ?? {});

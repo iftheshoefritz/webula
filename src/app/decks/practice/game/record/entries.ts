@@ -554,6 +554,8 @@ export interface AttemptAbilityFields {
   keywords?: string[];
   // The verb lose (#2399, Stricken Dumb): the target lost all of its skills until the use's end.
   lostSkills?: true;
+  // The skills that loss kept (#3273, "lose all their skills (except Acquisition)"); absent: none.
+  keptSkills?: string[];
   // The species the target became until the use's end (#2945, Juliana Tainer Unknowing Automaton).
   species?: string;
   // A lose of a named value (#2610, Reconfigure): the skills and keywords lost, by the words of the pick, until the use's
@@ -755,6 +757,9 @@ export interface TriggerCostRecord {
   placedBeneath?: string;
   // The cards a cost step `place` of `onYourEvents` to `discardPile` placed in the discard pile (#2865, Doctor Chaotica).
   placedInDiscard?: string[];
+  // The skills a cost step `lose` of `allSkills` kept on the source (#3273, Forra Gegen Unorthodox Theorist), empty for
+  // no exception: it lost all the others.
+  lostAllSkills?: string[];
 }
 
 // What the cost of an order did (#1866): the names of the cards it discarded, stopped, or placed on the bottom
@@ -805,6 +810,9 @@ export interface OrderCostRecord {
   lostPoints?: number;
   // The levels of a skill a `lose` part took off the ability's own card (#2984, "lose 2 Treachery").
   lostSkill?: { skill: string; level: number };
+  // The skills a `lose` part of all skills kept on the ability's own card (#3273, "lose all his skills (except Honor)"):
+  // present when the card lost all its skills, empty for no exception.
+  lostAllSkills?: string[];
   // The ability's own card, returned to hand (#2021), and the instance id of the ship it was aboard, for the
   // place of the cost's ship after it (`costShip`, #2347); no `aboard` when it was not aboard a ship.
   returned?: string[];

@@ -94,7 +94,7 @@ import {
   facedSelectionsOf,
   timedLostSkillsOf,
   timedReducedSkillsOf,
-  timedSkillLossOf,
+  timedSkillsKeptOf,
   timedSkillsOf,
   timedSpeciesOf,
   withoutReducedLevels,
@@ -943,22 +943,22 @@ function personnelRowOnTable(
   const target = modifierCardOf(card);
   const gained = [...skillsGainedOf(view, target, NO_OWN_GAINS), ...timedSkillsOf(view, card.id)];
   const printed = String(row.skills ?? '').trim();
-  // A personnel that lost all of its skills for a time (#2399, Stricken Dumb) has none, printed or gained.
-  const lost = timedSkillLossOf(view, card.id);
+  // A personnel that lost all of its skills for a time (#2399, Stricken Dumb) has none, printed or gained, save every
+  // level of each its losses keep (#3273, Forra Gegen's "except Honor").
+  const keptOnly = timedSkillsKeptOf(view, card.id);
   // A skill it lost by name for a time (#2610, Reconfigure) is gone at every level, printed and gained, listed or not.
   const named = timedLostSkillsOf(view, card.id);
   // A number of levels it lost for a time (#2984, Chang Gorkon's Chief of Staff's "lose 2 Treachery"), one each.
   const reduced = timedReducedSkillsOf(view, card.id);
   const kept = (text: string) =>
-    named.length || reduced.length
+    named.length || reduced.length || keptOnly
       ? withoutReducedLevels(
-          skillLevelsOf(text).filter((k) => !named.includes(k)),
+          skillLevelsOf(text).filter((k) => !named.includes(k) && (!keptOnly || keptOnly.includes(k))),
           reduced,
         ).join(' ')
       : text;
-  const skills = lost
-    ? { skills: '', listedSkills: '' }
-    : gained.length || named.length || reduced.length
+  const skills =
+    keptOnly || gained.length || named.length || reduced.length
       ? { skills: kept([printed, ...gained].filter(Boolean).join(' ')), listedSkills: kept(printed) }
       : {};
   const attributes = Object.fromEntries(PERSONNEL_QUANTITIES.map((q) => [q, attributeOf(view, target, q, NO_OWN_GAINS)]));
