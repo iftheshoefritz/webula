@@ -16,17 +16,12 @@ import { STEP_OF_EVENT, type GameEvent, type GameEventSegment } from '../../../l
 import { cardDisplayName } from '../../../lib/cardCount';
 import {
   continuedEventsOf,
-  costKills,
   endedOvercomeEvents,
   exchangedOvercomeEvents,
-  insteadKilled,
-  insteadStopped,
   movedOvercomeEvents,
-  placedDilemmaKills,
   resolvedEvents,
   resolvedOvercomeEvents,
   revealedEvent,
-  stoppedEventsOf,
   unrevealedOvercomeEvents,
 } from './gameEvents';
 import {
@@ -50,6 +45,7 @@ import { failedEvents } from './game/events/attemptEnd';
 import { attemptEvent, chosenEvent } from './game/events/attemptStart';
 import { combatEventsOf } from './game/events/combat';
 import { drewEventsOf } from './game/events/draw';
+import { costKills, insteadKilled, insteadStopped, placedDilemmaKills, stoppedEventsOf } from './game/events/personnelRemoved';
 import { aboutToPlayEvents, interruptPlayedEvents, playedEvents } from './game/events/play';
 import { completedEvent } from './game/events/missionCompleted';
 import { namedCard, namedCards, names, onTable, stoppedByPlayer, withAttemptInProgress } from './game/events/shared';

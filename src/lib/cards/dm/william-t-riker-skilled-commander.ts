@@ -1,6 +1,6 @@
 import { defineCard } from '../model';
 import { download, shuffle } from '../../effectSteps';
-import { killedPersonnelPasses } from '../../triggers/titles/killed';
+import { killedPersonnelPasses } from '../../triggers/events/personnelRemoved';
 import { unstoppedPersonnel } from '../../triggers/titles/aboutTo';
 import { triggerRow } from '../../triggers/model';
 import { triggered } from '../actionAbilities';

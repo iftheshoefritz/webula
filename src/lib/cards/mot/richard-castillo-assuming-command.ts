@@ -1,6 +1,6 @@
 import { triggered, PERSONNEL_PLUS } from '../actionAbilities';
 import { triggerRow } from '../../triggers/model';
-import { killedCommanderOfAttemptingShip } from '../../triggers/titles/killed';
+import { killedCommanderOfAttemptingShip } from '../../triggers/events/personnelRemoved';
 import { attemptingPersonnel } from '../../triggers/titles/aboutTo';
 import { defineCard } from '../model';
 

@@ -78,24 +78,13 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   player moves the dilemma by hand. The dilemma, the mission slot, `action`, the index of the return in the
  *   dilemma's list, and `personnel`, the unstopped personnel facing it (#2621), as `facingDilemma` lists them. No entry
  *   gives it (`aboutToReturnEventOf`);
- * - `stopped`, `killed`, `brigged`: the personnel, and whether a dilemma did it. Only a dilemma Resolve's `kill` is a
- *   kill: a drag to the discard pile is not. One of a bot's Resolve names the dilemma (#2166), by the instance id its
- *   entry records; an entry of a save from before #2166 records none for a dilemma resolved at one press;
- * - `commandLost`: the player's personnel an opponent took command of (#2452), from a dilemma Resolve's `takeCommand`
- *   op alone: "It is possible for an opponent to take command of one of your cards during a game. … You remain the
- *   owner of a card for the entire game" (Play and Draw Cards › Important Game Terms, p. 9). The cards, the dilemma
- *   that did it, and `owner`, the side of the cause: `'bot'`, because a bot's Resolve plays the bot's pile. A stop is
- *   not a loss of command: "When your card is stopped, you do not "lose command" of that card." (Glossary › stopped,
- *   p. 19);
+ * - `stopped`, `killed`, `brigged`, `commandLost`, `unstopped`: in their module, `events/personnelRemoved.ts` (#3297);
  * - `shipMoved`: in its module, `events/shipMoved.ts` (#3257);
  * - `combatBegan`, `inCombat`, `combatResult`, `combatEnded`, `engagementBegan`, `engagementResult`, `engagementEnded`:
  *   in their module, `events/combat.ts` (#3295);
  * - `exchanged`, `placed`, `taken`, `aboutToTake`, `cardsExamined`, `cardsRevealed`, `destroyed`, `discarded`,
  *   `returned`, `removedFromGame`, `damageRemoved`, `downloaded`, `shuffled`, `skillGained`: in their module,
  *   `events/cardVerbs.ts` (#3302);
- * - `unstopped`: a use of the verb `unstop` (#2347, Glossary › stopped, p. 19), read back from its record
- *   (`stoppedEventsOf` in `gameEvents.ts`): the personnel unstopped, each with its instance id where the table still
- *   holds it. Not the unstop of every stopped card at the end of the turn. No row listens yet;
  * - `turnStarted`, `segmentStarted`, `segmentEnded`, `turnEnding`: in their module, `events/turn.ts` (#3303).
  */
 export type GameEvent = GameEventBody & {
@@ -142,14 +131,6 @@ type GameEventBody =
     }
   | { kind: 'aboutToOvercome'; dilemma: GameEventCard; missionIndex: number; action: number; bot?: true }
   | { kind: 'aboutToReturn'; dilemma: GameEventCard; missionIndex: number; action: number; personnel: GameEventCard[] }
-  // `attempt` (#2643): the attempt in progress at the stop, its slot and its ship, so a row hears a stop "while
-  // attempting a mission". Absent outside an attempt, and on the stop of a fail (5.c), which comes after it ended.
-  | (PersonnelRemovedEvent<'stopped'> & { attempt?: { missionIndex: number; shipId?: string } })
-  // `attempt` (#2882, #2866): as a stop's, the attempt the dilemma's kill came from, so a row reads "present" there (William T.
-  // Riker Skilled Commander, Laavros Kreetassan Civil Servant), the killed personnel being in the discard pile by then.
-  | (PersonnelRemovedEvent<'killed'> & { attempt?: { missionIndex: number; shipId?: string } })
-  | PersonnelRemovedEvent<'brigged'>
-  | (PersonnelRemovedEvent<'commandLost'> & { owner: 'player' | 'bot' })
   | {
       kind: 'aboutTo';
       op: AboutToOp;
@@ -166,8 +147,7 @@ type GameEventBody =
        * Absent outside a bot attempt, where no row that reads it qualifies.
        */
       readonly dilemmaRequiresSkill?: boolean;
-    }
-  | { kind: 'unstopped'; cards: GameEventCard[] };
+    };
 
 /**
  * A personnel who used skills to meet a requirement (#2262): its instance id and the skills it provided ("Science").
@@ -177,14 +157,6 @@ export interface SkillUse {
   id: string;
   skills: string[];
 }
-
-// One member for each kind, so `GameEventOf<'stopped'>` finds it (#2166).
-type PersonnelRemovedEvent<K extends 'stopped' | 'killed' | 'brigged' | 'commandLost'> = {
-  kind: K;
-  cards: GameEventCard[];
-  byDilemma: boolean;
-  dilemma?: GameEventCard;
-};
 
 export type GameEventKind = GameEvent['kind'];
 

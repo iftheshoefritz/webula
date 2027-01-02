@@ -34,6 +34,7 @@ import { pendingDilemmaActionOf, pendingOvercomeIndexOf, pendingReturnIndexOf, r
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { eventModules, type EntryEventsContext } from './game/events';
 import { dilemmaRemoved, insteadRemoved } from './game/events/cardVerbs';
+import { costKills, insteadKilled, insteadStopped } from './game/events/personnelRemoved';
 import {
   locatedCards,
   missionName,
@@ -362,22 +363,6 @@ export function exchangedOvercomeEvents(table: TableState, entry: Extract<Record
   });
 }
 
-/**
- * The stops and unstops of an effect's records (#2315, #2347): one `stopped` for each record of the verb stop
- * (`game/instructions/stop.ts`), not by a dilemma, as a player's stop gives it (`stoppedByPlayer`); one `unstopped` for each record
- * of the verb unstop, each personnel found on the table. A record that stopped or unstopped no one, or skipped, gives
- * none.
- */
-export function stoppedEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
-  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
-  return steps.flatMap((s): GameEvent[] => {
-    if (!s || 'skipped' in s) return [];
-    if (s.step === 'stopUsers') return stoppedByPlayer(table, names(s.cards));
-    const cards = s.step === 'unstop' ? names(s.cards) : [];
-    return cards.length ? [{ kind: 'unstopped', cards: namedCards(table, cards, onTable) }] : [];
-  });
-}
-
 // The dilemma a 3.b prevent overcame before it was revealed (#2186, James T. Kirk Original Thinker), beneath the
 // attempted mission, prevented by the trigger's card, as a 3.d prevent's Resolve gives it.
 export function unrevealedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
@@ -426,6 +411,8 @@ export function continuedEventsOf(table: TableState, entry: RecordEntry): GameEv
 }
 
 // The stops, kills, brigs and takes of command of a dilemma's entry or its continuation, and the stops of the prevents nested in it.
+// They stay here with the facing of a dilemma (batch 6b of #3184), and build a cost's kill and a prevent's stop or
+// kill instead with the builders of the `personnelRemoved` game half (#3297).
 function partEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dilemmaResolved' | 'dilemmaContinued' }>): GameEvent[] {
   const events: GameEvent[] = [];
   // The dilemma that did it (#2166), by the instance id the entry records; a save from before #2166 may name none.
@@ -473,11 +460,6 @@ function partEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dile
     if (op?.op === 'remove') events.push(...dilemmaRemoved(table, names(op.cards)));
   return events;
 }
-
-// The kill of a cost of the player's own personnel, of a trigger (#2397, Bridge Officer's Test) or an order (#2618, Left
-// with No Choice): the verb kill's event, by the player, not by the dilemma.
-export const costKills = (table: TableState, killed: unknown): GameEvent[] =>
-  names(killed).length ? [{ kind: 'killed', cards: namedCards(table, names(killed), (f) => f.place === 'discard'), byDilemma: false }] : [];
 
 // The run of dilemmas `named` beneath the mission of slot `missionIndex`, the last such run, as a move appends them, each
 // with its instance id; by name alone where the table no longer holds the run.
@@ -566,22 +548,6 @@ export function endedOvercomeEvents(table: TableState, entry: Extract<RecordEntr
   const missionIndex = table.missions.findIndex((s) => s.mission && nameOf(s.mission) === entry.mission);
   if (!moved.length || missionIndex < 0) return [];
   return underMissionRun(table, missionIndex, moved).map((dilemma) => overcomeEvent(dilemma, missionIndex, 'noOneLeft'));
-}
-
-// The personnel a prevent stopped in the prevented action's place (#2083, Escape): the card's stop, not the dilemma's.
-export const insteadStopped = (prevented: { cards?: unknown; instead?: unknown } | undefined): string[] =>
-  prevented?.instead === 'stop' ? names(prevented.cards) : [];
-
-// The personnel a prevent killed in the prevented action's place (#2617, Twist of Fate): the card's kill, not the dilemma's.
-export const insteadKilled = (prevented: { instead?: unknown; killedInstead?: unknown } | undefined): string[] =>
-  prevented?.instead === 'killRandomPresent' ? names(prevented.killedInstead) : [];
-
-// The kills of a bot dilemma's end-of-turn clause (#2191, Nanite Attack), by that dilemma, its offer's source.
-export function placedDilemmaKills(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
-  const killed = names(entry.placedDilemma?.killed);
-  if (!killed.length) return [];
-  const dilemma = typeof entry.target?.source === 'string' ? { dilemma: { id: entry.target.source, name: String(entry.card ?? '') } } : {};
-  return [{ kind: 'killed', cards: namedCards(table, killed, (f) => f.place === 'discard'), byDilemma: true, ...dilemma }];
 }
 
 /**

@@ -1,6 +1,6 @@
 import { defineCard } from '../model';
 import { triggerRow } from '../../triggers/model';
-import { killedPersonnelPasses } from '../../triggers/titles/killed';
+import { killedPersonnelPasses } from '../../triggers/events/personnelRemoved';
 import { triggered } from '../actionAbilities';
 
 export default defineCard('Shri-tal', [

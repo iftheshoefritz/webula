@@ -372,6 +372,11 @@ half holds its filters and its row builders (`scoreOnCompletion`, `onThisComplet
 `src/lib/triggers/rows.ts`, a file of types alone that `model.ts` re-exports, since a data half imports no value of
 `model.ts`. The completion's module is first in the game registry, because the timing reads the step of an entry's last
 event and Ba'ku Planet's kill follows its completion.
+The family `personnelRemoved` (#3297), `stopped`, `killed`, `brigged`, `commandLost` and `unstopped`, is the tenth:
+`events/personnelRemoved.ts` in each folder, with the filters of the "When your <personnel> is killed" rows. Its game
+half holds `stoppedEventsOf`, whole, and the builders of a cost's kill and of a prevent's stop or kill instead.
+`partEvents` of `gameEvents.ts`, the facing of a dilemma, calls them, and so do the `orderUsed` and `triggerUsed` of
+`unmoved`, before the effect's records, until batch 10 (#3304) deletes `unmoved`.
 
 There are two registries. The data registry, `src/lib/triggers/events/index.ts`, holds `EVENT_SPECS`, one spec for
 every kind, and the type map `EventBodyOf`, a kind → shape map that `GameEventBody` of `model.ts` joins to the union
@@ -390,9 +395,11 @@ entry, the table and a context, joins the results in the registry's order, then 
 `triggerCostGroupOf` asks the registry entry of the event's kind for its `costGroup` first.
 
 The registry is built inside a function, never at a module's top level. `unmoved.ts` imports the readers of
-`gameEvents.ts`, which imports the registry, so the modules load in a cycle. `unmoved` is first in the registry, so
-every kind not moved yet keeps its place among the others, and a moved kind's events come after them (the play and the
-draw before the turn's, as before their move). The order across
+`gameEvents.ts`, which imports the registry, so the modules load in a cycle. `unmoved` comes before
+every module but the completion's, so every kind not moved yet keeps its place among the others, and a moved kind's
+events come after them (the play and the draw before the turn's, as before their move). `personnelRemoved` stands after
+`unmoved` and the attempt's start and end: a completion's kills then follow the completion and a reveal's stops the reveal, so the entry's step stays `killed` or `stopped`, and an
+effect's stops come before combat's `stopped` in the same effect, as before the move. The order across
 kinds does not matter to a save: an offer's address is `{ kind, n }`, the n-th event of its kind among the entry's
 events (#3260). A move of a kind to its module keeps the order within that kind, so no address changes. The frozen
 `legacyGameEventsOf` of `savedTargetMigration.ts` converts the saves from before #3260, and it never changes. The

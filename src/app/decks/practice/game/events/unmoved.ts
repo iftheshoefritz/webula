@@ -1,41 +1,33 @@
 // The temporary entry of the registry of the game halves of the event kinds (#3257, #3184's Decision, point 4): every
 // event kind not moved into a module yet, read as before the modules. Its `fromEntry` gives the events of the entry
 // itself (the `switch` that was `entryEvents`); the turn events of the entry are the turn module's (#3303), its plays
-// the play module's and its draws the draw module's (#3296), the card verbs' are theirs (#3302), and the start of an
-// attempt, the completion of a mission and the fail of an attempt are in their modules (#3298), apart from the call
-// of `insteadRemoved` in `triggerUsed`, which keeps the removal before the effect's records until batch 10 (#3304) moves
-// it. Its `fromRecord` gives the events of an effect's records, the list that was `effectRecordEventsOf`. A reader that
-// gives several kinds stays whole here until its last kind moves.
+// the play module's and its draws the draw module's (#3296), the card verbs' are theirs (#3302), the start of an
+// attempt, the completion of a mission and the fail of an attempt are in their modules (#3298), and the stops, kills
+// and unstops are the `personnelRemoved` module's (#3297). Two exceptions keep their events before the effect's
+// records until batch 10 (#3304) moves them: the call of `insteadRemoved` in `triggerUsed`, and the calls of the cost
+// and instead builders of `personnelRemoved` in `orderUsed` and `triggerUsed`. The effect's records are read through
+// `recordEvents`, every module's `fromRecord`; this entry has none. A reader that gives several kinds stays whole here
+// until its last kind moves.
 //
 // Each batch of #3184 moves its families out of this file, and the last one deletes it. It is the one module of this
 // folder that imports the readers of `gameEvents.ts` (`eventBoundary.test.ts` names it): they load in a cycle with the
 // registry, so each field calls them inside its body and none binds a reader at load.
 
 import type { GameEvent } from '../../../../../lib/triggers/model';
-import { costRecordStopped, moveEffects, type PlayEffectRecord, type RecordEntry } from '../record/entries';
+import { costRecordStopped, moveEffects, type RecordEntry } from '../record/entries';
 import type { TableState } from '../../tableReducer';
 import {
-  costKills,
   endedOvercomeEvents,
   exchangedOvercomeEvents,
-  insteadKilled,
-  insteadStopped,
   movedOvercomeEvents,
-  placedDilemmaKills,
   resolvedEvents,
   resolvedOvercomeEvents,
   revealedEvent,
-  stoppedEventsOf,
   unrevealedOvercomeEvents,
 } from '../../gameEvents';
 import { insteadRemoved } from './cardVerbs';
-import { namedCards, names, onTable, stoppedByPlayer, type EntryEventsContext, type GameEventModule } from './shared';
-
-/**
- * The events of an effect's records: its stops and unstops (#2315, #2347). Its draws are the draw module's (#3296), and
- * the card verbs' are in their module (#3302).
- */
-const recordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] => stoppedEventsOf(table, effect);
+import { costKills, insteadKilled, insteadStopped } from './personnelRemoved';
+import { names, stoppedByPlayer, type EntryEventsContext, type GameEventModule } from './shared';
 
 // The events of the entry itself.
 function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: EntryEventsContext): GameEvent[] {
@@ -56,36 +48,16 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
         ...recordEvents(entry.effectOf?.effect, fromDeck),
       ];
     }
-    case 'missionCompleted': {
-      // Ba'ku Planet (#1909): the personnel its completion killed, after the completion (`missionCompleted.ts`, first in
-      // the registry).
-      const killed = entry.completed === true ? names(entry.effect?.killed) : [];
-      return killed.length ? [{ kind: 'killed', cards: namedCards(table, killed, (f) => f.place === 'discard'), byDilemma: false }] : [];
-    }
     case 'flip': {
+      // The stops of its placed dilemmas' hooks are the `personnelRemoved` module's, after the reveal (#3297).
       const event = revealedEvent(table, entry);
-      // The stops of the placed dilemmas' 3.g hooks the reveal applied (#2185), each by the placed dilemma.
-      const hooks: GameEvent[] = (Array.isArray(entry.hooks) ? entry.hooks : []).flatMap((h) => {
-        const cards = names(h?.cards);
-        return cards.length && typeof h.by === 'string'
-          ? [{ kind: 'stopped' as const, cards: namedCards(table, cards, onTable), byDilemma: true, dilemma: { name: h.by } }]
-          : [];
-      });
-      return [...(event ? [event] : []), ...hooks];
+      return event ? [event] : [];
     }
     case 'dilemmaResolved':
       return [...resolvedEvents(table, entry), ...resolvedOvercomeEvents(table, entry)];
     case 'attemptEnded':
       // The fail and its stop follow, in the module of the attempt's end (`attemptEnd.ts`, #3298).
       return endedOvercomeEvents(table, entry);
-    case 'stopped':
-      return entry.stopped === true ? stoppedByPlayer(table, names(entry.cards)) : [];
-    case 'counterLimit':
-      return stoppedByPlayer(table, names(entry.stopped));
-    case 'chargeCorrected':
-      return entry.used?.effect === 'stop' && typeof entry.used.name === 'string'
-        ? [{ kind: 'stopped' as const, cards: [{ id: entry.used.id, name: entry.used.name }], byDilemma: false }]
-        : [];
     case 'orderUsed':
       return [
         ...costKills(table, entry.cost?.killedPersonnel),
@@ -100,12 +72,6 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
     case 'effectStep':
       // A resolve's stage after its first (#2354): Miracle Working's place of the hand on the bottom of the draw deck.
       return recordEvents({ steps: [entry.step] });
-    case 'attemptAbilityUsed':
-    case 'attemptAbilityEffect':
-      return [
-        // The kill of its cost (#2841, Lyndsay Ballard Back From the Dead), after the others for an older save's records.
-        ...costKills(table, entry.cost?.killedPersonnel),
-      ];
     case 'triggerUsed':
       return [
         ...costKills(table, entry.cost?.killedPersonnel),
@@ -116,7 +82,7 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
         ...recordEvents(entry.effect),
         ...exchangedOvercomeEvents(table, entry),
         ...unrevealedOvercomeEvents(table, entry),
-        ...placedDilemmaKills(table, entry),
+        // Its placed dilemma's kills are the `personnelRemoved` module's, after this entry in the registry (#3297).
       ];
     default:
       return [];
@@ -125,5 +91,4 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
 
 export const unmovedEvents: GameEventModule = {
   fromEntry: (entry, table, context) => entryEvents(entry, table, context),
-  fromRecord: (table, effect) => recordEventsOf(table, effect),
 };
