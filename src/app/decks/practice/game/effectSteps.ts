@@ -120,7 +120,7 @@ export interface SpendOffer {
   spend: SpendOfferModel;
   entries: number[];
   candidates?: SpendCandidate[];
-  placed?: { id: string; card: string; ship: string };
+  placed?: { id: string; card: string; ship: string; shipId: string };
 }
 
 /** The spend of an offer: a mission's row, or a placed card's, whose condition is that it is placed on a ship. */
@@ -199,7 +199,7 @@ function placedSpendOffersOf(table: TableState, log: RecordEntry[]): SpendOffer[
             mission: missionName(table, slot),
             spend: { counters: row.counters, condition: { kind: 'placedOnShip' }, steps: row.steps },
             entries: [],
-            placed: { id: card.id, card: cardName(table, card.id), ship: cardName(table, ship.id) },
+            placed: { id: card.id, card: cardName(table, card.id), ship: cardName(table, ship.id), shipId: ship.id },
           },
         ],
   );
