@@ -179,6 +179,8 @@ const TABLE_ROWS = MODIFIER_ROWS.filter(
     !r.changes.byDilemmas &&
     // A change of the selections of a faced dilemma (#2827): `facedSelections.test.ts`.
     !r.changes.facedSelection &&
+    // The personnel that count as in combat for a keyword's cards (#3272): `asIfInCombat.test.ts`.
+    !r.changes.asIfInCombat &&
     // A ship's move to a different mission (#3283): `chaoticSpace.test.ts`.
     !r.changes.move &&
     !(r.source === 'missionCard' && r.changes.attempt) &&
@@ -286,6 +288,7 @@ describe('the order of the modifier rows (#2000)', () => {
       'requirementAttributes',
       'byDilemmas',
       'facedSelection',
+      'asIfInCombat',
       'move',
     ];
     expect(new Set(modifierTitles(quantities).keys())).toEqual(new Set(titles.map((t) => t.toLowerCase())));
