@@ -1,6 +1,6 @@
 import { defineCard } from '../model';
 import { triggerRow } from '../../triggers/model';
-import { inCombatInvolving } from '../../triggers/titles/combat';
+import { inCombatInvolving } from '../../triggers/events/combat';
 import { triggered } from '../actionAbilities';
 import { addToCombatTotal } from '../../effectSteps';
 

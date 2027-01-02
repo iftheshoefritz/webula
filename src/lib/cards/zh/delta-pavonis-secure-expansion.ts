@@ -1,7 +1,7 @@
 import { triggered } from '../actionAbilities';
 import { triggerRow } from '../../triggers/model';
 import { defineCard } from '../model';
-import { wonInvolving } from '../../triggers/titles/combat';
+import { wonInvolving } from '../../triggers/events/combat';
 
 // The win of an engagement (#3062): "The player with the higher total is the winner. If the totals are tied, there is no
 // winner." (Other Important Rules › Combat and Engagements, p. 14.) "The player to your left's dilemma pile" is the

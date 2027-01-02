@@ -1,7 +1,7 @@
 import { defineCard } from '../model';
 import { triggered } from '../actionAbilities';
 import { triggerRow } from '../../triggers/model';
-import { wonAtThisMission } from '../../triggers/titles/combat';
+import { wonAtThisMission } from '../../triggers/events/combat';
 
 export default defineCard('Solace Bio-Matter Collector', [
   // (#3061) A ship in play, at the result of a combat or an engagement at the mission of its ship row, involved or not:

@@ -1,7 +1,7 @@
 import { score } from '../../effectSteps';
 import { defineCard } from '../model';
 import { triggerRow } from '../../triggers/model';
-import { wonInvolvingThis } from '../../triggers/titles/combat';
+import { wonInvolvingThis } from '../../triggers/events/combat';
 import { triggered } from '../actionAbilities';
 
 export default defineCard('Day Kannu Field Colonel', [

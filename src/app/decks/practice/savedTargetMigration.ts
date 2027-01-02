@@ -18,7 +18,6 @@ import {
   aboutToPlayEvents,
   attemptEvent,
   chosenEvent,
-  combatEventsOf,
   completedEvent,
   continuedEventsOf,
   costHandDiscards,
@@ -49,13 +48,13 @@ import {
   shuffledEventsOf,
   skillGainedEventsOf,
   skillGainedOf,
-  stoppedByPlayer,
   stoppedEventsOf,
   takenEventsOf,
   unrevealedOvercomeEvents,
   withAttemptInProgress,
 } from './gameEvents';
-import { namedCard, namedCards, names, onTable } from './game/events/shared';
+import { combatEventsOf } from './game/events/combat';
+import { namedCard, namedCards, names, onTable, stoppedByPlayer } from './game/events/shared';
 import { shipMovedEvents } from './game/events/shipMoved';
 import {
   costRecordStopped,

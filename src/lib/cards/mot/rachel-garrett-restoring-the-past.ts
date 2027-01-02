@@ -1,6 +1,6 @@
 import { triggered } from '../actionAbilities';
 import { triggerRow } from '../../triggers/model';
-import { engagementBeganInvolvingThis } from '../../triggers/titles/combat';
+import { engagementBeganInvolvingThis } from '../../triggers/events/combat';
 import { preventEngagement } from '../../effectSteps';
 import { hasIcon } from '../../modifiers/words';
 import { defineCard } from '../model';

@@ -40,7 +40,6 @@ import {
   type RecordPlace,
 } from './game/record/entries';
 import { INTO_ITS_AWAY_TEAM, INTO_THE_HAND, ON_TOP_OF_THE_DRAW_DECK } from './game/download';
-import { combatsInProgressOf } from './game/combat';
 import {
   pendingDilemmaActionOf,
   pendingOvercomeIndexOf,
@@ -54,7 +53,18 @@ import { skillLevelsOf } from '../../../lib/attemptAbilities';
 import { skillsGainedOf, skillsLostOf, timedSkillsOf } from '../../../lib/modifiers';
 import { turnPlayOf } from './costFacts';
 import { eventModules, type EntryEventsContext } from './game/events';
-import { atPlace, locatedCards, missionName, nameOf, namedCard, namedCards, names, onTable, type Located } from './game/events/shared';
+import {
+  atPlace,
+  locatedCards,
+  missionName,
+  nameOf,
+  namedCard,
+  namedCards,
+  names,
+  onTable,
+  stoppedByPlayer,
+  type Located,
+} from './game/events/shared';
 
 // The instance a move logged at `to` by `name`: the one at that place, else none.
 function playedInstance(table: TableState, name: string, to: RecordPlace): Located | null {
@@ -398,34 +408,6 @@ export function checkingRequirementsEventOf(table: TableState): GameEventOf<'che
     personnel,
     skills: requirementSubtractOptionsOf(table),
     step: STEP_OF_EVENT.checkingRequirements,
-  };
-}
-
-/**
- * The combat in progress (#2655), or null: a combat, not an engagement, that a card's text began and that has no result
- * yet (`combatsInProgressOf`), with its mission, the ship of a crew, and the personnel its begin involved that are still
- * on the table, the subjects a "When your … personnel is in combat" row reads. The rulebook has no timing entry for "is
- * in combat"; the span is the combat's own, "Choose one of your personnel present … The combat involves all of your
- * unstopped personnel there" (Other Important Rules › Combat, p. 13) until the totals are compared (p. 14). A use there
- * adds to the total the result reads, so the window closes at the result. Derived, never stored, so an undo and a
- * reload restore it.
- */
-export function inCombatEventOf(table: TableState): GameEventOf<'inCombat'> | null {
-  const combat = combatsInProgressOf(table).find((c) => !c.begin.ships && !c.resulted);
-  if (!combat) return null;
-  const { begin } = combat;
-  const onTable = table.missions.flatMap((slot) => [...slot.awayTeam, ...slot.ships.flatMap((ship) => ship.crew ?? [])]);
-  const personnel = begin.involved.flatMap((id) => {
-    const found = onTable.find((c) => c.id === id);
-    return found ? [{ id, name: nameOf(found) }] : [];
-  });
-  const ship = table.missions[begin.missionIndex]?.ships.find((s) => (s.crew ?? []).some((c) => begin.involved.includes(c.id)));
-  return {
-    kind: 'inCombat',
-    missionIndex: begin.missionIndex,
-    ...(ship ? { shipId: ship.id } : {}),
-    personnel,
-    step: STEP_OF_EVENT.inCombat,
   };
 }
 
@@ -1324,69 +1306,6 @@ export function shuffledEventsOf(effect: PlayEffectRecord | null | undefined): G
   });
 }
 
-/**
- * The combats of an effect's records (#2649, `game/combat.ts`): a `combatBegan` for each begin, with the personnel it
- * involved by instance id; a `combatResult` for each result; and a `combatEnded` for each end, followed by the
- * `stopped` of the involved personnel it stopped, not by a dilemma. An engagement's records (#2650) give
- * `engagementBegan`, `engagementResult` and `engagementEnded` instead, with its ships.
- */
-export function combatEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
-  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
-  let begin: { missionIndex: number; ships: GameEventCard[] | null; personnel: GameEventCard[] } | null = null;
-  return steps.flatMap((s): GameEvent[] => {
-    if (!s || 'skipped' in s) return [];
-    if (s.step === 'combat' && 'involved' in s) {
-      const ids = names(s.involved);
-      const cards = names(s.cards);
-      const personnel = ids.map((id, i) => ({ id, name: cards[i] ?? '' }));
-      if (Array.isArray(s.ships)) {
-        // The ships by instance id, named as the table names them (the begun one as the record does).
-        const ships = names(s.ships).map((id, i) => {
-          const found = findInstanceAnywhere(table, id)?.instance;
-          return { id, name: i === 0 && s.ship ? s.ship : found ? nameOf(found) : '' };
-        });
-        begin = { missionIndex: s.missionIndex, ships, personnel };
-        return [{ kind: 'engagementBegan', missionIndex: s.missionIndex, ships, personnel }];
-      }
-      begin = { missionIndex: s.missionIndex, ships: null, personnel };
-      // The ship by the crew it holds, not by its name, which two ships can share.
-      const shipId = s.ship
-        ? table.missions[s.missionIndex]?.ships.find((sh) => (sh.crew ?? []).some((c) => ids.includes(c.id)))?.id
-        : undefined;
-      return [{ kind: 'combatBegan', missionIndex: s.missionIndex, ...(shipId ? { shipId } : {}), personnel }];
-    }
-    if (s.step === 'combatResult' && 'result' in s) {
-      const { missionIndex, result, total, opponent } = s;
-      // The involved cards (#2651), "When you win combat … involving two of your personnel …": the record's, or, in a
-      // save from before it, the begin's of the same effect.
-      const ids = names(s.involved);
-      const cards = names(s.cards);
-      const personnel = s.involved ? ids.map((id, i) => ({ id, name: cards[i] ?? '' })) : (begin?.personnel ?? []);
-      if (!s.engagement) return [{ kind: 'combatResult', missionIndex, result, total, opponent, personnel }];
-      const ships = s.ships
-        ? names(s.ships).map((id) => {
-            const found = findInstanceAnywhere(table, id)?.instance;
-            return { id, name: found ? nameOf(found) : '' };
-          })
-        : (begin?.ships ?? []);
-      return [{ kind: 'engagementResult', missionIndex, result, total, opponent, ships, personnel }];
-    }
-    if (s.step === 'combatEnd' && 'missionIndex' in s) {
-      // The begin's cards, or, for an end in an entry of its own, those it stopped.
-      const stopped = names(s.cards);
-      if (s.engagement) {
-        const all = namedCards(table, stopped, onTable);
-        const ships = begin?.ships ?? all.filter((c) => !!c.id && findInstanceAnywhere(table, c.id)?.instance.card?.type === 'ship');
-        const personnel = begin?.ships ? begin.personnel : all.filter((c) => !ships.some((sh) => sh.id === c.id));
-        return [{ kind: 'engagementEnded', missionIndex: s.missionIndex, ships, personnel }, ...stoppedByPlayer(table, stopped)];
-      }
-      const personnel = begin?.personnel ?? namedCards(table, stopped, onTable);
-      return [{ kind: 'combatEnded', missionIndex: s.missionIndex, personnel }, ...stoppedByPlayer(table, stopped)];
-    }
-    return [];
-  });
-}
-
 // The dilemma a 3.b prevent overcame before it was revealed (#2186, James T. Kirk Original Thinker), beneath the
 // attempted mission, prevented by the trigger's card, as a 3.d prevent's Resolve gives it.
 export function unrevealedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
@@ -1665,9 +1584,6 @@ export const insteadRemoved = (table: TableState, prevented: { cards?: unknown; 
   const removed = table.discard.filter((c) => c.removedFromGame);
   return cards.length ? [{ kind: 'removedFromGame', from: 'instead', cards: cards.map((n) => heldCard(removed, n)) }] : [];
 };
-
-export const stoppedByPlayer = (table: TableState, cards: string[]): GameEvent[] =>
-  cards.length ? [{ kind: 'stopped', cards: namedCards(table, cards, onTable), byDilemma: false }] : [];
 
 // The play of an interrupt by its use (#2596, #2520): an order's or a response's, which the entry records as `played`.
 // "An interrupt is a card representing an important occurrence, which you destroy (place in your discard pile) after

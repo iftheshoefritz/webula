@@ -70,7 +70,12 @@ function breaches(path: string, source: string): string[] {
 }
 
 /** The files the rule must find, so that an empty or moved folder cannot pass in silence. */
-const EXPECTED = ['src/lib/triggers/events/index.ts', 'src/lib/triggers/events/contract.ts', 'src/lib/triggers/events/shipMoved.ts'];
+const EXPECTED = [
+  'src/lib/triggers/events/index.ts',
+  'src/lib/triggers/events/contract.ts',
+  'src/lib/triggers/events/shipMoved.ts',
+  'src/lib/triggers/events/combat.ts',
+];
 
 function missingFiles(files: string[], expected: string[] = EXPECTED): string[] {
   const found = new Set(files.map((path) => relative(ROOT, path)));
@@ -148,8 +153,12 @@ function gameHalfBreaches(path: string, source: string): string[] {
   return found;
 }
 
-/** The files the rule must find: the contract and the game half of `shipMoved`. */
-const EXPECTED_GAME = ['src/app/decks/practice/game/events/shared.ts', 'src/app/decks/practice/game/events/shipMoved.ts'];
+/** The files the rule must find: the contract and the game halves of `shipMoved` and of the combat family. */
+const EXPECTED_GAME = [
+  'src/app/decks/practice/game/events/shared.ts',
+  'src/app/decks/practice/game/events/shipMoved.ts',
+  'src/app/decks/practice/game/events/combat.ts',
+];
 
 const GAME_FILES = filesUnder(GAME_EVENTS).filter((path) => path !== GAME_REGISTRY && path !== UNMOVED);
 
@@ -217,5 +226,8 @@ describe('the loop over the event modules (#3257)', () => {
 
   it('names no moved kind nor its reader', () => {
     expect(source).not.toMatch(/shipMoved/);
+    // The combat family (#3295): its reader, its window and its seven kinds.
+    expect(source).not.toMatch(/combatEventsOf|inCombatEventOf/);
+    expect(source).not.toMatch(/'(combatBegan|inCombat|combatResult|combatEnded|engagementBegan|engagementResult|engagementEnded)'/);
   });
 });

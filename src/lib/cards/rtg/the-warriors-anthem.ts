@@ -3,7 +3,7 @@ import { triggered } from '../actionAbilities';
 import { score } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
 import { hasKeyword } from '../../modifiers/words';
-import { wonInvolving } from '../../triggers/titles/combat';
+import { wonInvolving } from '../../triggers/events/combat';
 
 // (#2651) An interrupt of the hand. "The player with the higher total is the winner. If the totals are tied, there is
 // no winner." (Other Important Rules › Combat, p. 14.) Combat only: an engagement is not combat. A card of the discard
