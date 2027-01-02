@@ -37,6 +37,8 @@ export interface Extras {
   oneSkillEach?: DilemmaModel['oneSkillEach'];
   /** What it adds to the mission's attribute requirements while it lies there (#3190). */
   raisesRequirements?: DilemmaModel['raisesRequirements'];
+  /** What the player may do when it is revealed (#3309). */
+  revealOffer?: DilemmaModel['revealOffer'];
 }
 
 /** The `noChoice` of a title whose player's choice follows a roll the table does not check yet (#1593). The player

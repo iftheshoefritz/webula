@@ -1535,6 +1535,10 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // Distraction lies right under it (#2412): the player stops personnel until their costs total 4, which the bot
   // cannot choose, so a flip of it shows "Resolve by hand: …" and the reason in place of the preview and Resolve.
   'bot-resolve-jailbreak': { title: 'Jailbreak', collectorsInfo: '67V009', next: { title: 'Distraction', collectorsInfo: '13C008' } },
+  // Kobayashi Maru Scenario, a dual dilemma of 60S, at Bilana System's crew, with a Ritual event and two other events at
+  // the end of the core (#3309, `PRACTICE_BOT_KOBAYASHI_TSV`): its reveal offers to destroy any of them, and holds the
+  // Resolve until the player destroys or skips. The Resolve then asks for one personnel to be killed per non-Ritual event left.
+  'bot-kobayashi': { title: 'Kobayashi Maru Scenario', collectorsInfo: '67V011' },
   // Hard of Heart, a planet dilemma that selects 2 at random, at Moab IV's away team, with Let's Try That
   // Again in the core and Dessert Disaster in the hand (#1847, `PRACTICE_BOT_SELECT_AGAIN_TSV`), so the preview
   // shows the controls of the kept roll.

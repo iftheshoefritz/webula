@@ -81,6 +81,18 @@ export const cardName = (state: TableState, id: string): string => {
   return found ? cardDisplayName(found.instance.card) : 'a card';
 };
 
+/**
+ * The names of the cards placed on each card of `ids` (#2959), which the move sends to the discard pile with it, the crew
+ * of a placed ship too, in the order of `ids`; none when no card had any. Medical Teams' "When this event is destroyed,
+ * you may place each personnel here at your headquarters mission" reads them from the `destroyed` event.
+ */
+export const placedOnNames = (table: TableState, ids: string[]): { placedOn?: string[][] } => {
+  const on = ids.map((id) =>
+    (findInstanceAnywhere(table, id)?.instance.placedOn ?? []).flatMap((c) => [c, ...(c.crew ?? [])]).map((c) => cardName(table, c.id)),
+  );
+  return on.some((names) => names.length) ? { placedOn: on } : {};
+};
+
 // The place of a card or a move target, read from the table before the action.
 export function recordPlace(state: TableState, zone: TableZone): RecordPlace {
   if (zone === 'missions') return { kind: 'missions' };
@@ -236,6 +248,14 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         ? { kind: 'selectedAgain', card, dilemma }
         : { kind: 'pickReplaced', card, dilemma, from: cardName(before, action.from), to: cardName(before, action.to) };
     }
+    case 'destroyRevealEvents':
+      if (after === before) return null;
+      return {
+        kind: 'revealEventsDestroyed',
+        dilemma: cardName(before, before.attempt!.revealSnapshot!.dilemmaId),
+        cards: action.ids.map((id) => cardName(before, id)),
+        ...placedOnNames(before, action.ids),
+      };
     case 'flip': {
       const cards = flipEntry(before, [action]);
       const hooks = (after.attempt?.revealSnapshot?.dilemmaId === action.id ? after.attempt.revealSnapshot.hooks : undefined) ?? [];

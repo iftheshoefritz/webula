@@ -199,6 +199,11 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
         // The kill of its cost (#2841, Lyndsay Ballard Back From the Dead), after the others for an older save's records.
         ...costKills(table, entry.cost?.killedPersonnel),
       ];
+    // A revealed dilemma's destroy of events (#3309): heard as any destroy, Medical Teams' "When this event is destroyed".
+    case 'revealEventsDestroyed':
+      return recordEvents({
+        steps: [{ step: 'destroy', cards: names(entry.cards), ...(entry.placedOn ? { placedOn: entry.placedOn } : {}) }],
+      });
     case 'triggerUsed':
       return [
         ...costKills(table, entry.cost?.killedPersonnel),

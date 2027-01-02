@@ -31,6 +31,7 @@ import {
   replacePickOptionsOf,
   resolvableSnapshot,
   selectAgainEventOf,
+  revealOfferOf,
   initialTableState,
   resolvingTop,
   tableReducer,
@@ -124,7 +125,7 @@ import {
   type TriggerOffer,
 } from './triggers';
 import { triggerUseNeedsPick } from './triggerUsePick';
-import { TriggerOffers } from './TriggerOffers';
+import { RevealEventsOffer, TriggerOffers } from './TriggerOffers';
 import { markableOnItsCard } from './triggerMarks';
 import { playConditionView, playModelOf } from '../../../lib/playModels';
 import { costNeedsPick } from '../../../lib/costSteps';
@@ -747,9 +748,12 @@ function PracticeDrawContent() {
     botLabelCardId && botResolve && !botResolve.resolvable && resolvableSnapshot(table, botLabelCardId) ? botResolve.reason : null;
   // Issue #3138: a press of Resolve declines the optional offers of 3.g (#2185), or of an "about to" moment, as Pass does;
   // only a mandatory one holds it, and the stack names it in the words of the turn button.
+  // Issue #3309: the revealed dilemma's own reveal offer (`revealOfferOf`) holds it too, until the player destroys or skips.
+  const revealOffer = botLabelCardId ? revealOfferOf(table) : undefined;
   const resolveHeldBy = useMemo(() => {
     const held = botLabelCardId ? stepHeldBy(game, botResolveOffersOf) : null;
-    return held ? `Resolve ${held.name} first` : null;
+    if (held) return `Resolve ${held.name} first`;
+    return botLabelCardId && revealOfferOf(game.table) ? 'Destroy or skip the events first' : null;
   }, [botLabelCardId, game]);
   const botResolvePending = !!(botResolve?.resolvable && botResolve.pending);
   const botResolved = !!table.attempt?.revealSnapshot?.resolved && table.attempt.revealSnapshot.dilemmaId === botLabelCardId;
@@ -2932,6 +2936,17 @@ function PracticeDrawContent() {
                                   onUse={takeTrigger}
                                   onSkip={(offer) => dispatch({ type: 'skipTrigger', target: offer.target })}
                                 />
+                                {/* The revealed dilemma's own reveal offer (#3309), after the trigger offers of its reveal. */}
+                                {revealOffer && !windowOffers.length && (
+                                  <RevealEventsOffer
+                                    key={revealOffer.dilemmaId}
+                                    dilemma={findInstanceAnywhere(table, revealOffer.dilemmaId)!.instance}
+                                    events={revealOffer.events}
+                                    hidden={draggingInstance !== null}
+                                    escapeActive={!menuShown}
+                                    onDestroy={(ids) => dispatch({ type: 'destroyRevealEvents', ids })}
+                                  />
+                                )}
                               </MissionSpendProvider>
                             </NamedCardProvider>
                           </HandPlayableProvider>

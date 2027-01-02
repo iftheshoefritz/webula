@@ -629,6 +629,13 @@ export interface DilemmaModel {
    * dilemma's own play applies it for the rest of the attempt in which it is faced (`raiseRequirements`).
    */
   raisesRequirements?: RequirementRaise;
+  /**
+   * What the player may do when it is revealed, before its Resolve (#3309): `'destroyCoreEvents'`, destroy any number of
+   * the events in their core (Kobayashi Maru Scenario). A field and not a play: the table offers it at the reveal and holds
+   * the Resolve until the player destroys or skips (`revealOfferOf`), and the Resolve then reads the core as it stands.
+   * The bot's search and its label read the core as it is and do not predict the destroy.
+   */
+  revealOffer?: 'destroyCoreEvents';
   play: (state: import('./play').PlayState) => void;
 }
 

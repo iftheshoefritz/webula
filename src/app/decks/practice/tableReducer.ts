@@ -11,6 +11,7 @@ import { shuffleArray } from '../deckBuilderUtils';
 import { botPileHasTrigger, type BotPileInfo } from '../../../lib/dilemmaBot/botPiles';
 import type { PileModifiers } from '../../../lib/dilemmaBot/pile/model';
 import { placedFailOf } from '../../../lib/dilemmaBot/pile/placedFail';
+import { modelOf } from '../../../lib/dilemmaBot/pile/registry';
 import type { PileAction, PileSteps, PreventedAction } from '../../../lib/dilemmaBot/pile/resolve';
 import { moveSpanOnceUsed, moveSpanTotal, printedRange, printedSpan } from './shipRange';
 import { drawSpend } from './drawSpend';
@@ -566,6 +567,9 @@ export interface RevealSnapshot {
   // took the snapshot, so its personnel are stopped here: the label and the Resolve play the dilemma with `hooksDone`.
   // Absent: none, and a save from before #2185 plays the hooks as before.
   hooks?: FaceHookStop[];
+  // The player answered the dilemma's own reveal offer (#3309, `revealOfferOf`): destroyed events of the core, or skipped.
+  // The offer is gone, and the Resolve no longer waits on it. Absent: not answered yet.
+  revealOfferTaken?: true;
 }
 
 // A stop of a placed dilemma's 3.g hook (#2185): the placed dilemma, as the bot's pile names it, and the card ids.
@@ -661,6 +665,9 @@ export type TableAction =
   // Dessert Disaster (#1847, `replacePickOptionsOf`): the interrupt `cardId` of the hand goes to the
   // discard pile and `to`, a [Stf] personnel of the row, takes the place of `from` in the snapshot's roll.
   | { type: 'replacePick'; cardId: string; from: string; to: string }
+  // The answer to the revealed dilemma's own reveal offer (#3309, `revealOfferOf`): the events `ids` of the core go to the
+  // discard pile, destroyed, and the snapshot marks the offer taken. No ids is the Skip.
+  | { type: 'destroyRevealEvents'; ids: string[] }
   // Turns a double-sided mission over (#765): toggles its `flipped` flag. Does nothing to a
   // mission with no `backimagefile`, or to a card that is not a mission card in its slot.
   | { type: 'flipMission'; id: string }
@@ -846,6 +853,7 @@ export type TableAction =
   // `extraPlacedOnShip` (#2019, `?fixture=orders`) joins the cards placed on the crewed ship after its events.
   // `extraPlacedOnMission` (#2488, `?fixture=voyager`) places each slot's cards on its mission card.
   // `noHand` (#2518, `?fixture=watch-dog`) deals the hand of 7 into the draw deck, so the hand holds only `extraHand`.
+  // `noCore` (#3309, `?fixture=bot-kobayashi`) deals the core's 4 events into the draw deck, so the core holds only `extraCore`.
   | {
       type: 'resetWithPiles';
       cards: CardInstance[];
@@ -862,6 +870,7 @@ export type TableAction =
       extraPlacedOnShip?: CardInstance[];
       extraPlacedOnMission?: { slot: number; cards: CardInstance[] }[];
       noHand?: boolean;
+      noCore?: boolean;
     };
 
 export const FIXTURE_HAND = 7;
@@ -1409,6 +1418,20 @@ export function replacePickOptionsOf(table: TableState): { cardId: string; from:
   });
 }
 
+// The offer of the revealed top card's own reveal (#3309, the model's `revealOffer`): Kobayashi Maru Scenario's "you may
+// destroy any number of events in your core". It stands while the card is the face-up top card with an unanswered,
+// unresolved snapshot on which nothing applied yet, and the core holds an event; the Resolve waits on it. Undefined with
+// none. Read by the model's field, never by a title.
+export function revealOfferOf(table: TableState): { dilemmaId: string; events: CardInstance[] } | undefined {
+  const top = revealedTopCard(table);
+  const snapshot = table.attempt?.revealSnapshot;
+  if (!top || !snapshot || snapshot.dilemmaId !== top.id || snapshot.resolved || snapshot.revealOfferTaken) return undefined;
+  if (snapshot.applied?.length || snapshot.preventedActions?.length || snapshot.preventedBy || snapshot.chosen) return undefined;
+  if (modelOf(String(top.card?.originalName ?? ''))?.revealOffer !== 'destroyCoreEvents') return undefined;
+  const events = table.core.filter((c) => c.card?.type === 'event');
+  return events.length ? { dilemmaId: top.id, events } : undefined;
+}
+
 const RESOLVE_MOVES: Record<Exclude<ResolveOp, 'stop' | 'join'>, Zone> = {
   kill: 'discard',
   remove: 'discard',
@@ -1713,6 +1736,14 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       const moved = tableReducer(state, { type: 'move', id: event.id, to: 'discard' });
       const attempt = moved.attempt!;
       return { ...moved, attempt: { ...attempt, revealSnapshot: { ...attempt.revealSnapshot!, picks: action.picks } } };
+    }
+
+    case 'destroyRevealEvents': {
+      const offer = revealOfferOf(state);
+      if (!offer || !action.ids.every((id) => offer.events.some((c) => c.id === id))) return state;
+      const moved = [...new Set(action.ids)].reduce((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), state);
+      const attempt = moved.attempt!;
+      return { ...moved, attempt: { ...attempt, revealSnapshot: { ...attempt.revealSnapshot!, revealOfferTaken: true } } };
     }
 
     case 'replacePick': {
@@ -2212,7 +2243,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       const brigEnd = FIXTURE_AWAY_TEAM + FIXTURE_CREW + FIXTURE_BRIG;
       const brig = personnel.slice(FIXTURE_AWAY_TEAM + FIXTURE_CREW, brigEnd);
       const events = action.cards.filter((c) => c.card.type === 'event');
-      const core = events.slice(0, FIXTURE_CORE);
+      const core = action.noCore ? [] : events.slice(0, FIXTURE_CORE);
       const ship = action.cards.find((c) => c.card.type === 'ship');
       // With no ship, nothing is placed on one, and the event stays in the deal.
       const onShip = ship ? events.slice(FIXTURE_CORE, FIXTURE_CORE + FIXTURE_PLACED) : [];
