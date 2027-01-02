@@ -100,26 +100,29 @@ const take = (s: GameState, name: string, extra: { ids?: string[]; extraIds?: st
 const zoneOf = (s: GameState, id: string) => findInstanceAnywhere(s.table, id)?.zone;
 const prevented = (s: GameState) => s.table.attempt?.revealSnapshot?.preventedActions ?? [];
 const kityha = [rowNamed(KITYHA)];
+type UseTrigger = Extract<GameAction, { type: 'useTrigger' }>;
 
 describe('Ki-ty-ha in the core (#3289)', () => {
-  it("makes a prevent of a dilemma's stop ask for one more card from hand, picked first, and its use takes both", () => {
+  it("makes a prevent of a dilemma's stop ask for one more card from hand, picked last, and its use takes both", () => {
     const s = deal(stops.models[0], [rowNamed(TRUL)], [DS9, COMMON], kityha);
     const [ds9, common] = [idOf(s.table.hand, DS9.originalName), idOf(s.table.hand, COMMON.originalName)];
     const offer = offerOf(s, TRUL)!;
     expect(offer).toBeDefined();
     expect(triggerUseNeedsPick(offer, s.table)).toBe(true);
+    // The row's own cost is picked first.
     const onPick = jest.fn();
     const first = triggerUseStepOf(offer, s.table, { target: offer.target }, onPick, jest.fn())!;
-    expect(first).toMatchObject({ task: expect.stringContaining('Discard a card'), count: 1 });
-    expect(first.cards.map((c) => c.id).sort()).toEqual([ds9, common].sort());
-    first.onPay([common]);
-    expect(onPick).toHaveBeenCalledWith({ target: offer.target, extraIds: [common] });
-    // The pick of the row's own cost leaves out the card of the extra discard, and the use carries both.
+    expect(first.cards.map((c) => c.id)).toEqual([ds9]);
+    first.onPay([ds9]);
+    const use: UseTrigger = { type: 'useTrigger', target: offer.target, ids: [ds9] };
+    expect(onPick).toHaveBeenCalledWith({ target: offer.target, use });
+    // The extra discard leaves out the card of the row's own pick, and the use carries both.
     const onUse = jest.fn();
-    const second = triggerUseStepOf(offer, s.table, { target: offer.target, extraIds: [common] }, jest.fn(), onUse)!;
-    expect(second.cards.map((c) => c.id)).toEqual([ds9]);
-    second.onPay([ds9]);
-    expect(onUse).toHaveBeenCalledWith({ type: 'useTrigger', target: offer.target, ids: [ds9], extraIds: [common] });
+    const second = triggerUseStepOf(offer, s.table, { target: offer.target, use }, jest.fn(), onUse)!;
+    expect(second).toMatchObject({ task: expect.stringContaining('Discard a card'), count: 1 });
+    expect(second.cards.map((c) => c.id)).toEqual([common]);
+    second.onPay([common]);
+    expect(onUse).toHaveBeenCalledWith({ ...use, extraIds: [common] });
     // The row's own cost alone does not pay it.
     expect(take(s, TRUL, { ids: [ds9] })).toBe(s);
     const used = take(s, TRUL, { ids: [ds9], extraIds: [common] });
@@ -142,9 +145,10 @@ describe('Ki-ty-ha in the core (#3289)', () => {
     const s = deal(stops.models[0], [rowNamed(TRUL)], [DS9, COMMON, COMMON_2], two);
     const offer = offerOf(s, TRUL)!;
     expect(preventStopCostOf(offer, s.table)).toEqual([{ kind: 'discard', of: expect.objectContaining({ kind: 'fromHand', count: 2 }) }]);
-    const step = triggerUseStepOf(offer, s.table, { target: offer.target }, jest.fn(), jest.fn())!;
-    expect(step.count).toBe(2);
     const [ds9, common, common2] = [DS9, COMMON, COMMON_2].map((r) => idOf(s.table.hand, r.originalName));
+    const use: UseTrigger = { type: 'useTrigger', target: offer.target, ids: [ds9] };
+    const step = triggerUseStepOf(offer, s.table, { target: offer.target, use }, jest.fn(), jest.fn())!;
+    expect(step.count).toBe(2);
     const used = take(s, TRUL, { ids: [ds9], extraIds: [common, common2] });
     expect([ds9, common, common2].map((id) => zoneOf(used, id))).toEqual(['discard', 'discard', 'discard']);
   });
@@ -177,9 +181,14 @@ describe('Ki-ty-ha in the core (#3289)', () => {
     const s = deal(stops.models[0], [KLINGON], [...interrupts, COMMON], kityha);
     const offer = offerOf(s, RELENTLESS)!;
     expect(offer).toBeDefined();
-    const step = triggerUseStepOf(offer, s.table, { target: offer.target }, jest.fn(), jest.fn())!;
     const [escape, common] = [idOf(s.table.hand, ESCAPE), idOf(s.table.hand, COMMON.originalName)];
-    expect(step.cards.map((c) => c.id).sort()).toEqual([escape, common].sort());
+    // The row's own discard is picked first, so the extra discard cannot take Escape, the only other interrupt, and
+    // leave the row's own pick with none.
+    const step = triggerUseStepOf(offer, s.table, { target: offer.target }, jest.fn(), jest.fn())!;
+    expect(step.cards.map((c) => c.id)).toEqual([escape]);
+    const use: UseTrigger = { type: 'useTrigger', target: offer.target, ids: [escape] };
+    const extra = triggerUseStepOf(offer, s.table, { target: offer.target, use }, jest.fn(), jest.fn())!;
+    expect(extra.cards.map((c) => c.id)).toEqual([common]);
     expect(take(s, RELENTLESS, { ids: [escape], extraIds: [idOf(s.table.hand, RELENTLESS)] })).toBe(s);
     const used = take(s, RELENTLESS, { ids: [escape], extraIds: [common] });
     expect(zoneOf(used, escape)).toBe('discard');
