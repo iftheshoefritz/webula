@@ -182,6 +182,19 @@ describe("Central Plexus' order (#3275)", () => {
     expect(step.accepts?.([])).toBe(true);
   });
 
+  // "You cannot use another card's text to affect one of your stopped personnel" (Glossary › stopped, p. 20).
+  it('takes no stopped personnel, and the equipment beside one', () => {
+    const s = initialGameState(
+      table({ core: [PLEXUS] }, [[ship('a', [borg('p1', { stopped: true }), borg('p2'), gear('e1')])], [], [ship('b')]]),
+    );
+    const used = run(s, use);
+    const step = panelOf(used);
+    if (step?.step !== 'orderCost') throw new Error('no orderCost');
+    expect(step.cards.map((c) => c.id)).toEqual(['p2', 'e1']);
+    expect(run(used, { type: 'effectStep', ids: ['p1'], shipId: 'b' })).toBe(used);
+    expect(crewOf(run(used, { type: 'effectStep', ids: ['p2', 'e1'], shipId: 'b' }), 'a')).toEqual(['p1']);
+  });
+
   it('places none on an empty pick', () => {
     const s = start();
     const done = run(s, use, { type: 'effectStep', ids: [], shipId: 'b' });

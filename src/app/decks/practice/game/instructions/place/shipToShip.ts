@@ -17,13 +17,14 @@ const shipsOf = (table: TableState): { ship: CardInstance; missionIndex: number 
 
 /**
  * The cards a `shipToShip` place may take aboard the ship `shipId` (#3275): those of the crews of the player's other
- * ships that pass the test of one of the limits, stopped or not. Taking a stopped card uses none of its characteristics.
+ * ships that pass the test of one of the limits, and no stopped one: "You cannot use another card's text to affect one of
+ * your stopped personnel or ships." (Glossary › stopped, p. 20). Equipment does not become stopped.
  */
 export const shipToShipCandidates = (table: TableState, of: ShipToShipOf, shipId: string): CardInstance[] =>
   shipsOf(table)
     .filter((s) => s.ship.id !== shipId)
     .flatMap((s) => s.ship.crew ?? [])
-    .filter((c) => of.limits.some((l) => downloadTakes({ test: l.test }, c.card)));
+    .filter((c) => !c.stopped && of.limits.some((l) => downloadTakes({ test: l.test }, c.card)));
 
 /** The ships a `shipToShip` place may put cards aboard (#3275): each ship of the player's with a candidate aboard another. */
 export const shipToShipTargets = (table: TableState, of: ShipToShipOf): { ship: CardInstance; missionIndex: number }[] =>
