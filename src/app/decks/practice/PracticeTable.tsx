@@ -791,10 +791,11 @@ function PracticeDrawContent() {
   const bareChoiceCandidates = useMemo(() => {
     if (!botLabelCardId || !attemptLeaned || !pileCarouselOn || botResolved) return null;
     const bare = botResolveOf(table, undefined, [], prevented);
-    return bare.resolvable && bare.pending && bare.candidates?.length ? bare.candidates : null;
+    // A choice the player may decline (#3310) has its candidates with no pending.
+    return bare.resolvable && bare.candidates?.length ? bare.candidates : null;
   }, [botLabelCardId, attemptLeaned, pileCarouselOn, botResolved, table, prevented]);
   const chooseFromPreview =
-    bareChoiceCandidates && botLabelCardId && botResolvePreview && botResolve?.resolvable && botResolve.pending
+    bareChoiceCandidates && botLabelCardId && botResolvePreview && botResolve?.resolvable && (botResolve.pending || botResolve.candidates)
       ? () => openOnlyChoice({ dilemmaId: botLabelCardId, title: botResolvePreview, ids: bareChoiceCandidates })
       : undefined;
   if (openChoice && (!bareChoiceCandidates || openChoice.dilemmaId !== botLabelCardId)) setOpenChoice(null);

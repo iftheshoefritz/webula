@@ -81,6 +81,11 @@ export interface PileTableInput {
   botCommanded?: ReadonlyArray<Row>;
   /** The player's cards in the bot's brig (#3189), its captives: only the personnel are read. Absent: none. */
   botBrig?: ReadonlyArray<{ card: Row; id?: string }>;
+  /**
+   * At a planet attempt (#3310), the player's ships at the attempted mission, each with its card id, its name and the
+   * unstopped personnel of its crew (Alice in Wonderland's exchange): only the personnel are read. Absent: none.
+   */
+  aboardShips?: ReadonlyArray<{ id: string; name: string; crew: ReadonlyArray<{ card: Row; id?: string }> }>;
   /** The events in the player's core (Compromised Experiment reads their Decay and the title of the one it chooses, Zero Hour counts them). Absent: none. */
   core?: ReadonlyArray<Row>;
   /** Every card the player commands on the table, away teams and crews, equipment too (Trellium-D). Absent: none. */
@@ -137,9 +142,15 @@ export function attemptedMissionAt(input: PileTableInput): AttemptedMission {
  * `random` is true when the requirements cannot be read: the caller then chooses a legal stack at
  * random, and the attempt, with no requirements, still gives the costs and the kind of the mission.
  * `personnelIds` holds the card id of each entry of `attempt.personnel`, in the same order (#1579), then of each of
- * `attempt.botBrig` (#3189): undefined where the input card has none.
+ * `attempt.botBrig` (#3189), then of each personnel of `attempt.aboardShips` (#3310): undefined where the input card has
+ * none. `shipIds` holds the card id of each ship of `attempt.aboardShips`.
  */
-export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; random: boolean; personnelIds: (string | undefined)[] } {
+export function pileAttemptOf(input: PileTableInput): {
+  attempt: PileAttempt;
+  random: boolean;
+  personnelIds: (string | undefined)[];
+  shipIds: string[];
+} {
   const mission: PileCardRow = input.mission ?? {};
   const requirements = parseRequirementBranches(String(mission.skills ?? ''));
   const attempted = attemptedMissionAt(input);
@@ -196,6 +207,15 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
   // The captives, with no gain of the attempt: they are not at the mission (#3189).
   const captives = (input.botBrig ?? []).filter((c): c is { card: PilePersonnelRow; id?: string } => c.card?.type === 'personnel');
   const botBrig = captives.map((c) => pilePersonnelOf(c.card));
+  // The personnel aboard the ships at the mission (#3310), with no gain of the attempt, as the captives: a ship with none
+  // is left out.
+  const ships = (input.aboardShips ?? [])
+    .map((s) => ({
+      ...s,
+      crew: s.crew.filter((c): c is { card: PilePersonnelRow; id?: string } => c.card?.type === 'personnel'),
+    }))
+    .filter((s) => s.crew.length);
+  const aboardShips = ships.map((s) => ({ name: s.name, personnel: s.crew.map((c) => pilePersonnelOf(c.card)) }));
   const attempt: PileAttempt = {
     // `partnerGroupOf` keeps the order, so `personnelIds` lines up with `attempt.personnel`.
     ...partnerGroupOf(
@@ -287,10 +307,17 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
     ...(input.botSongCards ? { botSongCards: input.botSongCards } : {}),
     ...(botCommanded.length ? { botCommanded } : {}),
     ...(botBrig.length ? { botBrig } : {}),
+    ...(aboardShips.length ? { aboardShips } : {}),
     ...(input.dilemmaPile ? { botPile: drawnPileTitles(input.dilemmaPile) } : {}),
   };
-  // The captives' ids follow those of the attempting personnel, as the play's group does (#3189), so each index stays.
-  return { attempt, random: !requirements, personnelIds: [...attempting.map((c) => c.id), ...captives.map((c) => c.id)] };
+  // The captives' ids follow those of the attempting personnel, as the play's group does (#3189), so each index stays,
+  // then those aboard the ships (#3310).
+  return {
+    attempt,
+    random: !requirements,
+    personnelIds: [...attempting.map((c) => c.id), ...captives.map((c) => c.id), ...ships.flatMap((s) => s.crew.map((c) => c.id))],
+    shipIds: ships.map((s) => s.id),
+  };
 }
 
 /** The title of each drawn row, in draw order, duplicates included. A row with no name is left out. */
