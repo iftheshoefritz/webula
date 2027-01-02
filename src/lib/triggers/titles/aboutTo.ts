@@ -1,7 +1,9 @@
-// The helpers of the "When … is about to be stopped or killed by a dilemma" prevents (#2082, part A1 of #2008): a
-// row that waits for the `aboutTo` event of a dilemma's pending action (#2076) at step `'dilemma.action'`, and whose use
-// records the action as prevented (`RevealSnapshot.preventedActions`). Beside them, the prevent of a whole revealed
-// dilemma (#2140, `preventRevealed`). The rows are in the card definitions (`src/lib/cards/`).
+// The builders of the "When … is about to be stopped or killed by a dilemma" prevents (#2082, part A1 of #2008),
+// `preventAboutTo`: a row that waits for the `aboutTo` event of a dilemma's pending action (#2076) at step
+// `'dilemma.action'`, and whose use records the action as prevented (`RevealSnapshot.preventedActions`). Beside it, the
+// prevent of a whole revealed dilemma (#2140, `preventRevealed`), and the "present" helpers the rows of the card
+// definitions (`src/lib/cards/`) read. The event's shape and its filter `takesAllFacing` are in its data half,
+// `../events/dilemmaFacing.ts` (#3300); the builders stay here, since they import the value `triggerRow` of `../model`.
 //
 // "You cannot use the game text, attributes, icons, or any other characteristic of any of your personnel or ships
 // that are stopped." (Glossary › stopped, p. 20) So no row here listens while its card is stopped.
@@ -144,21 +146,6 @@ function cannotBeStoppedByFaced(view: TableView, p: ViewTableCard): boolean {
           ),
         )),
   );
-}
-
-/**
- * "That dilemma is about to stop all of your personnel" (#2397, Bridge Officer's Test): the pending action takes every
- * unstopped personnel of the group of its first card, the away team or the crew that faces the dilemma. "Each of your
- * personnel involved in a mission attempt is "facing" a dilemma" (Glossary › dilemmas, p. 17); a stopped personnel
- * faces no more of it.
- */
-export function takesAllFacing(event: GameEventOf<'aboutTo'>, view: TableView): boolean {
-  const first = unstoppedPersonnel(view, event.cards[0]?.id);
-  if (!first) return false;
-  const ids = new Set(event.cards.map((c) => c.id));
-  return personnel(view, { unstopped: true })
-    .filter((p) => p.missionIndex === first.missionIndex && p.shipId === first.shipId)
-    .every((p) => ids.has(p.id));
 }
 
 /**

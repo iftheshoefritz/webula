@@ -26,8 +26,8 @@ import {
 import type { GameEvent, GameEventKind, TriggerContext, TriggerRow } from '../../../lib/triggers';
 import { costAnchoredOnSubject, costPickCount, type Cost, type CostStep, type HandPick } from '../../../lib/costSteps';
 import { modelOf, pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
-import { aboutToEventOf, gameEventsOf } from './gameEvents';
-import { aboutToFaceEventOf, continuedEventsOf, facingDilemmaEventOf } from './game/events/dilemmaFacing';
+import { gameEventsOf } from './gameEvents';
+import { aboutToEventOf, aboutToFaceEventOf, continuedEventsOf, facingDilemmaEventOf } from './game/events/dilemmaFacing';
 import { aboutToRevealEventOf, dilemmaRevealedEventOf } from './game/events/dilemmaRevealed';
 import { botResolveOf } from './attempt';
 import { gameReducer } from './game/gameReducer';
@@ -516,18 +516,11 @@ export const attemptRandomCandidatesOf = (table: TableState, step: CostStep, sou
  * The group a trigger's cost reads as present: that of the event's kind's module where it has one (#3257), such as the
  * crew of the moved ship of a `shipMoved` event (#2153), or the source's away team or crew of the result of a combat or an
  * engagement (#3069, `game/events/combat.ts`), or the personnel facing the dilemma of an `aboutToReturn` event (#2621,
- * `game/events/dilemmaOvercome.ts`); the away team or crew facing the dilemma of an `aboutTo` event (#2617). None for any other event.
+ * `game/events/dilemmaOvercome.ts`), or the away team or crew facing the dilemma of an `aboutTo` event (#2617,
+ * `game/events/dilemmaFacing.ts`). None for any other event.
  */
 export function triggerCostGroupOf(table: TableState, event: GameEvent, sourceId?: string): CardInstance[] | undefined {
-  // A kind moved into a module (#3257) answers from its game half (`game/events/`).
-  const moved = eventModuleOf(event.kind)?.costGroup;
-  if (moved) return moved(table, event, sourceId);
-  // A dilemma's pending action (#2617, Brutal Experiments' "an equipment present"): the away team or crew facing it.
-  if (event.kind === 'aboutTo') {
-    const attempt = table.attempt;
-    return attempt ? (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? undefined) : undefined;
-  }
-  return undefined;
+  return eventModuleOf(event.kind)?.costGroup?.(table, event, sourceId);
 }
 
 /**

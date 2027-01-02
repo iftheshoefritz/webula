@@ -109,9 +109,9 @@ describe('the registry of the game halves of the event kinds (#3257)', () => {
     ]);
   });
 
-  it('gives no module for a kind not moved yet, nor for a name that is no kind', () => {
-    expect(eventModuleOf('aboutTo')).toBeUndefined();
-    expect(eventModuleOf('toString' as 'aboutTo')).toBeUndefined();
+  // No kind is left unmoved since #3300, so only a name that is no kind has no module.
+  it('gives no module for a name that is no kind', () => {
+    expect(eventModuleOf('toString' as 'shipMoved')).toBeUndefined();
   });
 
   // Before #3257 the ship's move came before the change of segment; its address, the first `shipMoved`, is the same.
