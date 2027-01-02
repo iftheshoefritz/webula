@@ -68,6 +68,7 @@ explains both. When you add a fixture, add its line here: its name and when to u
 - `?fixture=bot-resolve-prevent`: a bot attempt where the mission prevents the dilemma.
 - `?fixture=bot-resolve-60s`: a bot attempt with a dual dilemma of set 60S. Use it for a label that names an attribute.
 - `?fixture=bot-resolve-jailbreak`: a bot attempt whose Resolve puts personnel on the draw deck.
+- `?fixture=bot-alice`: Alice in Wonderland revealed at Moab IV's away team, with Bilana System's crewed ship moved to Moab IV. Use it for an optional choice of the player's in a Resolve, the exchange of the selected personnel with personnel aboard a ship.
 - `?fixture=bot-kobayashi`: Kobayashi Maru Scenario revealed, with Alvera Tree Ritual (a Ritual event) and two other events at the end of the core. Use it for a dilemma's own reveal offer, the destroy of events of the core.
 - `?fixture=bot-resolve-return`: a bot attempt whose dilemma returns to the pile, with Playing by the Rules, and Essential Regrets in the hand with Tasha Yar (Integrity 7) in the crew, then Sybok Fanatical Missionary, who may remove the returning dilemma from the game (#2961).
 - `?fixture=bot-consume`: a Consume dilemma at the mission of Debate Over Dinner. Use it for a Consume count a card changes.

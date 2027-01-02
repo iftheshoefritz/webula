@@ -421,10 +421,10 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
       // Only the cards the table changed: a card that left the row first is skipped, and named nowhere.
       const ops: { op: ResolveOp; cards: string[] }[] = [];
       let state = before;
-      for (const { op, ids } of action.changes) {
+      for (const { op, ids, ship } of action.changes) {
         const cards: string[] = [];
         for (const id of ids) {
-          const next = applyResolveChange(state, op, id);
+          const next = applyResolveChange(state, op, id, ship);
           if (next !== state) cards.push(cardName(state, id));
           state = next;
         }
