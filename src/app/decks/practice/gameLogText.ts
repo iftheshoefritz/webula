@@ -848,6 +848,7 @@ function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
     ...(cost.lostSkill && typeof cost.lostSkill === 'object' && typeof cost.lostSkill.skill === 'string' && isIndex(cost.lostSkill.level)
       ? [`lost ${cost.lostSkill.level === 1 ? '' : `${cost.lostSkill.level} `}${cost.lostSkill.skill}`]
       : []),
+    ...lostAllSkillsText(cost.lostAllSkills),
     // "revealed Data from the hand" (#2665, Discreet Inquiry).
     ...(isNames(cost.revealed) && cost.revealed.length ? [`revealed ${cardsText(cost.revealed)} from the hand`] : []),
     // "revealed the hand: 2 Androids" (#2555, Signs of Sentience).
@@ -934,7 +935,10 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   const lost = isNames(entry.lost) && entry.lost.length ? `lose ${cardsText(entry.lost)}` : '';
   // "Become a species of your choice" (#2945): "made itself become Romulan".
   const became = typeof entry.species === 'string' && entry.species ? `become ${entry.species}` : '';
-  const both = [changes, gain, entry.lostSkills === true ? 'lose all skills' : '', lost, became].filter(Boolean).join(' and ');
+  // With an exception (#3273): "made Data lose all skills except Acquisition".
+  const except = isNames(entry.keptSkills) && entry.keptSkills.length ? ` except ${cardsText(entry.keptSkills)}` : '';
+  const loseAll = entry.lostSkills === true ? `lose all skills${except}` : '';
+  const both = [changes, gain, loseAll, lost, became].filter(Boolean).join(' and ');
   // An `involved` change (#2401) names the personnel it went to, and a gain then names its own target; a gain whose target
   // is the card itself went to each of them too (#2564, Interlink Module's "each of your Borg").
   const gainedBy = isNames(entry.changed) && target === card && entry.changed.length ? cardsText(entry.changed) : who(target);
@@ -1023,6 +1027,10 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   return `${card}: ${done}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
 }
 
+// A cost's loss of all skills (#3273): "lost all skills except Honor", "lost all skills" with no exception.
+const lostAllSkillsText = (kept: unknown): string[] =>
+  isNames(kept) ? [`lost all skills${kept.length ? ` except ${cardsText(kept)}` : ''}`] : [];
+
 // "Distant Exploration: scored 5 points", "Hurried Departure: destroyed it, then scored 10 points" (#1904).
 function triggerUsedText(entry: TriggerUse): string {
   const card = typeof entry.card === 'string' && entry.card ? entry.card : 'a card';
@@ -1050,6 +1058,7 @@ function triggerUsedText(entry: TriggerUse): string {
     ...(isNames(cost.placedInDiscard) && cost.placedInDiscard.length
       ? [`placed ${cardsText(cost.placedInDiscard)} in the discard pile`]
       : []),
+    ...lostAllSkillsText(cost.lostAllSkills),
   ];
   const steps = isPlayEffectRecord(entry.effect) && entry.effect.steps.length ? playEffectText(entry.effect) : '';
   // A prevent of a dilemma's pending action (#2076): "prevented Data from being stopped".

@@ -909,6 +909,8 @@ const PLACED_DILEMMAS_SINCE = ['Nanite Attack', 'Programmed Compulsion', 'Instig
 const ENGAGEMENT_WIN_BENEATH_SINCE = ['Delta Pavonis Secure Expansion', 'Nine of Seventeen Multiplexor Drone', 'Kerla Military Advisor'];
 // A bot dilemma on the mission overcome as the mission is completed (#3267): `crossroadsOnMission.test.ts`.
 const OVERCOME_ON_COMPLETION_SINCE = ['Crossroads'];
+// A prevent of his own kill with a cost of all his skills save Honor (#3273): `forraGegen.test.ts`.
+const LOSE_ALL_SKILLS_COST_SINCE = ['Forra Gegen Unorthodox Theorist'];
 
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
   it('the trigger rows', () => {
@@ -931,6 +933,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...CHOSEN_SINCE,
             ...ENGAGEMENT_WIN_BENEATH_SINCE,
             ...OVERCOME_ON_COMPLETION_SINCE,
+            ...LOSE_ALL_SKILLS_COST_SINCE,
             ...ABOUT_TO_FACE_SINCE,
             ...ABOUT_TO_REVEAL_SINCE,
             ...FAILED_SINCE,
@@ -1357,6 +1360,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'Relam',
         'Mareth',
         'Slithering Escape',
+        // Forra Gegen Unorthodox Theorist (#3273), in set order.
+        ...LOSE_ALL_SKILLS_COST_SINCE,
         'Accumulated Knowledge',
         "T'Pol Overbearing Observer",
         'Williams Starfleet Commander',

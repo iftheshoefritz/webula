@@ -154,7 +154,7 @@ import type {
   ScoreInstruction,
 } from '../effectSteps';
 import type { SelectionChange } from '../dilemmaBot/pile/model';
-import type { AmountQuantity, PersonnelQuantity } from '../modifiers/model';
+import type { AmountQuantity, PersonnelQuantity, SkillsKept } from '../modifiers/model';
 import type { Condition, MissionQuery } from '../tableView';
 import type { UseLimit } from '../useLimit';
 
@@ -457,6 +457,11 @@ export interface LoseStep {
   target: 'chosenPersonnel' | 'involved' | 'self';
   /** `allSkills`, every skill; or (#2610) one value the player names (`LoseOf`). */
   of: 'allSkills' | LoseOf;
+  /**
+   * With `allSkills` (#3273), the skills the loss keeps, every level of each, Hanok Trade Minister's "lose all their
+   * skills (except Acquisition)" (`SkillsKept`, as the cost step `lose` of `allSkills` reads it). Absent: none kept.
+   */
+  except?: SkillsKept;
   until?: GainUntil;
   /**
    * A named skill loses one level of it (#2977), not every level (`TimedChange.reducedSkills`): "When a skill is lost
