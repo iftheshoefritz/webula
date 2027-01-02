@@ -14,6 +14,8 @@ import {
   formatDuration,
   formatTokens,
   isoWeek,
+  isoWeekMonday,
+  dateTickLabels,
 } from '../lib/stats';
 import type { CycleTimeHistogram, StatsSummary, TokenTrendDays, ToolCallGroup, WorkflowToolCalls } from '../lib/stats';
 import { STATS_FIXTURE, statsFixtureAllowed } from '../lib/statsFixture';
@@ -36,8 +38,11 @@ function colorsByName(names: Iterable<string>): ReadonlyMap<string, string> {
   return new Map(sorted.map((name, i) => [name, seriesColor(i, sorted.length)]));
 }
 
-/** The width, in CSS px, that one x tick of `LineChart`'s `xTick` needs, its label and a gap. */
-const X_TICK_PX = 40;
+/**
+ * The width, in CSS px, that one x tick of `LineChart`'s `xTick` needs: the widest label,
+ * `28 Dec 2026`, and a gap. One stride serves every tick, so it fits the widest.
+ */
+const X_TICK_PX = 80;
 
 const usd = (n: number | null) => (n === null ? '–' : `$${n.toFixed(2)}`);
 const date = (iso: string | null) => (iso ? iso.slice(0, 10) : '–');
@@ -79,7 +84,10 @@ function LineChart({
   legendTestId: string;
   /** False leaves a null point as a break in the line, as the weekly completion chart's empty weeks (#2065). */
   spanGaps?: boolean;
-  /** The x tick of a label, or null for none: the label and its grid line are not drawn. Every label otherwise. */
+  /**
+   * The day, `YYYY-MM-DD`, that the x tick of a label stands for, or null for no tick: the label and
+   * its grid line are not drawn. `dateTickLabels` names the ticks drawn (#3286). Every label otherwise.
+   */
   xTick?: (label: string) => string | null;
   /** The tooltip title of a label; the label itself otherwise. */
   formatTitle?: (label: string) => string;
@@ -147,14 +155,15 @@ function LineChart({
                         autoSkip: false,
                         maxRotation: 0,
                         // Every `stride`th tick, so each has X_TICK_PX of the chart's width: 14 weeks
-                        // of labels overlap on a phone.
+                        // of labels overlap on a phone. The year goes on the ticks drawn, so the
+                        // labels follow the stride.
                         callback(this: { chart: { width: number } }, _value: unknown, index: number) {
-                          const tick = xTick(labels[index] ?? '');
-                          if (tick === null) return null;
-                          const ticked = labels.slice(0, index).filter((l) => xTick(l) !== null).length;
-                          const all = labels.filter((l) => xTick(l) !== null).length;
-                          const stride = Math.max(1, Math.ceil((all * X_TICK_PX) / Math.max(this.chart.width, 1)));
-                          return ticked % stride === 0 ? tick : null;
+                          if (xTick(labels[index] ?? '') === null) return null;
+                          const ticked = labels.flatMap((l, i) => (xTick(l) === null ? [] : [i]));
+                          const stride = Math.max(1, Math.ceil((ticked.length * X_TICK_PX) / Math.max(this.chart.width, 1)));
+                          const shown = ticked.filter((_, k) => k % stride === 0);
+                          const at = shown.indexOf(index);
+                          return at < 0 ? null : dateTickLabels(shown.map((i) => xTick(labels[i])!))[at];
                         },
                       },
                     },
@@ -483,6 +492,7 @@ function WeeklyCompletionChart({ completion }: { completion: StatsSummary['weekl
         countLabel="issues"
         legendTestId="stats-weekly-completion-legend"
         spanGaps={false}
+        xTick={isoWeekMonday}
       />
       <p className="mt-2 text-3xs text-gray-400">
         Completed issues, from the first label to the close, by the week of the close. An outlier takes more than{' '}
@@ -492,9 +502,9 @@ function WeeklyCompletionChart({ completion }: { completion: StatsSummary['weekl
   );
 }
 
-/** The ISO week of a UTC date, `W48`, for a Monday, the first day of the week; null for any other day. */
+/** The x tick of a UTC day: the day itself for a Monday, the first day of an ISO week; null for any other day. */
 function mondayTick(day: string): string | null {
-  return new Date(`${day}T00:00:00Z`).getUTCDay() === 1 ? isoWeek(day).slice(5) : null;
+  return new Date(`${day}T00:00:00Z`).getUTCDay() === 1 ? day : null;
 }
 
 /**
@@ -690,6 +700,7 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
           unitSeconds={60}
           legendTestId="stats-weekly-legend"
           colors={workflowColors}
+          xTick={isoWeekMonday}
         />
       </Section>
 

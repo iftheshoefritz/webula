@@ -195,6 +195,12 @@ describe('StatsClient (#1417)', () => {
     expect(chart()[0].data).toContain(null);
     // An empty week is a break in the line, not a straight span across it.
     expect(chart()[0].spanGaps).toBe(false);
+    // Each week's tick is its Monday's date, with the year on the first and on the first of 2027 (#3286).
+    const tick = mockTicks[mockCharts.lastIndexOf(chart())]!;
+    const ticks = weeks.map((_, i) => tick.call({ chart: { width: 5000 } }, i, i));
+    expect(weeks[0]).toBe('2026-W18');
+    expect(ticks[0]).toBe('27 Apr 2026');
+    expect(ticks.slice(-2)).toEqual(['28 Dec', '4 Jan 2027']);
 
     fireEvent.click(checkbox);
     expect(checkbox).toBeChecked();
@@ -221,16 +227,23 @@ describe('StatsClient (#1417)', () => {
       c[0].data[0] === Math.round((series[0].medianTokens[0] ?? 0) / 1e4) / 100;
     const chart = () => mockCharts.filter(isTokens).pop()!;
     expect(chart()[0].data).toContain(null);
-    // A tick on each Monday, named by its ISO week, and none on the other days.
+    // A tick on each Monday, named by its date, with the year on the first and on the first of 2027
+    // (#3286), and none on the other days.
     const tick = mockTicks[mockCharts.lastIndexOf(chart())]!;
     const ticks = (width: number) => days.map((_, i) => tick.call({ chart: { width } }, i, i));
     expect(days[0]).toBe('2026-10-12');
-    expect(ticks(1000)[0]).toBe('W42');
-    expect(ticks(1000)[7]).toBe('W43');
-    expect(ticks(1000).filter((t) => t !== null)).toHaveLength(Math.ceil(days.length / 7));
-    expect(ticks(1000)[1]).toBeNull();
-    // On a narrow chart, every other week keeps its tick.
-    expect(ticks(150).filter((t) => t !== null)).toEqual(['W42', 'W44', 'W46']);
+    expect(ticks(1200)[0]).toBe('12 Oct 2026');
+    expect(ticks(1200)[7]).toBe('19 Oct');
+    expect(ticks(1200)[days.indexOf('2027-01-04')]).toBe('4 Jan 2027');
+    expect(ticks(1200).filter((t) => t !== null)).toHaveLength(Math.ceil(days.length / 7));
+    expect(ticks(1200)[1]).toBeNull();
+    // On a narrow chart, every fifth week keeps its tick; the stride skips 2027.
+    expect(ticks(250).filter((t) => t !== null)).toEqual(['12 Oct 2026', '16 Nov', '21 Dec']);
+    expect(
+      ticks(1200)
+        .concat(ticks(250))
+        .filter((t) => t !== null && /^W\d\d$/.test(t)),
+    ).toEqual([]);
     fireEvent.click(buttons[0]);
     expect(
       chart()

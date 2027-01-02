@@ -5,6 +5,8 @@ import {
   ciJobStats,
   formatDuration,
   isoWeek,
+  isoWeekMonday,
+  dateTickLabels,
   latestSnapshot,
   parseJsonLines,
   percentile,
@@ -119,6 +121,25 @@ describe('stats aggregation (#1417)', () => {
     expect(stats[0]).toEqual({ job: 'test', runs: 2, medianSeconds: 120, p90Seconds: 180 });
     expect(stats[1]).toEqual({ job: 'typecheck', runs: 0, medianSeconds: null, p90Seconds: null });
     expect(stats[3]).toMatchObject({ runs: 1, medianSeconds: 240 });
+  });
+
+  it('finds the Monday of an ISO week, which can fall in the year before (#3286)', () => {
+    expect(isoWeekMonday('2026-W53')).toBe('2026-12-28');
+    expect(isoWeekMonday('2027-W01')).toBe('2027-01-04');
+    expect(isoWeekMonday('2026-W01')).toBe('2025-12-29');
+    expect(isoWeekMonday('2026-W44')).toBe('2026-10-26');
+  });
+
+  it('labels the ticks shown with a short date, and the year on the first and on each new year (#3286)', () => {
+    expect(dateTickLabels(['2026-12-14', '2026-12-21', '2026-12-28', '2027-01-04'])).toEqual([
+      '14 Dec 2026',
+      '21 Dec',
+      '28 Dec',
+      '4 Jan 2027',
+    ]);
+    // A stride of 2 skips 2027-01-04: the year goes on the next tick shown.
+    expect(dateTickLabels(['2026-12-21', '2027-01-04', '2027-01-11'].filter((_, i) => i !== 1))).toEqual(['21 Dec 2026', '11 Jan 2027']);
+    expect(dateTickLabels([])).toEqual([]);
   });
 
   it('groups the runs by ISO week', () => {

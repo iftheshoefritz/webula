@@ -134,6 +134,19 @@ for (const hour of [10, 15]) {
     }),
   );
 }
+// Runs across the year end (#3286), in 2026-W53 and 2027-W01, so the ISO-week axes carry the year
+// on the first tick of 2027.
+for (const day of ['2026-12-29', '2027-01-05']) {
+  for (const workflow of ['Claude Issue Implementation', 'Claude Visual Check']) {
+    runs.push(
+      run(workflow, `${day}T10:00:00Z`, 15, 'success', {
+        num_turns: 45,
+        total_cost_usd_estimate: 2,
+        models: models(2),
+      }),
+    );
+  }
+}
 // A run whose log had expired before #2385 (#3102): tokens and no turns, so it is on the per-run token
 // chart and in the left-out count of the per-turn chart.
 runs.push(
@@ -165,11 +178,15 @@ function issue(number: number, closed: string, hours: number): ItemRecord {
 }
 
 // The issues of the cycle-time chart (#2064), beside the 25 that close on 10–11 October. The newest
-// close, 31 October, ends every period, so the periods count 4 (7d), 30 (30d), 32 (90d) and 34 (all)
+// close, 6 January 2027, ends every period, so the periods count 2 (7d), 3 (30d), 33 (90d) and 37 (all)
 // issues. Every bucket holds an issue, and two are over the cap of 30 days (45 and 253 days). The
 // weekly completion chart (#2065) has gaps between these weeks, and 2026-W43 holds only the outlier
-// of 45 days, so "Show outliers" adds that week's point.
+// of 45 days, so "Show outliers" adds that week's point. The three newest close in 2026-W53 and
+// 2027-W01, so that chart crosses the year end (#3286).
 const cycleTimeIssues: ItemRecord[] = [
+  issue(1410, '2027-01-06T12:00:00Z', 30),
+  issue(1412, '2027-01-05T12:00:00Z', 12),
+  issue(1411, '2026-12-28T12:00:00Z', 3 * 24),
   issue(1401, '2026-10-31T12:00:00Z', 0.5),
   issue(1402, '2026-10-29T12:00:00Z', 4 * 24),
   issue(1403, '2026-10-27T12:00:00Z', 10 * 24),

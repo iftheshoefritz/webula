@@ -125,8 +125,9 @@ model has all four counts as numbers; the caption counts the Claude runs left ou
 median per run of the UTC day of `created_at`, with the runs counted and the day's total in the
 tooltip (`dailyTokens`). A week's median mixes the days before and after a change, such as the
 smaller AGENTS.md of 2026-11-27, so the chart is by day. The x axis labels only the Monday of each
-ISO week, with the week (`W48`), and draws a grid line there only; the tooltip names the day and its
-week. It has every day from the first to the last with tokens, and the line joins the days with a
+ISO week, with its date (`28 Dec`; the first tick drawn and the first of each new year add the year,
+`4 Jan 2027`, #3286), and draws a grid line there only; the tooltip names the day and its week. The
+weekly charts label each week by its Monday the same way, and their tooltips keep the week. It has every day from the first to the last with tokens, and the line joins the days with a
 run across the days with none. A workflow needs `WEEKLY_MIN_RUNS` runs with tokens in all for a
 series, taken from the data.
 
