@@ -349,12 +349,16 @@ data half, in `src/lib/triggers/events/`, holds the event's shape, its spec (the
 the filters the card definitions pass as `where`. Its game half, in `src/app/decks/practice/game/events/`, holds the
 reader that finds the events in one entry of the log (`fromEntry`, and `fromRecord` for an effect record) and, where the
 kind has one, the group a trigger's cost reads as present (`costGroup`). `shipMoved` is the first kind moved:
-`events/shipMoved.ts` in each folder.
+`events/shipMoved.ts` in each folder. The combat family (#3295), the seven kinds of a combat or an engagement, is the
+second: `events/combat.ts` in each folder, whose game half holds the window `inCombatEventOf` too. A family which gives
+another family's event, as combat's end gives a `stopped`, builds it with a builder from the contract
+(`stoppedByPlayer` in `game/events/shared.ts`).
 
 There are two registries. The data registry, `src/lib/triggers/events/index.ts`, holds `EVENT_SPECS`, one spec for
 every kind, and the type map `EventBodyOf`, a kind → shape map that `GameEventBody` of `model.ts` joins to the union
 of the kinds not moved yet. The game registry, `game/events/index.ts`, holds one entry per moved kind and the
-temporary entry `unmoved`. `unmoved` holds every kind not moved yet: the turn events of `nextTurn` and
+temporary entry `unmoved`; its list of modules holds each module once, apart from the lookup by kind, so a module of
+several kinds reads its records once. `unmoved` holds every kind not moved yet: the turn events of `nextTurn` and
 `openingHand`, the events of the entry itself (the old `switch` over `entry.kind`), the segment-change and
 `turnEnding` events, and the readers of an effect's records. Each batch of #3184 moves its families out of
 `unmoved`, and the last batch deletes it. A reader that gives several kinds stays whole in it until its last kind

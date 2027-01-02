@@ -2,7 +2,7 @@ import { unstop, cannotBeginCombatThisTurn } from '../../effectSteps';
 import { defineCard } from '../model';
 import { triggered } from '../actionAbilities';
 import { triggerRow } from '../../triggers/model';
-import { wonInvolvingThis } from '../../triggers/titles/combat';
+import { wonInvolvingThis } from '../../triggers/events/combat';
 
 export default defineCard('Maleth', [
   // (#3070) A row at the result of a combat or an engagement he is involved in, one ability for each, as Solace

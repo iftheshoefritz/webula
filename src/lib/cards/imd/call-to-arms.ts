@@ -3,7 +3,7 @@ import { score } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
 import { COST_4_OR_MORE } from '../../triggers/titles/turnStart';
 import { triggered } from '../actionAbilities';
-import { wonInvolving } from '../../triggers/titles/combat';
+import { wonInvolving } from '../../triggers/events/combat';
 
 // Call to Arms (#2651): "When you win combat or an engagement involving two of your personnel who both have a cost of 4
 // or more". "The player with the higher total is the winner. If the totals are tied, there is no winner." (Other

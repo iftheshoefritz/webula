@@ -15,7 +15,6 @@ import {
   aboutToPlayEvents,
   attemptEvent,
   chosenEvent,
-  combatEventsOf,
   completedEvent,
   costHandDiscards,
   costKills,
@@ -45,12 +44,11 @@ import {
   shuffledEventsOf,
   skillGainedEventsOf,
   skillGainedOf,
-  stoppedByPlayer,
   stoppedEventsOf,
   takenEventsOf,
   unrevealedOvercomeEvents,
 } from '../../gameEvents';
-import { namedCard, namedCards, names, onTable, type EntryEventsContext, type GameEventModule } from './shared';
+import { namedCard, namedCards, names, onTable, stoppedByPlayer, type EntryEventsContext, type GameEventModule } from './shared';
 
 /**
  * The events of an effect's records: its draws (#2355), its exchanges (#2303), its examines and reveals (#2307), its
@@ -63,7 +61,6 @@ const recordEventsOf = (table: TableState, effect: PlayEffectRecord | null | und
   ...exchangedEventsOf(table, effect),
   ...shownEventsOf(table, effect),
   ...stoppedEventsOf(table, effect),
-  ...combatEventsOf(table, effect),
   ...placedEventsOf(table, effect),
   ...takenEventsOf(table, effect),
   ...discardPileEventsOf(table, effect),

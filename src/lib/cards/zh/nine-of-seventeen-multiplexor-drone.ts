@@ -1,7 +1,7 @@
 import { triggered } from '../actionAbilities';
 import { triggerRow } from '../../triggers/model';
 import { defineCard } from '../model';
-import { wonInvolvingThis } from '../../triggers/titles/combat';
+import { wonInvolvingThis } from '../../triggers/events/combat';
 
 const NINE_OF_SEVENTEEN =
   'When you win an engagement involving this personnel, the opponent on your left must place the top card of his or her dilemma pile beneath your mission worth 50 or more points.';

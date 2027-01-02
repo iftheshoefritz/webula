@@ -120,3 +120,11 @@ export function namedCards(table: TableState, cardNames: string[], pick: (f: Loc
 export const onTable = (f: Located): boolean => f.place === 'awayTeam' || f.place === 'crew' || f.place === 'shipRow';
 
 export const names = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
+
+/**
+ * The `stopped` of the cards a player's action stopped, by name, not by a dilemma: a stop of the player's, a cost's, and
+ * the end of a combat or an engagement (#2649). One builder, so that a family which gives another family's event builds
+ * it as that family does.
+ */
+export const stoppedByPlayer = (table: TableState, cards: string[]): GameEvent[] =>
+  cards.length ? [{ kind: 'stopped', cards: namedCards(table, cards, onTable), byDilemma: false }] : [];
