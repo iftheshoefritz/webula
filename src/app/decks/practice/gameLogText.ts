@@ -307,12 +307,18 @@ function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string
 }
 
 // The optional offers the step of an entry declined (#3138), in the words of a Pass, before the step's own text:
-// "Passed: <card>; <the step's text>".
+// "Passed: <card>; <the step's text>". The returns of the bot's dilemmas in the core after it (#3290) follow it.
 export function logEntryText(entry: RecordEntry): string {
   const declined = Array.isArray(entry.declined?.cards) ? entry.declined.cards.filter((c) => typeof c === 'string' && c) : [];
   const own = ownEntryText(entry);
-  return declined.length ? `Passed: ${declined.join(', ')}; ${own}` : own;
+  return `${declined.length ? `Passed: ${declined.join(', ')}; ${own}` : own}${botReturnedText(entry)}`;
 }
+
+// "; Unwinnable Duel returned Limited Welcome from beneath Bajor to the bottom of the dilemma pile".
+const botReturnedText = (entry: RecordEntry): string =>
+  (Array.isArray(entry.botReturned) ? entry.botReturned : [])
+    .map((r) => `; ${r.by} returned ${r.card} from beneath ${r.mission} to the bottom of the dilemma pile`)
+    .join('');
 
 function ownEntryText(entry: RecordEntry): string {
   switch (entry.kind) {

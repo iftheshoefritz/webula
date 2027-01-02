@@ -43,6 +43,7 @@ import { gameReducer } from './gameReducer';
 import { stageRolls } from './instructions';
 import { hostUsedOf, playedAffiliationOf } from '../playPlaces';
 import { placedTurnEndPicksOf } from '../placedTurnEnd';
+import { withPlacedRolls } from './placedBeneath';
 
 // The action with the result of each shuffle in it (#1401): a `shuffle`, the shuffle of a `batch`
 // after its moves, and a `drawCard` that `drawReshuffles`. The page calls this before each dispatch,
@@ -217,6 +218,11 @@ const withOrderAndCharge = (table: TableState, action: TableAction, turnFacts: T
 // `log` is the game's log, for the pending discounts of the turn (#1656). With none, no discount waits.
 // `checkRules` is the setting "Check uniqueness and limits" (#1821), off by default: with it off no action carries a warning.
 export function withShuffleOrders(table: TableState, action: GameAction, log: RecordEntry[] = [], checkRules = false): GameAction {
+  // The rolls of the bot's answer to a dilemma placed beneath a mission (#3290), on any action that could place one.
+  return withPlacedRolls(table, ordersOf(table, action, log, checkRules));
+}
+
+function ordersOf(table: TableState, action: GameAction, log: RecordEntry[], checkRules: boolean): GameAction {
   if (
     action.type === 'undo' ||
     action.type === 'redo' ||
