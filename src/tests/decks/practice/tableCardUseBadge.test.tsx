@@ -48,6 +48,17 @@ describe('TableCardUseBadge', () => {
     expect(first).not.toHaveBeenCalled();
   });
 
+  it('hangs over the lower edge of a ship, so a tap on the centre of a small ship is not a use (#3284)', () => {
+    render(
+      <TableCardUseProvider value={new Map([['s1', { label: 'Chaotic Space: spend 4', counters: 4, onUse: jest.fn() }]])}>
+        <TableCardUseBadge id="s1" corner="bottomLeft" />
+      </TableCardUseProvider>,
+    );
+    const button = screen.getByTestId('table-card-use');
+    expect(button.textContent).toBe('4');
+    expect(button).toHaveClass('-bottom-2.5');
+  });
+
   it('draws nothing for a card with no use', () => {
     render(
       <TableCardUseProvider value={new Map()}>

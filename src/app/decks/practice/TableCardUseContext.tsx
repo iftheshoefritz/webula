@@ -42,7 +42,9 @@ export function useTableCardUse(id: string): TableCardUse | undefined {
 // reads apart from the moving blue shimmer of a playable card (`HandPlayableRing`) and the green of a selection, and it
 // stacks with both. A card with several uses shows an icon for each, numbered "1", "2": the only text of the mark. A
 // use that spends counters (#3284) shows their number instead.
-// A ship (#1866) puts the icon at the bottom left, clear of its crew badge and its placed-on pill. A turned mission
+// A ship (#1866) puts the icon at the bottom left, clear of its crew badge and its placed-on pill, and hanging over its
+// lower edge (#3284): at the minimum screen a ship is about 34 × 43 px, and an icon inside it covers the ship's centre, so
+// a tap meant for the ship took the use. A turned mission
 // passes its `turnedScale`, so the border turns with the card.
 export function TableCardUseBadge({
   id,
@@ -55,7 +57,7 @@ export function TableCardUseBadge({
 }) {
   const use = useTableCardUse(id);
   if (!use) return null;
-  const position = `absolute ${corner === 'topLeft' ? 'top-0.5' : 'bottom-0.5'} left-0.5 z-10`;
+  const position = `absolute ${corner === 'topLeft' ? 'top-0.5' : '-bottom-2.5'} left-0.5 z-10`;
   const uses = [use, ...(use.more ?? [])];
   return (
     <>
