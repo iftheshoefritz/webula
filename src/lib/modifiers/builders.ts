@@ -26,7 +26,7 @@ import type {
   SourcePlace,
   TargetRelation,
 } from './model';
-import { crewPersonnel, hasKeyword, hasWholeIcon, hasWord, inCombat, isPersonnel, othersIn, rowQuadrant } from './words';
+import { crewPersonnel, hasKeyword, hasWholeIcon, hasWord, inCombat, inCombatFor, isPersonnel, othersIn, rowQuadrant } from './words';
 import { isHeadquarters } from '../playPlaces/words';
 
 /** A row before `defineCard` stamps its title. */
@@ -62,10 +62,24 @@ export const when = (holds: (c: AmountContext) => boolean, n: number) => (c: Amo
  * "While in combat, each of your … personnel present is Strength +1." (#3066), a Hand Weapon's row: Strength +1 to each
  * personnel of the equipment's group (Other Important Rules › Present, p. 13) that passes `test` and is involved in the
  * combat in progress (`inCombat`). An engagement is not a combat (Combat and Engagements, pp. 13–14), and a personnel of
- * the group that the combat does not involve gets nothing.
+ * the group that the combat does not involve gets nothing. A personnel that may use this card as if in combat
+ * (`inCombatFor`, #3272) counts as involved.
  */
 export const strengthInCombat = (test: (p: ViewCard) => boolean): ModifierRowInput =>
-  rowAt('group', 'group', { strength: when(({ view, target }) => isPersonnel(target) && test(target) && inCombat(view, target), 1) });
+  rowAt('group', 'group', {
+    strength: when(
+      ({ view, source, target }) => isPersonnel(target) && test(target) && (inCombat(view, target) || inCombatFor(view, source, target)),
+      1,
+    ),
+  });
+
+/**
+ * "While this personnel is attempting a mission, he and each of your `icon` personnel present may use `keyword`s as if
+ * they were in combat." (#3272): the source and each other attempting personnel of its group with the whole icon, as
+ * Nog's reads it (`hasWholeIcon`), count as in combat for the cards of `keyword` (`asIfInCombatOf`).
+ */
+export const asIfInCombat = (keyword: string, icon: string): ModifierRowInput =>
+  rowAt('unstopped', 'group', { asIfInCombat: { keyword: keyword.toLowerCase(), who: (p) => hasWholeIcon(p, icon) } });
 
 /** The others of the source's group that pass `test`. */
 export const others = ({ source, group }: AmountContext, test: Parameters<typeof othersIn>[2]) =>

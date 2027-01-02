@@ -73,6 +73,10 @@ export const hereAt = (view: TableView, index: number, c: ViewCard): boolean =>
 /** Whether `c` is involved in a combat in progress (#3066), "while in combat": not in an engagement (pp. 13–14). */
 export const inCombat = (view: TableView, c: ViewCard): boolean => !!view.inCombat?.personnel.includes(c.id);
 
+/** Whether the card `source` is used by `c` as if `c` were in combat (#3272), the view's `asIfInCombat`. */
+export const inCombatFor = (view: TableView, source: ViewCard, c: ViewCard): boolean =>
+  !!view.asIfInCombat?.some((e) => e.sources.includes(source.id) && e.personnel.includes(c.id));
+
 /** Whether `c`, a ship or a personnel aboard one, is involved in an engagement in progress (#3066). */
 export const inEngagement = (view: TableView, c: ViewCard): boolean =>
   !!view.inEngagement && (view.inEngagement.ships.includes(c.id) || view.inEngagement.personnel.includes(c.id));

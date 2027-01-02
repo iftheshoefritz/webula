@@ -69,7 +69,16 @@ import { AttemptMissionRules, attemptMissionRules } from './attemptMissions';
 import { addedRequirements, replacedRequirementsOf, requirementTextWith, type AttemptingPersonnel } from '../../../lib/requirementRules';
 import { revealedDilemmaReturnOf } from './triggers';
 import { returnedNamesAt, type SkillUse } from '../../../lib/triggers';
-import { isConsume, modifierCardOf, personnelRowInPlay, type TableRead, tableReadOf, tableViewOf, tableViewOfInput } from './tableView';
+import {
+  isConsume,
+  modifierCardOf,
+  personnelRowInPlay,
+  type TableRead,
+  tableReadOf,
+  tableViewOf,
+  tableViewOfInput,
+  type TableViewInput,
+} from './tableView';
 import { inPlayRowOf } from './keptAffiliation';
 import { ownerOf } from './playRules';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
@@ -1073,19 +1082,19 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
   // and its `beganBeneath` (#2928), so Terra Nova's "for each dilemma beneath your missions" does.
   const began = (attemptingCards(table, missionIndex, shipId) ?? []).filter((c) => c.card?.type === 'personnel' && !c.stopped).length;
   const completed = table.attempt?.completions ?? completions;
+  const withAttempt: TableViewInput = table.attempt
+    ? table
+    : { ...table, attempt: { missionIndex, ...(shipId ? { shipId } : {}), began, beganBeneath: dilemmasBeneathMissionsOf(table) } };
   const view: TableView = {
-    ...tableViewOfInput(
-      table.attempt
-        ? table
-        : { ...table, attempt: { missionIndex, ...(shipId ? { shipId } : {}), began, beganBeneath: dilemmasBeneathMissionsOf(table) } },
-    ),
+    ...tableViewOfInput(withAttempt),
     ...(completed?.length ? { completions: completed } : {}),
   };
   const consumeTitles = consumeTitlesOf(table);
   const mission = view.missions[missionIndex];
   const ship = mission?.ships.find((s) => s.id === shipId);
-  // The reader of the table as it stands, built once for the group and its ship.
-  const read = tableReadOf(table);
+  // The reader of the table as it stands, built once for the group and its ship, with the attempt, so a Hand Weapon used
+  // as if in combat while a personnel attempts (#3272) counts in the rows the bot chooses its stack by.
+  const read = tableReadOf(withAttempt);
   // The instances the attribute models read, by id.
   const instances = attemptingCards(table, missionIndex, shipId) ?? [];
   const instanceOf = (id: string) => instances.find((c) => c.id === id);

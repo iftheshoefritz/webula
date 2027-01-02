@@ -9,6 +9,7 @@ import areYouBrainDead from './are-you-brain-dead';
 import quickTrip from './quick-trip';
 import simSacrificialLamb from './sim-sacrificial-lamb';
 import obol from './obol';
+import quarkMiddleman from './quark-middleman';
 
 export const CC: CardDefinition[] = [
   yassimVocalMartyr,
@@ -18,4 +19,5 @@ export const CC: CardDefinition[] = [
   quickTrip,
   simSacrificialLamb,
   obol,
+  quarkMiddleman,
 ];
