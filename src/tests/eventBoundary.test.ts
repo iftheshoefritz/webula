@@ -75,6 +75,7 @@ const EXPECTED = [
   'src/lib/triggers/events/contract.ts',
   'src/lib/triggers/events/shipMoved.ts',
   'src/lib/triggers/events/combat.ts',
+  'src/lib/triggers/events/turn.ts',
 ];
 
 function missingFiles(files: string[], expected: string[] = EXPECTED): string[] {
@@ -153,11 +154,12 @@ function gameHalfBreaches(path: string, source: string): string[] {
   return found;
 }
 
-/** The files the rule must find: the contract and the game halves of `shipMoved` and of the combat family. */
+/** The files the rule must find: the contract and the game halves of `shipMoved`, of the combat family and of the turn family. */
 const EXPECTED_GAME = [
   'src/app/decks/practice/game/events/shared.ts',
   'src/app/decks/practice/game/events/shipMoved.ts',
   'src/app/decks/practice/game/events/combat.ts',
+  'src/app/decks/practice/game/events/turn.ts',
 ];
 
 const GAME_FILES = filesUnder(GAME_EVENTS).filter((path) => path !== GAME_REGISTRY && path !== UNMOVED);

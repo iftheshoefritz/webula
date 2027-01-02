@@ -1,4 +1,4 @@
-import { firstTurn } from '../../triggers/titles/turnStart';
+import { firstTurn } from '../../triggers/events/turn';
 import { nameCard } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
 import { triggered } from '../actionAbilities';

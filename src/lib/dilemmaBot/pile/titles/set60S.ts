@@ -145,7 +145,19 @@ dilemma('Ki-ty-ha', P, 2, 'unless', unless('Telepathy', stopRandom(1)), {
 dilemma('Unwinnable Duel', P, 2, 'unless', unless('Intelligence', stopRandom(1)), {
   goesUnder: false,
   placement: 'core',
-  gap: 'its return of a dilemma beneath your mission acts past the attempt (#1478)',
+  placed: {
+    // "When you place a dilemma beneath your mission (except during a mission attempt), the dilemma's owner returns
+    // another dilemma beneath your mission to their dilemma pile." (#3290). The bot owns the dilemma and chooses, by the
+    // owner's ruling on #3269: of the others beneath that mission, those of the titles with the most copies in its
+    // dilemma pile, then of those the highest cost, then at random.
+    'cards.placed': ({ others, pileCopies, pick }) => {
+      if (!others.length) return undefined;
+      const most = Math.max(...others.map((d) => pileCopies(d.title)));
+      const common = others.filter((d) => pileCopies(d.title) === most);
+      const highest = Math.max(...common.map((d) => d.cost));
+      return pick(common.filter((d) => d.cost === highest)).id;
+    },
+  },
 });
 
 // No family fits: with the skills, the personnel who use them are stopped, as Overwhelmed does.

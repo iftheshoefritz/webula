@@ -350,7 +350,9 @@ the filters the card definitions pass as `where`. Its game half, in `src/app/dec
 reader that finds the events in one entry of the log (`fromEntry`, and `fromRecord` for an effect record) and, where the
 kind has one, the group a trigger's cost reads as present (`costGroup`). `shipMoved` is the first kind moved:
 `events/shipMoved.ts` in each folder. The combat family (#3295), the seven kinds of a combat or an engagement, is the
-second: `events/combat.ts` in each folder, whose game half holds the window `inCombatEventOf` too. A family which gives
+second: `events/combat.ts` in each folder, whose game half holds the window `inCombatEventOf` too. The turn family
+(#3303), `turnStarted`, `segmentStarted`, `segmentEnded` and `turnEnding`, is the third: `events/turn.ts` in each
+folder, with the filters of the "At the start of …" and "At the end of your turn" rows. A family which gives
 another family's event, as combat's end gives a `stopped`, builds it with a builder from the contract
 (`stoppedByPlayer` in `game/events/shared.ts`).
 
@@ -358,9 +360,8 @@ There are two registries. The data registry, `src/lib/triggers/events/index.ts`,
 every kind, and the type map `EventBodyOf`, a kind → shape map that `GameEventBody` of `model.ts` joins to the union
 of the kinds not moved yet. The game registry, `game/events/index.ts`, holds one entry per moved kind and the
 temporary entry `unmoved`; its list of modules holds each module once, apart from the lookup by kind, so a module of
-several kinds reads its records once. `unmoved` holds every kind not moved yet: the turn events of `nextTurn` and
-`openingHand`, the events of the entry itself (the old `switch` over `entry.kind`), the segment-change and
-`turnEnding` events, and the readers of an effect's records. Each batch of #3184 moves its families out of
+several kinds gives its events once. `unmoved` holds every kind not moved yet: the events of the entry itself (the old
+`switch` over `entry.kind`) and the readers of an effect's records. Each batch of #3184 moves its families out of
 `unmoved`, and the last batch deletes it. A reader that gives several kinds stays whole in it until its last kind
 moves.
 
@@ -376,7 +377,11 @@ The registry is built inside a function, never at a module's top level. `unmoved
 every kind not moved yet keeps its place among the others, and a moved kind's events come after them. The order across
 kinds does not matter to a save: an offer's address is `{ kind, n }`, the n-th event of its kind among the entry's
 events (#3260). A move of a kind to its module keeps the order within that kind, so no address changes. The frozen
-`legacyGameEventsOf` of `savedTargetMigration.ts` converts the saves from before #3260, and it never changes.
+`legacyGameEventsOf` of `savedTargetMigration.ts` converts the saves from before #3260, and it never changes. The
+timing step of an entry (`stepOfEvents` in `timing.ts`) does not read the place of the turn events either: it is
+`turn.end` when the entry gives `turnEnding`, else the step of its last event that is no change of segment and no
+`turn.start`, and `turn.start` only when the entry gives nothing else. So the opening hand, whose draw now comes before
+its turn events, is still at `cards.drawn`.
 
 To move a kind (or to add one), write its data half and add its shape to `EventBodyOf` and its spec to `EVENT_SPECS`.
 Then write its game half, add it to the game registry, and take the kind out of `unmoved` and out of `GameEventBody`'s

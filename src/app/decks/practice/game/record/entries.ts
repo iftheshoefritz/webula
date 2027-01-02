@@ -173,7 +173,9 @@ export interface RecordRange {
 // #1605 has none and reads as play and draw.
 // `declined` (#3138): the optional offers that the step of this entry declined, as a Pass does, since an optional offer
 // never holds the next step: the bot's Resolve, its draw, Attempt done or a draw. One undo takes back both.
-export type RecordEntry = { turn: number; segment?: TurnSegment; declined?: DeclinedOffers } &
+// `botReturned` (#3290): the dilemmas a bot's dilemma in the player's core returned from beneath a mission right after
+// this entry's effect placed a dilemma there (`withPlacedBeneath`). One undo takes back both.
+export type RecordEntry = { turn: number; segment?: TurnSegment; declined?: DeclinedOffers; botReturned?: BotReturned[] } &
   // A draw that reached a face-up dilemma shuffled the dilemma pile first (#1283), and `shuffled`
   // says so.
   // `cost` is the 1 counter a draw from the draw deck costs in the play and draw segment (#1606).
@@ -675,6 +677,13 @@ export type NestedTriggerUse = TriggerUse & NestedAt;
 // action's index in the dilemma's list; `entry` is then the dilemma's entry in progress, or the flip that revealed it.
 // `rule` (#2188): the row is a rule of the table's (`RULE_TRIGGER_ROWS`), and `source` the card it acts on, such as the
 // damaged ship, so its offer is never one of that card's own rows.
+/** A dilemma returned from beneath `mission` to the bottom of the bot's dilemma pile by the bot's dilemma `by` (#3290). */
+export interface BotReturned {
+  card: string;
+  mission: string;
+  by: string;
+}
+
 /** The optional offers a step declined (#3138): their addresses and their cards' names, as `triggersPassed` holds. */
 export interface DeclinedOffers {
   targets: TriggerTarget[];
