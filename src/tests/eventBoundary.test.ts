@@ -70,7 +70,21 @@ function breaches(path: string, source: string): string[] {
 }
 
 /** The files the rule must find, so that an empty or moved folder cannot pass in silence. */
-const EXPECTED = ['src/lib/triggers/events/index.ts', 'src/lib/triggers/events/contract.ts', 'src/lib/triggers/events/shipMoved.ts'];
+const EXPECTED = [
+  'src/lib/triggers/events/index.ts',
+  'src/lib/triggers/events/contract.ts',
+  'src/lib/triggers/events/shipMoved.ts',
+  'src/lib/triggers/events/combat.ts',
+  'src/lib/triggers/events/turn.ts',
+  'src/lib/triggers/events/play.ts',
+  'src/lib/triggers/events/draw.ts',
+  'src/lib/triggers/events/cardVerbs.ts',
+  'src/lib/triggers/events/attemptStart.ts',
+  'src/lib/triggers/events/missionCompleted.ts',
+  'src/lib/triggers/events/attemptEnd.ts',
+  'src/lib/triggers/events/personnelRemoved.ts',
+  'src/lib/triggers/events/dilemmaOvercome.ts',
+];
 
 function missingFiles(files: string[], expected: string[] = EXPECTED): string[] {
   const found = new Set(files.map((path) => relative(ROOT, path)));
@@ -148,8 +162,25 @@ function gameHalfBreaches(path: string, source: string): string[] {
   return found;
 }
 
-/** The files the rule must find: the contract and the game half of `shipMoved`. */
-const EXPECTED_GAME = ['src/app/decks/practice/game/events/shared.ts', 'src/app/decks/practice/game/events/shipMoved.ts'];
+/**
+ * The files the rule must find: the contract and the game halves of `shipMoved`, of the combat family, of the turn family
+ * of the play and draw families, of the card verbs, of the start, the completion and the end of an attempt, of
+ * `personnelRemoved`, and of the overcome of a dilemma.
+ */
+const EXPECTED_GAME = [
+  'src/app/decks/practice/game/events/shared.ts',
+  'src/app/decks/practice/game/events/shipMoved.ts',
+  'src/app/decks/practice/game/events/combat.ts',
+  'src/app/decks/practice/game/events/turn.ts',
+  'src/app/decks/practice/game/events/play.ts',
+  'src/app/decks/practice/game/events/draw.ts',
+  'src/app/decks/practice/game/events/cardVerbs.ts',
+  'src/app/decks/practice/game/events/attemptStart.ts',
+  'src/app/decks/practice/game/events/missionCompleted.ts',
+  'src/app/decks/practice/game/events/attemptEnd.ts',
+  'src/app/decks/practice/game/events/personnelRemoved.ts',
+  'src/app/decks/practice/game/events/dilemmaOvercome.ts',
+];
 
 const GAME_FILES = filesUnder(GAME_EVENTS).filter((path) => path !== GAME_REGISTRY && path !== UNMOVED);
 
@@ -217,5 +248,33 @@ describe('the loop over the event modules (#3257)', () => {
 
   it('names no moved kind nor its reader', () => {
     expect(source).not.toMatch(/shipMoved/);
+    // The combat family (#3295): its reader, its window and its seven kinds.
+    expect(source).not.toMatch(/combatEventsOf|inCombatEventOf/);
+    expect(source).not.toMatch(/'(combatBegan|inCombat|combatResult|combatEnded|engagementBegan|engagementResult|engagementEnded)'/);
+    // The play and draw families (#3296): their readers, the attempt stamp of the contract, and their four kinds.
+    expect(source).not.toMatch(/playedEvents|aboutToPlayEvents|interruptPlayedEvents|drewEventsOf|function withAttemptInProgress/);
+    expect(source).not.toMatch(/'(played|aboutToPlay|drew|aboutToDrawCard)'/);
+    // The card verbs (#3302): an event of their fourteen kinds, and their readers. An overcome's `how: 'exchanged'` is no kind.
+    expect(source).not.toMatch(
+      /kind: '(exchanged|placed|taken|aboutToTake|cardsExamined|cardsRevealed|destroyed|discarded|returned|removedFromGame|damageRemoved|downloaded|shuffled|skillGained)'/,
+    );
+    expect(source).not.toMatch(
+      /function (exchangedEventsOf|shownEventsOf|placedEventsOf|discardPileEventsOf|downloadedEventsOf|costTopDiscards)\b/,
+    );
+    // The start, the completion and the end of an attempt (#3298): their eight kinds, and their readers and windows.
+    expect(source).not.toMatch(
+      /'(attemptStarted|aboutToDrawDilemmas|dilemmasDrawn|dilemmasChosen|missionCompleted|checkingRequirements|aboutToFail|attemptFailed)'/,
+    );
+    expect(source).not.toMatch(
+      /function (attemptEvent|chosenEvent|completedEvent|failedEvents|aboutToDrawEventOf|drawnDilemmasEventOf|checkingRequirementsEventOf|aboutToFailEventOf)\b/,
+    );
+    // The family `personnelRemoved` (#3297): its readers. `partEvents`, of the facing of a dilemma, still gives its kinds.
+    expect(source).not.toMatch(/(function|const) (stoppedEventsOf|costKills|placedDilemmaKills|insteadStopped|insteadKilled)\b/);
+    // The overcome of a dilemma (#3301): its three kinds, its readers, its windows and `underUnfacedOf`. An entry's
+    // `overcome` field and the kind `dilemmaResolved` stay.
+    expect(source).not.toMatch(/'(dilemmaOvercome|aboutToOvercome|aboutToReturn)'/);
+    expect(source).not.toMatch(
+      /(function|const) (overcomeEvent|underMissionRun|underUnfacedOf|aboutToOvercomeEventOf|aboutToReturnEventOf|exchangedOvercomeEvents|unrevealedOvercomeEvents|resolvedOvercomeEvents|movedOvercomeEvents|endedOvercomeEvents)\b/,
+    );
   });
 });

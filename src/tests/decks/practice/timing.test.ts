@@ -1,5 +1,6 @@
 import { botResolveOf } from '../../../app/decks/practice/attempt';
-import { checkingRequirementsEventOf, gameEventsOf } from '../../../app/decks/practice/gameEvents';
+import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
+import { checkingRequirementsEventOf } from '../../../app/decks/practice/game/events/attemptEnd';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';

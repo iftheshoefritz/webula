@@ -12,4 +12,10 @@ export interface EventSpec<E extends GameEvent> {
   subjects: (e: E) => GameEventCard[];
   /** The mission slot the event is at (`eventMissionIndex`); a kind with none has no mission. */
   missionIndex?: (e: E) => number | undefined;
+  /**
+   * The subjects a row that acts on the personnel its use names may be used on (`preventableSubjectsOf`, #2600): each
+   * card's id with the event narrowed to that card alone, which the row's filter must still take. A kind with none
+   * offers no such subject by this field.
+   */
+  perSubject?: (e: E) => { id: string; event: E }[];
 }

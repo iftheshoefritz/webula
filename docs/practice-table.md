@@ -349,14 +349,45 @@ data half, in `src/lib/triggers/events/`, holds the event's shape, its spec (the
 the filters the card definitions pass as `where`. Its game half, in `src/app/decks/practice/game/events/`, holds the
 reader that finds the events in one entry of the log (`fromEntry`, and `fromRecord` for an effect record) and, where the
 kind has one, the group a trigger's cost reads as present (`costGroup`). `shipMoved` is the first kind moved:
-`events/shipMoved.ts` in each folder.
+`events/shipMoved.ts` in each folder. The combat family (#3295), the seven kinds of a combat or an engagement, is the
+second: `events/combat.ts` in each folder, whose game half holds the window `inCombatEventOf` too. The turn family
+(#3303), `turnStarted`, `segmentStarted`, `segmentEnded` and `turnEnding`, is the third: `events/turn.ts` in each
+folder, with the filters of the "At the start of …" and "At the end of your turn" rows. The play family (`played`,
+`aboutToPlay`) and the draw family (`drew`, `aboutToDrawCard`) (#3296) are the fourth and fifth: `events/play.ts` and
+`events/draw.ts` in each folder. One filter of the play half (`playedPersonnel`) reads both play kinds, and the
+`played` spec's `perSubject` gives the played card to a row that names its use's subject (`preventableSubjectsOf`).
+`withAttemptInProgress`, which stamps the attempt on a `played`, a `stopped` and a `killed`, is in the contract
+(`game/events/shared.ts`). The card verbs (#3302), the
+fourteen kinds of a verb that moves, shows or changes cards (`exchanged`, `placed`, `discarded`, `downloaded`, …), are
+the sixth: `events/cardVerbs.ts` in each folder. A family which gives another family's event, as combat's end gives a
+`stopped`, builds it with a builder from the contract (`stoppedByPlayer` in `game/events/shared.ts`) or of that
+family's game half (`insteadRemoved`, `dilemmaRemoved` of the card verbs). The readers of `cardVerbs` give the verb
+kill's `killed` too, from the records of an effect, since `discardPileEventsOf` gives several kinds and stays whole.
+The start of an attempt (`attemptStarted`, `aboutToDrawDilemmas`, `dilemmasDrawn`, `dilemmasChosen`), the completion
+of a mission (`missionCompleted`) and the end of an attempt (`checkingRequirements`, `aboutToFail`, `attemptFailed`)
+(#3298) are the seventh to the ninth: `events/attemptStart.ts`, `events/missionCompleted.ts` and `events/attemptEnd.ts`
+in each folder. Their game halves hold the windows no entry gives (`aboutToDrawEventOf`, `drawnDilemmasEventOf`,
+`checkingRequirementsEventOf`, `aboutToFailEventOf`), and the fail's reader gives its `stopped`. The completion's data
+half holds its filters and its row builders (`scoreOnCompletion`, `onThisCompleted`), which build with `triggerRow` of
+`src/lib/triggers/rows.ts`, a file of types alone that `model.ts` re-exports, since a data half imports no value of
+`model.ts`. The completion's module is first in the game registry, because the timing reads the step of an entry's last
+event and Ba'ku Planet's kill follows its completion.
+The family `personnelRemoved` (#3297), `stopped`, `killed`, `brigged`, `commandLost` and `unstopped`, is the tenth:
+`events/personnelRemoved.ts` in each folder, with the filters of the "When your <personnel> is killed" rows. Its game
+half holds `stoppedEventsOf`, whole, and the builders of a cost's kill and of a prevent's stop or kill instead.
+`partEvents` of `gameEvents.ts`, the facing of a dilemma, calls them, and so do the `orderUsed` and `triggerUsed` of
+`unmoved`, before the effect's records, until batch 10 (#3304) deletes `unmoved`.
+The overcome of a dilemma (#3301), `dilemmaOvercome`, `aboutToOvercome` and `aboutToReturn`, is the eleventh:
+`events/dilemmaOvercome.ts` in each folder. Its game half holds the windows `aboutToOvercomeEventOf` and
+`aboutToReturnEventOf`, the cost group of a return, and `underUnfacedOf` until the facing family moves (#3299). It
+stands right after `unmoved` in the game registry, so the overcomes of Attempt done come before the fail.
 
 There are two registries. The data registry, `src/lib/triggers/events/index.ts`, holds `EVENT_SPECS`, one spec for
 every kind, and the type map `EventBodyOf`, a kind → shape map that `GameEventBody` of `model.ts` joins to the union
 of the kinds not moved yet. The game registry, `game/events/index.ts`, holds one entry per moved kind and the
-temporary entry `unmoved`. `unmoved` holds every kind not moved yet: the turn events of `nextTurn` and
-`openingHand`, the events of the entry itself (the old `switch` over `entry.kind`), the segment-change and
-`turnEnding` events, and the readers of an effect's records. Each batch of #3184 moves its families out of
+temporary entry `unmoved`; its list of modules holds each module once, apart from the lookup by kind, so a module of
+several kinds gives its events once. `unmoved` holds every kind not moved yet: the events of the entry itself (the old
+`switch` over `entry.kind`) and the readers of an effect's records. Each batch of #3184 moves its families out of
 `unmoved`, and the last batch deletes it. A reader that gives several kinds stays whole in it until its last kind
 moves.
 
@@ -368,11 +399,18 @@ entry, the table and a context, joins the results in the registry's order, then 
 `triggerCostGroupOf` asks the registry entry of the event's kind for its `costGroup` first.
 
 The registry is built inside a function, never at a module's top level. `unmoved.ts` imports the readers of
-`gameEvents.ts`, which imports the registry, so the modules load in a cycle. `unmoved` is first in the registry, so
-every kind not moved yet keeps its place among the others, and a moved kind's events come after them. The order across
+`gameEvents.ts`, which imports the registry, so the modules load in a cycle. `unmoved` comes before
+every module but the completion's, so every kind not moved yet keeps its place among the others, and a moved kind's
+events come after them (the play and the draw before the turn's, as before their move). `personnelRemoved` stands after
+`unmoved` and the attempt's start and end: a completion's kills then follow the completion and a reveal's stops the reveal, so the entry's step stays `killed` or `stopped`, and an
+effect's stops come before combat's `stopped` in the same effect, as before the move. The order across
 kinds does not matter to a save: an offer's address is `{ kind, n }`, the n-th event of its kind among the entry's
 events (#3260). A move of a kind to its module keeps the order within that kind, so no address changes. The frozen
-`legacyGameEventsOf` of `savedTargetMigration.ts` converts the saves from before #3260, and it never changes.
+`legacyGameEventsOf` of `savedTargetMigration.ts` converts the saves from before #3260, and it never changes. The
+timing step of an entry (`stepOfEvents` in `timing.ts`) does not read the place of the turn events either: it is
+`turn.end` when the entry gives `turnEnding`, else the step of its last event that is no change of segment and no
+`turn.start`, and `turn.start` only when the entry gives nothing else. So the opening hand, whose draw now comes before
+its turn events, is still at `cards.drawn`.
 
 To move a kind (or to add one), write its data half and add its shape to `EventBodyOf` and its spec to `EVENT_SPECS`.
 Then write its game half, add it to the game registry, and take the kind out of `unmoved` and out of `GameEventBody`'s
@@ -667,12 +705,15 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `remove.of beneathMission` | Reyga Young Scientist (#3024) | Farek Distrusting Doctor |
 | `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |
 | `remove.of randomFromSource` | Warrior's Resolve (#2689) | none in the data yet |
+| `remove.of eventSubject` | Singular Purpose (#3276) | Earth Stop First Contact, Hate |
 | `attemptAbilityStep cannotUseAbilities` | Julian Bashir Displaced Doctor | Isabella, Upstaged, Dereliction of Duty |
 | `draw.count perAffiliation` | Common Cause | Common Purpose (#2542 part 2) |
 | `draw.count pickedCost` | Worth the Price | Defragmentation Drone, Lon Suder Casual Killer |
 | `draw.count recordedCost` | Seven of Nine Part of the Greater Whole (#3052) | N'Vek Soldier of the Underground |
 | `draw.count setAsideFromHand` | Quantum Incursions | none in the data yet |
 | `place.of onYourEvents` | Doctor Chaotica Ruler of the Cosmos (#2865) | Lonzak Loyal Henchman |
+| `place.of shipToShip` | Central Plexus (#3275) | none in the data yet |
+| `place.to aboardOtherShip` | Central Plexus (#3275) | none in the data yet |
 | `place.of setAside` | Quantum Incursions | Ajur Temporal Thief, Falow Gamemaster |
 | `download.of copyOfCommanded` | Second Edition | Mariposa Aid Clone Colony |
 | `download.upTo perDiscarded` | Amaros Freedom Fighter (#2877) | Boheeka Clandestine Connection, Hollister (a draw of an equal number) |
@@ -780,7 +821,7 @@ event, `src/lib/triggers/events/shipMoved.ts` (see "The event modules").
 The trigger rows and the attempt abilities are all in the definitions too (#1999): `TRIGGER_ROWS` and
 `ATTEMPT_ABILITIES` are their indexes. `triggered(opens, triggerRow(…))` and `usedInAttempt(row)` of
 `cards/actionAbilities.ts` wrap one row; the files of `src/lib/triggers/titles/` hold the helpers of a
-family (`scoreOnCompletion`, `drawOnPlay`, `killedAtEndOfTurn`). An attempt ability opens
+family (`killedAtEndOfTurn`), and a moved event kind's data half its filters (`playedPersonnel`) and its row builders (`scoreOnCompletion`). An attempt ability opens
 `{ while: 'selfAttempting' }` or `{ while: 'personnelFacing' }`, and the delayed kill it sets up is a
 trigger row beside it in the card's definition. An interrupt played from the hand while a personnel faces a dilemma (#2398) is an attempt ability of `source: 'hand'`:
 its use plays the card to the discard pile ("which you destroy (place in your discard pile) after you play it", Types of
@@ -986,7 +1027,7 @@ reads the cover. Hostile Takeover's row on `missionCompleted`, from the mission 
 with the selector `coverUsers`).
 
 A row that tests who the users are reads them in its `where` with `coverUsersOf` or `coverUserPasses`
-(`triggers/titles/completion.ts`, #2283): each user's view card and the ship it is aboard. A step that counts them reads
+(`triggers/events/missionCompleted.ts`, #2283): each user's view card and the ship it is aboard. A step that counts them reads
 the users the use recorded (`eventUsers`, the selector `coverUsers`): a draw `perUser` that passes a test (Building a Bridge), and the place `fromSource`,
 one personnel from the bot's brig aboard the ship here for each user (Akritirian Detention Facility, bot game only).
 

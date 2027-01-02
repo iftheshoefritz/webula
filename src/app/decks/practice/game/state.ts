@@ -78,6 +78,8 @@ export type GameAction =
       insteadId?: string;
       // The page's roll of a random stop of the row's effect (#2960, Tolian Soran), from 0 to 1.
       roll?: number;
+      // The pick of the extra discard of a prevent of a stop (#3289, `preventStopCostOf`), paid before the row's own cost.
+      extraIds?: string[];
     }
   // A skip of the trigger offer at `target` (#1904): one `triggerSkipped` entry, undone like any other.
   | { type: 'skipTrigger'; target: TriggerTarget }

@@ -3,7 +3,7 @@ import { commandedPersonnel } from '../../costModels/titles/commanded';
 import { commands } from '../../tableView';
 import { costAction } from '../costAbilities';
 import { withRows, ownWhen } from '../../costModels/rows';
-import { scoreOnCompletion } from '../../triggers/titles/completion';
+import { scoreOnCompletion } from '../../triggers/events/missionCompleted';
 import { ONCE_EACH_TURN } from '../../useLimit';
 
 export default defineCard('Paul Mayweather Burdened with Command', [

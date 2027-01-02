@@ -5,7 +5,7 @@ import { pendingPlayEffectOf } from '../../../app/decks/practice/game/pending';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { gameLogText } from '../../../app/decks/practice/gameLogText';
-import { takenEventsOf } from '../../../app/decks/practice/gameEvents';
+import { takenEventsOf } from '../../../app/decks/practice/game/events/cardVerbs';
 import { playModelOf, playStagesOf } from '../../../lib/playModels';
 import { downloadMayTakeNone } from '../../../lib/effectSteps';
 import { cardDefinitionOf } from '../../../lib/cards';

@@ -1,6 +1,6 @@
 import { defineCard } from '../model';
 import { hasCommanderAboard } from '../../tableView';
-import { scoreOnCompletion, thisShipAtThatMission } from '../../triggers/titles/completion';
+import { scoreOnCompletion, thisShipAtThatMission } from '../../triggers/events/missionCompleted';
 
 // (#2942) "This mission" is the mission this ship is at (`thisShipAtThatMission`). Staffed is the rule of Execute
 // Orders › Order – Move a Ship, p. 10 (`isStaffed`, the view's `staffed`). The second clause's "each player scores 5

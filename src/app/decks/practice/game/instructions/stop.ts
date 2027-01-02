@@ -6,8 +6,9 @@
 //
 // The record keeps the shape the one-card kind wrote before the verb, so a saved game's log, its events and its replays
 // read the same: `stopUsers` for the users of the cover (#2263, Hostile Takeover), with the cards it stopped by name.
-// `stoppedEventsOf` (`gameEvents.ts`) reads it back as one `stopped` event, not by a dilemma. Tolian Soran's random stop
-// (#2960) rolls on the `useTrigger` action (`withShuffleOrders`), not on a stage's, so this half has no roll.
+// `stoppedEventsOf` (`game/events/personnelRemoved.ts`) reads it back as one `stopped` event, not by a dilemma. Tolian
+// Soran's random stop (#2960) rolls on the `useTrigger` action (`withShuffleOrders`), not on a stage's, so this half
+// has no roll.
 
 import type { CardSelector, StopInstruction } from '../../../../../lib/effectSteps';
 import { cannotBeStoppedOn, findInstanceAnywhere, type TableState } from '../../tableReducer';

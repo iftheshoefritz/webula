@@ -55,7 +55,7 @@ import {
   skillsLostOf,
   timedLostSkillsOf,
   timedReducedSkillsOf,
-  timedSkillLossOf,
+  timedSkillsKeptOf,
   timedSkillsOf,
   withoutReducedLevels,
 } from '../../../lib/modifiers';
@@ -432,18 +432,20 @@ function killYourPersonnelCandidates(
  * The skills of the card `id` on the table now (#2984), each spelled as `SKILLS` spells it, once per level: its printed
  * ones, those the table gives it (`skillsGainedOf`) and those an ability made it gain for a time (`timedSkillsOf`),
  * none while its own text takes them all (#2838, `skillsLostBySelf`), and without those it lost for a time, all of them
- * (#2399), every level of one (#2610) or a number of levels (#2984, `timedReducedSkillsOf`), and a level of each its own
- * text makes it lose (#2837, `skillsLostOf`). None for a card that is not on the table.
+ * save those the losses keep (#2399, #3273, `timedSkillsKeptOf`), every level of one (#2610) or a number of levels
+ * (#2984, `timedReducedSkillsOf`), and a level of each its own text makes it lose (#2837, `skillsLostOf`). None for a
+ * card that is not on the table.
  */
 export function skillLevelsOnTableOf(table: TableState, id: string): string[] {
   const card = findInstanceAnywhere(table, id)?.instance;
   if (!card) return [];
   const { view } = tableReadOf(table);
-  if (timedSkillLossOf(view, id) || skillsLostBySelf(view, modifierCardOf(card))) return [];
+  if (skillsLostBySelf(view, modifierCardOf(card))) return [];
+  const keptOnly = timedSkillsKeptOf(view, id);
   const lost = timedLostSkillsOf(view, id).map((k) => k.toLowerCase());
   const levels = [...skillLevelsOf(card.card?.skills), ...skillsGainedOf(view, modifierCardOf(card)), ...timedSkillsOf(view, id)];
   return withoutReducedLevels(
-    levels.filter((k) => !lost.includes(k.toLowerCase())),
+    levels.filter((k) => !lost.includes(k.toLowerCase()) && (!keptOnly || keptOnly.includes(k))),
     [...skillsLostOf(view, modifierCardOf(card)), ...timedReducedSkillsOf(view, id)],
   );
 }
@@ -451,6 +453,10 @@ export function skillLevelsOnTableOf(table: TableState, id: string): string[] {
 /** The levels of `skill` the card `id` has on the table now (#2984), as `skillLevelsOnTableOf` reads them. */
 export const skillLevelOnTableOf = (table: TableState, id: string, skill: string): number =>
   skillLevelsOnTableOf(table, id).filter((k) => k.toLowerCase() === skill.toLowerCase()).length;
+
+/** Whether the card `id` has on the table now a skill not of `except` (#3273), one a loss of all skills save those takes. */
+export const losesASkill = (table: TableState, id: string, except: readonly string[] = []): boolean =>
+  skillLevelsOnTableOf(table, id).some((k) => !except.includes(k));
 
 /**
  * The options of the step `step` the hand can pay (#2016), by index: those with at least their count of candidates.
@@ -495,6 +501,8 @@ export const costPayable = (
     const { counts } = opts;
     if (step.kind === 'score') return step.points >= 0 || table.score > 0;
     // Chang Gorkon's Chief of Staff (#2984): "lose 2 Treachery" needs 2 Treachery on the table to lose.
+    // Forra Gegen Unorthodox Theorist (#3273): "lose all his skills (except Honor)" needs a skill to lose.
+    if (step.kind === 'lose' && 'allSkills' in step) return sourceId !== undefined && losesASkill(table, sourceId, step.except);
     if (step.kind === 'lose') return sourceId !== undefined && skillLevelOnTableOf(table, sourceId, step.skill) >= step.level;
     // Ferengi Computer (#2868): with no mission of the title, there is nowhere to place the card.
     if (step.kind === 'place' && step.to.kind === 'beneathMission' && missionSlotTitled(table, step.to.title) < 0) return false;

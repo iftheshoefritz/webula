@@ -2,7 +2,7 @@ import { defineCard } from '../model';
 import { triggered } from '../actionAbilities';
 import { triggerRow } from '../../triggers/model';
 import { stopEachUser } from '../../effectSteps';
-import { atThatMission } from '../../triggers/titles/completion';
+import { atThatMission } from '../../triggers/events/missionCompleted';
 
 // (#2263) A bot dilemma placed on the mission (its pile model, `titles/completionCover.ts`): the completion half is
 // this row, from the mission card's placed cards, at the completed mission only. Mandatory, so no "may". It reads the

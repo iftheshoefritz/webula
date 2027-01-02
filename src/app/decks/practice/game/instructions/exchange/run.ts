@@ -24,7 +24,7 @@ import {
   type ExchangeSide,
   type ExchangeInstruction,
 } from '../../../../../../lib/effectSteps';
-import { underUnfacedOf } from '../../../gameEvents';
+import { underUnfacedOf } from '../../events/dilemmaOvercome';
 import { exchangeCandidatesOf, exchangeMatches, presentPersonnelGroups, type PersonnelCandidateGroup } from '../../../personnelChoice';
 import { beneathMissionCards, discardPileCards } from '../../../orders';
 import type { EffectStepRecord, RecordEntry } from '../../record/entries';

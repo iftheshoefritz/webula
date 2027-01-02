@@ -1,6 +1,6 @@
 import { missions as viewMissions } from '../../tableView';
 import { defineCard } from '../model';
-import { onThisCompleted, completedHaving } from '../../triggers/titles/completion';
+import { onThisCompleted, completedHaving } from '../../triggers/events/missionCompleted';
 
 export default defineCard('Miesiac Purchase Moon', [
   // (#2822) The Acquisition of the personnel involved in the completion, level by level. The card goes beneath the first

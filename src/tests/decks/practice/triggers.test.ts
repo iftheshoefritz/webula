@@ -101,10 +101,11 @@ describe('the game events of a log entry (#1903)', () => {
     expect(untimed(entry({ kind: 'draw', from: 'drawDeck', to: 'hand' }), t)).toEqual([{ kind: 'drew', count: 1 }]);
     // A solo dilemma draw gives no event of its own: 2.c holds once the whole draw is done (#2657, `drawnDilemmasEventOf`).
     expect(untimed(entry({ kind: 'draw', from: 'dilemmaPile', to: 'dilemmaHand' }), t)).toEqual([]);
+    // The turn module's events follow the entry's own (#3303); each keeps its address, the n-th event of its kind.
     expect(untimed(entry({ kind: 'openingHand', count: 7 }), t)).toEqual([
+      { kind: 'drew', count: 7, opening: true },
       { kind: 'turnStarted', turn: 1, first: true },
       { kind: 'segmentStarted', segment: 'playAndDraw' },
-      { kind: 'drew', count: 7, opening: true },
     ]);
   });
 

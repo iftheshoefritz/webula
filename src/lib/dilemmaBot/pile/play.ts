@@ -66,10 +66,26 @@ function groupImmunitiesOf(personnel: PilePersonnel[], { ship }: PileAttempt): G
 
 /**
  * The group of a play (#3189): the attempting personnel, then the captives of the bot's brig, who are out of the attempt
- * until a play frees one into it (`PlayState.join`). With no captive it is `attempt.personnel` itself.
+ * until a play frees one into it (`PlayState.join`), then the personnel aboard the player's ships at the mission, ship by
+ * ship (#3310), out of it until a play exchanges them in (`PlayState.exchange`). With neither it is `attempt.personnel`
+ * itself. The Resolve names a personnel by its index in it.
  */
-const groupOf = (attempt: PileAttempt): PilePersonnel[] =>
-  attempt.botBrig?.length ? [...attempt.personnel, ...attempt.botBrig] : attempt.personnel;
+export const groupOf = (attempt: PileAttempt): PilePersonnel[] =>
+  attempt.botBrig?.length || attempt.aboardShips?.length
+    ? [...attempt.personnel, ...(attempt.botBrig ?? []), ...(attempt.aboardShips ?? []).flatMap((s) => s.personnel)]
+    : attempt.personnel;
+
+/** The index in `attempt.aboardShips` of the ship the group's personnel `k` is aboard (#3310), or -1. */
+export function aboardShipOf(attempt: PileAttempt, k: number): number {
+  let start = attempt.personnel.length + (attempt.botBrig?.length ?? 0);
+  const ships = attempt.aboardShips ?? [];
+  for (let ship = 0; ship < ships.length; ship++) {
+    const end = start + ships[ship].personnel.length;
+    if (k >= start && k < end) return ship;
+    start = end;
+  }
+  return -1;
+}
 
 function profilesOf(attempt: PileAttempt) {
   let profiles = PROFILES.get(attempt);
@@ -126,7 +142,7 @@ export class PlayState {
   /** The picks a random select of the first dilemma returns in place of its roll (#1588), or undefined: a fork takes none. */
   readonly picks?: (count: number, pool: number[], botChoice?: true) => number[];
   /** The player's choice of a `playerChooses` call of the first dilemma (#1593), or undefined: a fork takes none. */
-  readonly chooses?: (count: number, pool: number[]) => number[];
+  readonly chooses?: (count: number, pool: number[], optional?: true) => number[];
   /** The recorded outcomes of the first dilemma's checks (#2059), or undefined: a fork takes none. */
   readonly checks?: (ks: number[]) => boolean[] | undefined;
   /** Whether a response prevented an op of a personnel of the first dilemma (#2076), or undefined: a fork takes none. */
@@ -939,8 +955,83 @@ export class PlayState {
   /** The captives of the bot's brig still out of the attempt (#3189), as indexes of the group, in brig order. */
   captives(): number[] {
     const out: number[] = [];
-    if (this.outside) for (let k = 0; k < this.group.length; k++) if (this.outside[k]) out.push(k);
+    const from = this.attempt.personnel.length;
+    const to = from + (this.attempt.botBrig?.length ?? 0);
+    if (this.outside) for (let k = from; k < to; k++) if (this.outside[k]) out.push(k);
     return out;
+  }
+
+  /**
+   * Alice in Wonderland (#3310): "You may exchange them with an equal number of your personnel aboard your ship at this
+   * mission whose total cost is less than or equal to the total cost of the selected personnel." The player may exchange
+   * the unstopped ones of `selected` for as many personnel aboard one ship (`PileAttempt.aboardShips`) whose total cost
+   * is no higher: those leave the attempt and go aboard, unstopped, and these join it, "The new personnel joins the
+   * mission attempt in progress" (Rulebook v4, Glossary › exchange). Only the player's own choice (`chooses`, while the
+   * first dilemma is faced) exchanges: with none, as in the search and the label, the play declines. With a legal
+   * exchange possible, it records an optional `playerChooses` over the personnel who can be part of one, and `refused`
+   * when the chosen ones make none. Returns whether it exchanged.
+   */
+  exchange(selected: number[]): boolean {
+    const out = selected.filter((k) => this.alive[k]);
+    const n = out.length;
+    const ships = this.attempt.aboardShips ?? [];
+    if (!n || !ships.length || !this.outside) return false;
+    const cost = (k: number) => this.group[k].cost;
+    const total = out.reduce((sum, k) => sum + cost(k), 0);
+    // Each personnel still aboard who is part of a legal exchange: with the n - 1 cheapest others aboard its ship.
+    const aboard = ships.map((_, ship) =>
+      this.group.flatMap((_, k) => (this.outside![k] && aboardShipOf(this.attempt, k) === ship ? [k] : [])),
+    );
+    const pool = aboard.flatMap((ks) =>
+      ks.length < n
+        ? []
+        : ks.filter((k) => {
+            const others = ks
+              .filter((j) => j !== k)
+              .map(cost)
+              .sort((a, b) => a - b);
+            return others.slice(0, n - 1).reduce((sum, c) => sum + c, cost(k)) <= total;
+          }),
+    );
+    if (!pool.length) return false;
+    const chosen: number[] = [];
+    if (this.chooses && this.faced.length === 1)
+      for (const k of this.chooses(n, pool.slice(), true)) if (pool.includes(k) && !chosen.includes(k)) chosen.push(k);
+    const shipOf = (k: number) => aboardShipOf(this.attempt, k);
+    const refused = !chosen.length
+      ? undefined
+      : chosen.length !== n
+        ? `select ${n} personnel to exchange`
+        : chosen.some((k) => shipOf(k) !== shipOf(chosen[0]))
+          ? 'the personnel to exchange must be aboard one ship'
+          : chosen.reduce((sum, k) => sum + cost(k), 0) > total
+            ? `the total cost of the personnel to exchange must be ${total} or less`
+            : undefined;
+    if (this.effects)
+      this.record({ op: 'playerChooses', count: n, pool, ks: chosen.slice(), optional: true, ...(refused ? { refused } : {}) });
+    if (!chosen.length || refused) return false;
+    const ship = shipOf(chosen[0]);
+    for (const k of out) {
+      this.alive[k] = 0;
+      this.present[k] = 0;
+      this.outside[k] = 1;
+      this.live--;
+    }
+    for (const k of chosen) {
+      this.outside[k] = 0;
+      this.alive[k] = 1;
+      this.present[k] = 1;
+      this.live++;
+    }
+    this.dirty = true;
+    if (this.effects) {
+      this.record({ op: 'aboard', ks: out, ship });
+      this.record({ op: 'joinFromShip', ks: chosen.slice(), ship });
+    }
+    this.trace?.(
+      `  exchanges ${out.map((k) => this.name(k)).join(', ')} for ${chosen.map((k) => this.name(k)).join(', ')} aboard ${ships[ship].name}`,
+    );
+    return true;
   }
 
   /**

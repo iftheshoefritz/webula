@@ -1,7 +1,7 @@
 import { defineCard } from '../model';
 import { triggered } from '../actionAbilities';
 import { triggerRow } from '../../triggers/model';
-import { wonInvolvingThis } from '../../triggers/titles/combat';
+import { wonInvolvingThis } from '../../triggers/events/combat';
 
 export default defineCard('Kerla Military Advisor', [
   // (#3062) A "may" whose use cost places him on the bottom of the draw deck, as Malcolm Reed Weapons Expert's order

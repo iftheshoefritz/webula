@@ -11,6 +11,7 @@ import { shuffleArray } from '../deckBuilderUtils';
 import { botPileHasTrigger, type BotPileInfo } from '../../../lib/dilemmaBot/botPiles';
 import type { PileModifiers } from '../../../lib/dilemmaBot/pile/model';
 import { placedFailOf } from '../../../lib/dilemmaBot/pile/placedFail';
+import { modelOf } from '../../../lib/dilemmaBot/pile/registry';
 import type { PileAction, PileSteps, PreventedAction } from '../../../lib/dilemmaBot/pile/resolve';
 import { moveSpanOnceUsed, moveSpanTotal, printedRange, printedSpan } from './shipRange';
 import { drawSpend } from './drawSpend';
@@ -566,6 +567,9 @@ export interface RevealSnapshot {
   // took the snapshot, so its personnel are stopped here: the label and the Resolve play the dilemma with `hooksDone`.
   // Absent: none, and a save from before #2185 plays the hooks as before.
   hooks?: FaceHookStop[];
+  // The player answered the dilemma's own reveal offer (#3309, `revealOfferOf`): destroyed events of the core, or skipped.
+  // The offer is gone, and the Resolve no longer waits on it. Absent: not answered yet.
+  revealOfferTaken?: true;
 }
 
 // A stop of a placed dilemma's 3.g hook (#2185): the placed dilemma, as the bot's pile names it, and the card ids.
@@ -578,12 +582,17 @@ export interface FaceHookStop {
 // `stop` a `setStopped`, `kill` a `move` to the discard pile, `remove` that move and then a
 // `setRemovedFromGame`, `brig` a `move` to the bot's brig, `takeCommand` a `move` to the bot's commanded cards with
 // `commander: 'bot'` (#2450), `holdInCore` a `move` to the core, and
-// `returnToHand` a `move` to the hand, and `topOfDeck` a `move` to the top of the draw deck (#1846).
-export type ResolveOp = 'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'holdInCore' | 'returnToHand' | 'topOfDeck' | 'join';
+// `returnToHand` a `move` to the hand, and `topOfDeck` a `move` to the top of the draw deck (#1846). An exchange (#3310)
+// is an `aboard`, a `move` from the attempt into the crew of the change's `ship`, and a `joinFromShip`, a `move` from that
+// crew into the attempt.
+export type ResolveOp =
+  'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'holdInCore' | 'returnToHand' | 'topOfDeck' | 'join' | 'aboard' | 'joinFromShip';
 
 export interface ResolveChange {
   op: ResolveOp;
   ids: string[];
+  /** The card id of the ship of an exchange (#3310). */
+  ship?: string;
 }
 
 // What the log of a `resolveDilemma` needs beside the changes, as the page computed it: a count of
@@ -661,6 +670,9 @@ export type TableAction =
   // Dessert Disaster (#1847, `replacePickOptionsOf`): the interrupt `cardId` of the hand goes to the
   // discard pile and `to`, a [Stf] personnel of the row, takes the place of `from` in the snapshot's roll.
   | { type: 'replacePick'; cardId: string; from: string; to: string }
+  // The answer to the revealed dilemma's own reveal offer (#3309, `revealOfferOf`): the events `ids` of the core go to the
+  // discard pile, destroyed, and the snapshot marks the offer taken. No ids is the Skip.
+  | { type: 'destroyRevealEvents'; ids: string[] }
   // Turns a double-sided mission over (#765): toggles its `flipped` flag. Does nothing to a
   // mission with no `backimagefile`, or to a card that is not a mission card in its slot.
   | { type: 'flipMission'; id: string }
@@ -846,6 +858,7 @@ export type TableAction =
   // `extraPlacedOnShip` (#2019, `?fixture=orders`) joins the cards placed on the crewed ship after its events.
   // `extraPlacedOnMission` (#2488, `?fixture=voyager`) places each slot's cards on its mission card.
   // `noHand` (#2518, `?fixture=watch-dog`) deals the hand of 7 into the draw deck, so the hand holds only `extraHand`.
+  // `noCore` (#3309, `?fixture=bot-kobayashi`) deals the core's 4 events into the draw deck, so the core holds only `extraCore`.
   | {
       type: 'resetWithPiles';
       cards: CardInstance[];
@@ -862,6 +875,7 @@ export type TableAction =
       extraPlacedOnShip?: CardInstance[];
       extraPlacedOnMission?: { slot: number; cards: CardInstance[] }[];
       noHand?: boolean;
+      noCore?: boolean;
     };
 
 export const FIXTURE_HAND = 7;
@@ -1409,7 +1423,21 @@ export function replacePickOptionsOf(table: TableState): { cardId: string; from:
   });
 }
 
-const RESOLVE_MOVES: Record<Exclude<ResolveOp, 'stop' | 'join'>, Zone> = {
+// The offer of the revealed top card's own reveal (#3309, the model's `revealOffer`): Kobayashi Maru Scenario's "you may
+// destroy any number of events in your core". It stands while the card is the face-up top card with an unanswered,
+// unresolved snapshot on which nothing applied yet, and the core holds an event; the Resolve waits on it. Undefined with
+// none. Read by the model's field, never by a title.
+export function revealOfferOf(table: TableState): { dilemmaId: string; events: CardInstance[] } | undefined {
+  const top = revealedTopCard(table);
+  const snapshot = table.attempt?.revealSnapshot;
+  if (!top || !snapshot || snapshot.dilemmaId !== top.id || snapshot.resolved || snapshot.revealOfferTaken) return undefined;
+  if (snapshot.applied?.length || snapshot.preventedActions?.length || snapshot.preventedBy || snapshot.chosen) return undefined;
+  if (modelOf(String(top.card?.originalName ?? ''))?.revealOffer !== 'destroyCoreEvents') return undefined;
+  const events = table.core.filter((c) => c.card?.type === 'event');
+  return events.length ? { dilemmaId: top.id, events } : undefined;
+}
+
+const RESOLVE_MOVES: Record<Exclude<ResolveOp, 'stop' | 'join' | 'aboard' | 'joinFromShip'>, Zone> = {
   kill: 'discard',
   remove: 'discard',
   brig: 'botBrig',
@@ -1421,11 +1449,19 @@ const RESOLVE_MOVES: Record<Exclude<ResolveOp, 'stop' | 'join'>, Zone> = {
 
 // One op of a `resolveDilemma` on one card (#1587), or the same state when the card is no longer in
 // the attempting row, or is already stopped for a `stop`.
-export function applyResolveChange(state: TableState, op: ResolveOp, id: string): TableState {
+export function applyResolveChange(state: TableState, op: ResolveOp, id: string, ship?: string): TableState {
   const { attempt } = state;
   if (op === 'join') return joinAttemptOf(state, id);
+  if (op === 'joinFromShip') return joinFromShipOf(state, id);
   const card = attempt && attemptingCards(state, attempt.missionIndex, attempt.shipId)?.find((c) => c.id === id);
   if (!card) return state;
+  // Aboard the ship of the exchange (#3310), as it was: an unstopped personnel removed from an attempt is not stopped.
+  if (op === 'aboard') {
+    const found = ship ? findInstanceAnywhere(state, ship) : undefined;
+    if (!found || typeof found.zone === 'string' || found.zone.zone !== 'shipRow' || found.zone.missionIndex !== attempt!.missionIndex)
+      return state;
+    return tableReducer(state, { type: 'move', id, to: { zone: 'crew', shipId: ship! } });
+  }
   if (op === 'stop') return card.stopped ? state : tableReducer(state, { type: 'setStopped', ids: [id], stopped: true });
   // A Resolve plays the bot's pile, so the cause of its take of command is the bot's.
   if (op === 'takeCommand') return takeCommandOf(state, id, 'bot');
@@ -1453,6 +1489,20 @@ function joinAttemptOf(state: TableState, id: string): TableState {
     : { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'awayTeam' };
   const moved = tableReducer(state, { type: 'move', id, to });
   return card.stopped ? tableReducer(moved, { type: 'setStopped', ids: [id], stopped: false }) : moved;
+}
+
+/**
+ * A `joinFromShip` of a Resolve (#3310, Alice in Wonderland's exchange): the player's personnel `id` leaves the crew of a
+ * ship at the attempted mission for the away team, unstopped as it was: "The new personnel joins the mission attempt in
+ * progress" (Rulebook v4, Glossary › exchange). The same state for a card in no crew at that mission, or at a space
+ * attempt, whose group is a crew itself.
+ */
+function joinFromShipOf(state: TableState, id: string): TableState {
+  const { attempt } = state;
+  if (!attempt || attempt.shipId) return state;
+  const inCrew = state.missions[attempt.missionIndex]?.ships.some((s) => (s.crew ?? []).some((c) => c.id === id));
+  if (!inCrew) return state;
+  return tableReducer(state, { type: 'move', id, to: { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'awayTeam' } });
 }
 
 /**
@@ -1713,6 +1763,14 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       const moved = tableReducer(state, { type: 'move', id: event.id, to: 'discard' });
       const attempt = moved.attempt!;
       return { ...moved, attempt: { ...attempt, revealSnapshot: { ...attempt.revealSnapshot!, picks: action.picks } } };
+    }
+
+    case 'destroyRevealEvents': {
+      const offer = revealOfferOf(state);
+      if (!offer || !action.ids.every((id) => offer.events.some((c) => c.id === id))) return state;
+      const moved = [...new Set(action.ids)].reduce((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), state);
+      const attempt = moved.attempt!;
+      return { ...moved, attempt: { ...attempt, revealSnapshot: { ...attempt.revealSnapshot!, revealOfferTaken: true } } };
     }
 
     case 'replacePick': {
@@ -2076,7 +2134,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         state,
       );
       const resolved = action.changes.reduce(
-        (s, change) => change.ids.reduce((t, id) => applyResolveChange(t, change.op, id), s),
+        (s, change) => change.ids.reduce((t, id) => applyResolveChange(t, change.op, id, change.ship), s),
         consumed,
       );
       // The progress (#2059): the dilemma is resolved after its last action, so `facedDilemmaOf`,
@@ -2212,7 +2270,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       const brigEnd = FIXTURE_AWAY_TEAM + FIXTURE_CREW + FIXTURE_BRIG;
       const brig = personnel.slice(FIXTURE_AWAY_TEAM + FIXTURE_CREW, brigEnd);
       const events = action.cards.filter((c) => c.card.type === 'event');
-      const core = events.slice(0, FIXTURE_CORE);
+      const core = action.noCore ? [] : events.slice(0, FIXTURE_CORE);
       const ship = action.cards.find((c) => c.card.type === 'ship');
       // With no ship, nothing is placed on one, and the event stays in the deal.
       const onShip = ship ? events.slice(FIXTURE_CORE, FIXTURE_CORE + FIXTURE_PLACED) : [];

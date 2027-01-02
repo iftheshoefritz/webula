@@ -6,7 +6,7 @@ import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { gameLogText } from '../../../app/decks/practice/gameLogText';
-import { exchangedEventsOf } from '../../../app/decks/practice/gameEvents';
+import { exchangedEventsOf } from '../../../app/decks/practice/game/events/cardVerbs';
 import {
   initialTableState,
   MISSION_SLOTS,

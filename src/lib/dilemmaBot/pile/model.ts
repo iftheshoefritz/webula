@@ -2,6 +2,7 @@ import { RequirementBranch } from '../requirements';
 import { BotPersonnel, LivePartnerProfile, PlayerChoice, Profile, Rand } from '../simulator';
 import type { DilemmaImmunity, FacedImmunityWhen } from '../gains';
 import type { TimingEvent } from '../../cards/model';
+import type { HandPick } from '../../costSteps';
 
 // The model of a dilemma pile for the dilemma bot (#1320). It models any title as an entry of a registry,
 // so the bot can play the Chula pile of #1282 and the Championship piles.
@@ -203,6 +204,13 @@ export interface PileAttempt {
    * dilemma lab, the pilots' scenarios and the Chula pile.
    */
   botBrig?: PilePersonnel[];
+  /**
+   * The player's side (#3310): at a planet attempt, the unstopped personnel aboard each of the player's ships at the
+   * attempted mission, by ship, each read as a captive is, with no gain of the attempt. They follow the captives in the
+   * play's group, out of the attempt until a play exchanges them in (`PlayState.exchange`, Alice in Wonderland). Absent:
+   * none, as in the dilemma lab, the search's own attempts and the Chula pile.
+   */
+  aboardShips?: { name: string; personnel: PilePersonnel[] }[];
   /**
    * The equipment of the attempt, each with its keywords lowercased, for example `['hand weapon']`
    * (Center of Attention, Rogue Borg Ambush). Absent: none.
@@ -448,6 +456,12 @@ export type PlayEffect = {
      * mission attempt"): `ks` index the play's group, the captives after `attempt.personnel`.
      */
     | { op: 'join'; ks: number[] }
+    /**
+     * An exchange with personnel aboard a ship (#3310, Alice in Wonderland): `aboard` takes `ks` out of the attempt and
+     * aboard the ship, and `joinFromShip` brings `ks` from its crew into the attempt. `ship` indexes
+     * `PileAttempt.aboardShips`.
+     */
+    | { op: 'aboard' | 'joinFromShip'; ks: number[]; ship: number }
     | { op: 'returnsToPile' }
     /** `to`: where it goes (#2191), the core when absent. */
     | { op: 'notPlacedUnder'; where: string; to?: DilemmaPlacement }
@@ -469,7 +483,19 @@ export type PlayEffect = {
      * personnel (`playerChoice`, Chula: Pick One to Save Two), which the table cannot make (#1588). `exclude` marks
      * the personnel the player leaves out of a selection (#2690, `excludeThenBotChooses`), which feeds no action.
      */
-    | { op: 'playerChooses'; count?: number; pool?: number[]; ks?: number[]; exclude?: true }
+    | {
+        op: 'playerChooses';
+        count?: number;
+        pool?: number[];
+        ks?: number[];
+        exclude?: true;
+        /**
+         * A choice the player may decline (#3310, `PlayState.exchange`): no personnel chosen is the decline. `refused`:
+         * why the personnel chosen make no legal choice, so the play declined it.
+         */
+        optional?: true;
+        refused?: string;
+      }
     /**
      * A call of `botChooses` (#2435): the opponent's choice of `count` personnel from the live candidates `pool`, and
      * the `ks` it chose. No action of the Resolve: what the choice feeds is. It names the pool a choice draws from.
@@ -501,9 +527,10 @@ export interface PlayContext {
   /**
    * The player's choice (#1593): the indexes a `playerChooses` call of the first dilemma's own play returns
    * in place of the model's pick, from the `count` it asks and its live candidates `pool`. Absent: the model
-   * picks. A fork never takes it. The search and the label never set it.
+   * picks. A fork never takes it. The search and the label never set it. `optional` (#3310): a choice the player may
+   * decline, which takes every chosen personnel of the pool, however many, so the play can refuse a wrong number.
    */
-  chooses?: (count: number, pool: number[]) => number[];
+  chooses?: (count: number, pool: number[], optional?: true) => number[];
   /**
    * The recorded outcome of a `check` of the first dilemma's own play (#2059), in call order: which of
    * `ks` met it, as a Resolve already applied it, or undefined for a check the play computes. A re-play
@@ -629,6 +656,21 @@ export interface DilemmaModel {
    * dilemma's own play applies it for the rest of the attempt in which it is faced (`raiseRequirements`).
    */
   raisesRequirements?: RequirementRaise;
+  /**
+   * What the player may do when it is revealed, before its Resolve (#3309): `'destroyCoreEvents'`, destroy any number of
+   * the events in their core (Kobayashi Maru Scenario). A field and not a play: the table offers it at the reveal and holds
+   * the Resolve until the player destroys or skips (`revealOfferOf`), and the Resolve then reads the core as it stands.
+   * The bot's search and its label read the core as it is and do not predict the destroy.
+   */
+  revealOffer?: 'destroyCoreEvents';
+  /**
+   * While it lies in the player's core in a bot game, what each use of a prevent of a dilemma's pending stop by a card
+   * the player owns costs on top of its own cost (#3289, Ki-ty-ha's "you must discard a card from hand to prevent that
+   * stop"): a discard of these cards from hand. Each copy in the core adds its own. A field and not a hook, as
+   * `raisesRequirements` is: the table reads it where it reads an offer's use cost (`triggerUseCostOf`), where no
+   * `PlayState` exists.
+   */
+  preventStopCost?: HandPick;
   play: (state: import('./play').PlayState) => void;
 }
 
@@ -713,7 +755,8 @@ export interface PlacedAttemptBegins {
  * cost, or with no one left), in placement order. Its random `select` of the first dilemma takes the kept roll
  * (`picks`), and its records are actions of the faced dilemma's Resolve after the overcome. `turn.end` (#2191) is no
  * step of an attempt: the practice table reads it, for each bot dilemma placed on the player's table at the end of the
- * player's turn (`PlacedTurnEndHook`).
+ * player's turn (`PlacedTurnEndHook`). `cards.placed` (#3290) is no step of an attempt either: the table reads it for each
+ * bot dilemma in the player's core as a card effect places a dilemma beneath a mission (`PlacedBeneath`).
  */
 export interface PlacedHooks {
   /**
@@ -733,6 +776,34 @@ export interface PlacedHooks {
   /** 5.c, a failed attempt at the mission (#2198): the table fails it, so no play runs, and the hook acts on the fail. */
   'attempt.failed'?: (fail: PlacedFail, copies: number) => void;
   'turn.end'?: PlacedTurnEndHook;
+  /**
+   * A card effect places a dilemma beneath one of the player's missions, outside any mission attempt (#3290): a bot's
+   * dilemma in the player's core, once per copy, in core order (`placedBeneathReturnsOf`). The hook names the id of the
+   * dilemma beneath that mission the bot returns to the bottom of its dilemma pile, face up, or none. The table applies
+   * it right after the effect, in the effect's own entry. A dilemma overcome in an attempt is no such place.
+   */
+  'cards.placed'?: (placed: PlacedBeneath) => string | undefined;
+}
+
+/** A dilemma beneath a mission, as a `cards.placed` hook reads it (#3290): its instance id, title and printed cost. */
+export interface PlacedBeneathDilemma {
+  id: string;
+  title: string;
+  cost: number;
+}
+
+/**
+ * A dilemma a card effect placed beneath the player's mission (#3290), as the `cards.placed` hook of a bot's dilemma in
+ * the player's core reads it: the dilemma just placed, the others beneath that mission as the copies before this one
+ * left them, the copies of a title in the bot's dilemma pile (the bot counts its own titles, never reads their order),
+ * and a random pick the table rolled, so the hook stays deterministic.
+ */
+export interface PlacedBeneath {
+  mission: string;
+  placed: PlacedBeneathDilemma;
+  others: PlacedBeneathDilemma[];
+  pileCopies(title: string): number;
+  pick<T>(pool: readonly T[]): T;
 }
 
 /** A card of the player's table or hand, as a `turn.end` hook reads it (#2191): its instance id and its name. */

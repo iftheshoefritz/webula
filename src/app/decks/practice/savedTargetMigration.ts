@@ -14,48 +14,39 @@
 import { triggerRowsOf } from '../../../lib/triggers';
 import { STEP_OF_EVENT, type GameEvent, type GameEventSegment } from '../../../lib/triggers/model';
 import { cardDisplayName } from '../../../lib/cardCount';
+import { continuedEventsOf, resolvedEvents, revealedEvent } from './gameEvents';
 import {
-  aboutToPlayEvents,
-  attemptEvent,
-  chosenEvent,
-  combatEventsOf,
-  completedEvent,
-  continuedEventsOf,
+  endedOvercomeEvents,
+  exchangedOvercomeEvents,
+  movedOvercomeEvents,
+  resolvedOvercomeEvents,
+  unrevealedOvercomeEvents,
+} from './game/events/dilemmaOvercome';
+import {
   costHandDiscards,
-  costKills,
   costTopDiscards,
   damageRemovedEventsOf,
   discardPileEventsOf,
   downloadedEventsOf,
-  drewEventsOf,
-  endedOvercomeEvents,
   exchangedEventsOf,
-  exchangedOvercomeEvents,
-  failedEvents,
-  insteadKilled,
   insteadRemoved,
-  insteadStopped,
-  interruptPlayedEvents,
-  movedOvercomeEvents,
-  placedDilemmaKills,
   placedEventsOf,
-  playedEvents,
   removedFromGameEventsOf,
-  resolvedEvents,
-  resolvedOvercomeEvents,
   returnedEventsOf,
-  revealedEvent,
   shownEventsOf,
   shuffledEventsOf,
   skillGainedEventsOf,
   skillGainedOf,
-  stoppedByPlayer,
-  stoppedEventsOf,
   takenEventsOf,
-  unrevealedOvercomeEvents,
-  withAttemptInProgress,
-} from './gameEvents';
-import { namedCard, namedCards, names, onTable } from './game/events/shared';
+} from './game/events/cardVerbs';
+import { failedEvents } from './game/events/attemptEnd';
+import { attemptEvent, chosenEvent } from './game/events/attemptStart';
+import { combatEventsOf } from './game/events/combat';
+import { drewEventsOf } from './game/events/draw';
+import { costKills, insteadKilled, insteadStopped, placedDilemmaKills, stoppedEventsOf } from './game/events/personnelRemoved';
+import { aboutToPlayEvents, interruptPlayedEvents, playedEvents } from './game/events/play';
+import { completedEvent } from './game/events/missionCompleted';
+import { namedCard, namedCards, names, onTable, stoppedByPlayer, withAttemptInProgress } from './game/events/shared';
 import { shipMovedEvents } from './game/events/shipMoved';
 import {
   costRecordStopped,

@@ -1,7 +1,7 @@
 import { defineCard } from '../model';
 import { download, shuffle } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
-import { firstTurn } from '../../triggers/titles/turnStart';
+import { firstTurn } from '../../triggers/events/turn';
 import { triggered } from '../actionAbilities';
 import { anyOpponentHasHadTurn } from '../../tableView';
 

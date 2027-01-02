@@ -5,7 +5,7 @@ import { GameState, initialGameState, type GameAction } from '../../../app/decks
 import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/game/pending';
 import { isEffectStepRecord } from '../../../app/decks/practice/game/record/entries';
 import { turnCharges, turnMissionFactsOf } from '../../../app/decks/practice/game/record/facts';
-import { discardPileEventsOf, placedEventsOf } from '../../../app/decks/practice/gameEvents';
+import { discardPileEventsOf, placedEventsOf } from '../../../app/decks/practice/game/events/cardVerbs';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { playPlacesOf } from '../../../app/decks/practice/playPlaces';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';

@@ -24,7 +24,7 @@
 //   (3.h) until it leaves the top of the stack, "until the end of step 4.a";
 // - `checkingRequirements`: the stack of an attempt in `'face'` is empty, "it is time to complete the mission" (5),
 //   and "(When/While) … checking … mission requirements" text may be used until the end of the attempt (5.b). Its
-//   responses answer `checkingRequirementsEventOf` (`gameEvents.ts`, #2672), at the step `attempt.checkingRequirements`,
+//   responses answer `checkingRequirementsEventOf` (`game/events/attemptEnd.ts`, #2672), at the step `attempt.checkingRequirements`,
 //   which no entry gives, so the step read here stays the last one an entry reached.
 // - `inCombat`: a combat a card's text began (#2649, Other Important Rules › Combat, pp. 13–14) is in progress, from its
 //   begin until its end stops the personnel involved, read from the records of the effect in progress
@@ -36,7 +36,8 @@
 
 import type { Span, TimingEvent } from '../../../lib/cards/model';
 import { stepOfEvent, type GameEvent } from '../../../lib/triggers/model';
-import { aboutToDrawEventOf, drawnDilemmasEventOf, gameEventsOf } from './gameEvents';
+import { gameEventsOf } from './gameEvents';
+import { aboutToDrawEventOf, drawnDilemmasEventOf } from './game/events/attemptStart';
 import type { RecordEntry } from './game/record/entries';
 import { effectiveRecord } from './game/record/facts';
 import { combatsInProgressOf } from './game/combat';
@@ -95,13 +96,15 @@ export function spansOf(table: TableState): SpanHold[] {
 export const spanHolds = (spans: readonly SpanHold[], span: Span | undefined): boolean =>
   span === undefined || spans.some((s) => s.span === span);
 
-// The step an entry's events reached: its last event's, but for a change of segment that comes with another event,
-// which is the step (the next turn ends a segment and starts the next after `turn.start`; the discard segment starts
-// before `turn.end`).
+// The step an entry's events reached, whatever the place of the turn events among them (#3303): `turn.end` when the
+// entry ended the turn; else its last event's, but for a change of segment or the start of the turn that comes with
+// another event, which is the step (the opening hand's draw is `cards.drawn`, though it starts the first turn).
 function stepOfEvents(events: GameEvent[]): TimingEvent | null {
   const steps = events.map(stepOfEvent);
+  if (steps.includes('turn.end')) return 'turn.end';
   const main = steps.filter((s) => s !== 'segment.started' && s !== 'segment.ended');
-  return (main.length ? main : steps).at(-1) ?? null;
+  const acts = main.filter((s) => s !== 'turn.start');
+  return (acts.length ? acts : main.length ? main : steps).at(-1) ?? null;
 }
 
 /**

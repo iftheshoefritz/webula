@@ -2,7 +2,7 @@ import { defineCard } from '../model';
 import { eachPlayerDraws } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
 import { triggered } from '../actionAbilities';
-import { firstTurn } from '../../triggers/titles/turnStart';
+import { firstTurn } from '../../triggers/events/turn';
 import { commands } from '../../tableView';
 
 // The BP copy shares this definition, by its card title. The card stays in the hand; in a bot game the bot's draw has

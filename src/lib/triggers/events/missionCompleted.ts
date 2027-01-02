@@ -1,13 +1,50 @@
-// The helpers of the completion triggers (#1903): "When you complete a mission, … score N points." The rows are in
-// the card definitions (`src/lib/cards/`, #1999).
+// The data half of the completion of a mission (#3298, batch 5 of #3184): the shape and the spec of `missionCompleted`,
+// step 5.d of an attempt (Glossary › attempting missions, p. 16), and the filters and the row builders of the
+// "When you complete a mission, …" rows (#1903, #2822). The game half, the reader of the log, is
+// `src/app/decks/practice/game/events/missionCompleted.ts`. A new filter changes this file and the card definition that
+// uses it; a new fact on an event changes this file's shape and the game half's reader.
+//
+// - `missionCompleted`: the slot, its quadrant, its type and its requirements, and the personnel involved; the cover of
+//   the completion (#2262), and, during an attempt there, how many personnel it began with and who became stopped in it.
+//
+// The rows are in the card definitions (`src/lib/cards/`, #1999); the filters name no card.
 
 import { downloadTakes, score, type DownloadTest, type Instruction } from '../../effectSteps';
 import { SKILL_INDEX } from '../../dilemmaBot/requirements';
-import { personnel } from '../../tableView';
+import { personnel, viewCardTitleOf } from '../../tableView';
 import type { TableView, ViewMission, ViewShip, ViewTableCard } from '../../tableView';
 import { triggered } from '../../cards/actionAbilities';
 import type { AbilityInput } from '../../cards/model';
-import { triggerRow, type GameEventOf, type TriggerEvent, type TriggerExtra, type TriggerSource } from '../model';
+import type { GameEventOf, SkillUse, TriggerEvent, TriggerExtra, TriggerSource } from '../model';
+import { triggerRow } from '../rows';
+import type { EventSpec } from './contract';
+
+/** The shape of the family, the row of `EventBodyOf` (`index.ts`). */
+export interface MissionCompletedEventBodyOf {
+  missionCompleted: {
+    kind: 'missionCompleted';
+    missionIndex: number;
+    quadrant: string;
+    type: string;
+    requirements: string;
+    involved: string[];
+    // The cover of the completion (#2262): who used which skills to meet the requirements, and the index of the met
+    // branch among `parseRequirementBranches(requirements)` when there is more than one. Absent: an entry from before.
+    usedSkills?: SkillUse[];
+    branch?: number;
+    // (#2643) A completion during an attempt there: how many unstopped personnel the attempt began with (1.b of
+    // Glossary › attempting missions, p. 16). Absent: no attempt, or an entry from before.
+    began?: number;
+    // (#2671) A completion during an attempt there: the ids of the player's personnel who became stopped during that
+    // attempt, stopped at its end and not as it began. Absent: no attempt, or an entry from before.
+    stoppedDuring?: string[];
+  };
+}
+
+/** Its spec: step 5.d, no subject, and the completed mission. */
+export const missionCompletedSpecs: { missionCompleted: EventSpec<GameEventOf<'missionCompleted'>> } = {
+  missionCompleted: { step: 'mission.completed', subjects: () => [], missionIndex: (e) => e.missionIndex },
+};
 
 // A mission whose keywords hold "Nebula." (#1904).
 export const isNebula = (m: ViewMission | undefined): boolean =>
@@ -69,6 +106,16 @@ export const completedHaving =
     personnel(context.view, { unstopped: false })
       .filter((p) => event.involved.includes(p.id))
       .reduce((n, p) => n + (p.skills?.[SKILL_INDEX[skill]] ?? 0), 0) >= count;
+
+/**
+ * "When a player completes a mission involving that named personnel" (#3276, Singular Purpose): a personnel involved has
+ * the card title the source named (`ViewCard.named`), in any case (Glossary › naming cards, p. 18), at any mission. A
+ * source that named nothing matches nothing.
+ */
+export const completedInvolvingNamed: NonNullable<TriggerEvent<'missionCompleted'>['where']> = (event, { view, source }) => {
+  const named = source?.named?.toLowerCase();
+  return !!named && personnel(view, { unstopped: false }).some((p) => event.involved.includes(p.id) && viewCardTitleOf(p) === named);
+};
 
 /**
  * "…, if this ship is at that mission and …" (#2942): the source is a ship of the completed mission's ship row whose

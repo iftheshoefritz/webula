@@ -1,6 +1,16 @@
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { eventModuleOf, eventModules } from '../../../app/decks/practice/game/events';
+import { attemptEndModule } from '../../../app/decks/practice/game/events/attemptEnd';
+import { attemptStartModule } from '../../../app/decks/practice/game/events/attemptStart';
+import { cardVerbsModule } from '../../../app/decks/practice/game/events/cardVerbs';
+import { combatModule } from '../../../app/decks/practice/game/events/combat';
+import { dilemmaOvercomeModule } from '../../../app/decks/practice/game/events/dilemmaOvercome';
+import { drawModule } from '../../../app/decks/practice/game/events/draw';
+import { missionCompletedModule } from '../../../app/decks/practice/game/events/missionCompleted';
+import { personnelRemovedModule } from '../../../app/decks/practice/game/events/personnelRemoved';
+import { playModule } from '../../../app/decks/practice/game/events/play';
 import { shipMovedModule } from '../../../app/decks/practice/game/events/shipMoved';
+import { turnModule } from '../../../app/decks/practice/game/events/turn';
 import { unmovedEvents } from '../../../app/decks/practice/game/events/unmoved';
 import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
@@ -78,17 +88,30 @@ describe('the game half of shipMoved (#3257)', () => {
 });
 
 describe('the registry of the game halves of the event kinds (#3257)', () => {
-  it('holds unmoved first, then the moved kinds', () => {
-    expect(eventModules()).toEqual([unmovedEvents, shipMovedModule]);
+  it('holds the completion first, then unmoved, then the moved kinds', () => {
+    expect(eventModules()).toEqual([
+      missionCompletedModule,
+      unmovedEvents,
+      dilemmaOvercomeModule,
+      attemptStartModule,
+      attemptEndModule,
+      personnelRemovedModule,
+      playModule,
+      drawModule,
+      turnModule,
+      shipMovedModule,
+      combatModule,
+      cardVerbsModule,
+    ]);
   });
 
   it('gives no module for a kind not moved yet, nor for a name that is no kind', () => {
-    expect(eventModuleOf('played')).toBeUndefined();
-    expect(eventModuleOf('toString' as 'played')).toBeUndefined();
+    expect(eventModuleOf('dilemmaRevealed')).toBeUndefined();
+    expect(eventModuleOf('toString' as 'dilemmaRevealed')).toBeUndefined();
   });
 
   // Before #3257 the ship's move came before the change of segment; its address, the first `shipMoved`, is the same.
-  it("joins a move's events with the ship moved after unmoved's, the change of segment included", () => {
+  it("joins a move's events with the ship moved after the change of segment", () => {
     expect(gameEventsOf(moveEntry(), table).map((e) => e.kind)).toEqual(['segmentEnded', 'segmentStarted', 'shipMoved']);
   });
 });

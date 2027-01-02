@@ -93,6 +93,16 @@ const oldConsumeTitles = (table: TableState) => [
 function oldPileTableInputOf(table: TableState, missionIndex: number, shipId?: string): PileTableInput {
   const slot = table.missions[missionIndex];
   const ship = slot?.ships.find((s) => s.id === shipId);
+  // At a planet attempt (#3310), the unstopped personnel of each crew at the mission, read straight from the ships.
+  const aboardShips = shipId
+    ? []
+    : (slot?.ships ?? [])
+        .map((s) => ({
+          id: s.id,
+          name: String(s.card?.originalName ?? ''),
+          crew: (s.crew ?? []).filter((c) => c.card?.type === 'personnel' && !c.stopped).map((c) => ({ card: c.card, id: c.id })),
+        }))
+        .filter((s) => s.crew.length);
   return {
     cards: (attemptingCards(table, missionIndex, shipId) ?? []).map((c) => ({
       ...c,
@@ -128,6 +138,7 @@ function oldPileTableInputOf(table: TableState, missionIndex: number, shipId?: s
     ...(table.botPile?.affiliations ? { botAffiliations: table.botPile.affiliations } : {}),
     ...(table.botPile?.missions ? { botMissions: table.botPile.missions } : {}),
     ...(table.botPile?.songCards ? { botSongCards: table.botPile.songCards } : {}),
+    ...(aboardShips.length ? { aboardShips } : {}),
   };
 }
 

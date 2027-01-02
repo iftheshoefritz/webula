@@ -6,7 +6,7 @@ import { GameAction, GameState, initialGameState } from '../../../app/decks/prac
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { runPlace } from '../../../app/decks/practice/game/instructions/place';
 import { gameLogText } from '../../../app/decks/practice/gameLogText';
-import { placedEventsOf } from '../../../app/decks/practice/gameEvents';
+import { placedEventsOf } from '../../../app/decks/practice/game/events/cardVerbs';
 import { playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
 import { cardDefinitionOf } from '../../../lib/cards';
 import type { PlaceInstruction } from '../../../lib/effectSteps';

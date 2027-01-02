@@ -1,7 +1,7 @@
 import { addToCombatTotal } from '../../effectSteps';
 import { defineCard } from '../model';
 import { triggerRow } from '../../triggers/model';
-import { inCombatInvolving } from '../../triggers/titles/combat';
+import { inCombatInvolving } from '../../triggers/events/combat';
 import { triggered } from '../actionAbilities';
 
 // I.K.S. Lukara (#3067): a "may" row of the ship on the table, on the span `inCombat`, as Vision of Violence's, while a

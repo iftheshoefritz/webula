@@ -17,7 +17,7 @@ import {
 } from '../../../app/decks/practice/triggers';
 import { TriggerOffers } from '../../../app/decks/practice/TriggerOffers';
 import { triggerRowsOf } from '../../../lib/triggers';
-import { firstTurnEnding } from '../../../lib/triggers/titles/turnEnd';
+import { firstTurnEnding } from '../../../lib/triggers/events/turn';
 import { cardData } from '../../fixtures/botFixtureTables';
 
 // Issue #2189: the mandatory clauses of the end of the turn, a flip of the source mission, the facts of this turn, and

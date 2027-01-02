@@ -3,7 +3,7 @@ import { commands } from '../../tableView';
 import { defineCard } from '../model';
 import { nameCard, namedCannotUseUntilTurnEnd, topOnThis } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
-import { executeOrdersStarts } from '../../triggers/titles/turnStart';
+import { executeOrdersStarts } from '../../triggers/events/turn';
 import { whenPlayed } from '../effectAbilities';
 import { triggered } from '../actionAbilities';
 import { modifier, PLAYED } from '../modifierAbilities';

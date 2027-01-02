@@ -220,6 +220,19 @@ describe('Kobayashi Maru Scenario', () => {
   it('kills nobody with only Ritual events in the core', () => {
     expect(resolve('Kobayashi Maru Scenario', four(), { core: core.slice(0, 1) }).r).toMatchObject({ resolvable: true, changes: [] });
   });
+
+  // #3309: the table offers the destroy at the reveal, by the model's field, and the Resolve reads the core after it.
+  it('declares the destroy of events of the core as its reveal offer, with no gap left', () => {
+    const model = REGISTRY.get('Kobayashi Maru Scenario')!;
+    expect(model.revealOffer).toBe('destroyCoreEvents');
+    expect(model.gap).toBeUndefined();
+  });
+
+  it('counts 0 once the two non-Ritual events left the core, and kills nobody', () => {
+    const left = core.filter((c) => c.originalName !== 'Plain One' && c.originalName !== 'Plain Two');
+    expect(setup(four(), { core: left }).attempt.table.coreNonRitualEvents).toBe(0);
+    expect(resolve('Kobayashi Maru Scenario', four(), { core: left }).r).toMatchObject({ resolvable: true, changes: [] });
+  });
 });
 
 describe('Jailbreak', () => {

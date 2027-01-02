@@ -2,7 +2,7 @@ import { defineCard } from '../model';
 import { triggered } from '../actionAbilities';
 import { downloadEach, shuffle } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
-import { firstTurn } from '../../triggers/titles/turnStart';
+import { firstTurn } from '../../triggers/events/turn';
 
 export default defineCard('Kreetassa Perform Intricate Ritual', [
   // A download goes to the hand (Play and Draw Cards › Important Game Terms, p. 9), and the card text then places

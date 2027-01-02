@@ -94,7 +94,7 @@ import {
   facedSelectionsOf,
   timedLostSkillsOf,
   timedReducedSkillsOf,
-  timedSkillLossOf,
+  timedSkillsKeptOf,
   timedSkillsOf,
   timedSpeciesOf,
   withoutReducedLevels,
@@ -160,9 +160,10 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
             ...live.cards.filter((c) => c.card?.type !== 'personnel'),
           ],
           ...captivesAtReveal(table, snapshot, live),
+          ...aboardAtReveal(table, snapshot, live),
         }
       : live;
-  const { attempt: pile, personnelIds } = pileAttemptOf(input);
+  const { attempt: pile, personnelIds, shipIds } = pileAttemptOf(input);
   // What earlier Resolves left (#1597): as the snapshot kept them when it is for the top card, so the
   // card's own Resolve does not count again, and the attempt's otherwise.
   const kept = snapshot?.dilemmaId === top.id ? snapshot.modifiers : attempt.modifiers;
@@ -196,6 +197,7 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
     // The spend in effect: the bot's, as a 2.a response may have changed it (#2151).
     attempt: attempt.botSpend !== undefined ? { ...costed, spend: attempt.spend } : costed,
     personnelIds,
+    shipIds,
     revealed: (at === -1 ? revealedIds : revealedIds.slice(0, at)).map((id) => findInstanceAnywhere(table, id)?.instance.card),
     rest: dilemmaStack.slice(1).map((c) => c.card),
   };
@@ -214,6 +216,26 @@ function captivesAtReveal(table: TableState, snapshot: RevealSnapshot, live: Pil
     });
   const botBrig = [...freed, ...(live.botBrig ?? []).filter((c) => !c.id || (!facing.has(c.id) && !freed.some((f) => f.id === c.id)))];
   return { botBrig };
+}
+
+// The personnel aboard the ships at the mission as the reveal of the snapshot's dilemma found them (#3310): one its
+// Resolve already brought into the row (an applied `joinFromShip`) is aboard its ship still, first, and a personnel of the
+// snapshot, as one it placed aboard, is none, so a press of a part of the list replays the dilemma as it was revealed.
+function aboardAtReveal(table: TableState, snapshot: RevealSnapshot, live: PileTableInput): Pick<PileTableInput, 'aboardShips'> {
+  const joined = (snapshot.applied ?? []).filter((a) => a.op === 'joinFromShip');
+  if (!joined.length && !live.aboardShips?.length) return {};
+  const facing = new Set(snapshot.personnel.map((p) => p.id));
+  const aboardShips = (live.aboardShips ?? []).map((s) => {
+    const back = joined
+      .filter((a) => a.ship === s.id)
+      .flatMap((a) => a.ids)
+      .flatMap((id) => {
+        const found = findInstanceAnywhere(table, id)?.instance;
+        return found ? [{ card: found.card, id }] : [];
+      });
+    return { ...s, crew: [...back, ...s.crew.filter((c) => !c.id || (!facing.has(c.id) && !back.some((b) => b.id === c.id)))] };
+  });
+  return { aboardShips };
 }
 
 // The standing changes of the selections of the faced dilemma `card` (#2827, `FacedSelection`), from each unstopped
@@ -349,7 +371,8 @@ export type BotResolve =
       pending?: boolean;
       // The personnel the player may choose from while pending (#2250), the pools of the short `playerChooses`
       // calls: the kept roll of a random selection, or the personnel a requirement allows. The leaned attempt's
-      // choice carousel holds them. Absent when not pending.
+      // choice carousel holds them. Absent when not pending, but for a choice the player may decline (#3310, an
+      // exchange), which the Resolve does not wait for.
       candidates?: string[];
       // The bot's label after the player's exclusion (#2690), from the rest. Absent while pending.
       label?: string;
@@ -505,9 +528,14 @@ function botResolveWithActionsOf(
     };
   }
   const row = table.attempt ? attemptingCards(table, table.attempt.missionIndex, table.attempt.shipId) : null;
-  const rowPersonnel = new Set((row ?? []).filter((c) => c.card?.type === 'personnel').map((c) => c.id));
+  // The personnel of the row, and those aboard the ships at the mission (#3310) an exchange may bring in.
+  const rowPersonnel = new Set([
+    ...(row ?? []).filter((c) => c.card?.type === 'personnel').map((c) => c.id),
+    ...aboardIdsOf(play.attempt, play.personnelIds),
+  ]);
   const resolve = pileResolveOf(play.top.card, play.attempt, {
     personnelIds: play.personnelIds,
+    shipIds: play.shipIds,
     snapshotIds: snapshot.personnel.map((p) => p.id),
     where: (id) => resolveWhereOf(table, id),
     revealed: play.revealed,
@@ -532,6 +560,7 @@ function botResolveWithActionsOf(
     notes,
     ...(resolve.steps ? { steps: resolve.steps } : {}),
     ...(resolve.pending ? { pending: true, candidates: resolve.pending.candidates } : {}),
+    ...(resolve.optional ? { candidates: resolve.optional.candidates } : {}),
     ...(resolve.label ? { label: resolve.label } : {}),
     ...(resolve.modifiers ? { modifiers: resolve.modifiers } : {}),
     ...(resolve.modifiersClause ? { modifiersClause: resolve.modifiersClause } : {}),
@@ -552,6 +581,13 @@ function botResolveWithActionsOf(
     ...(resolve.actions ? { actions: resolve.actions } : {}),
     ...(resolve.branchPicks ? { branchPicks: resolve.branchPicks } : {}),
   };
+}
+
+// The card ids of the personnel aboard the ships of `attempt` (#3310), which follow the attempting personnel and the
+// captives in the play's group.
+function aboardIdsOf(attempt: PileAttempt, personnelIds: ReadonlyArray<string | undefined>): string[] {
+  const from = attempt.personnel.length + (attempt.botBrig?.length ?? 0);
+  return personnelIds.slice(from).filter((id): id is string => !!id);
 }
 
 // The roll of an "if you cannot" branch (#2077): the snapshot's kept roll with each random select past it rolled with
@@ -693,6 +729,9 @@ export function botResolveSplitOf(
     ...(whole.returned ? { returned: whole.returned } : {}),
   };
   const fresh = applied.length === 0;
+  // The personnel an exchange brings in (#3310), the player's optional choice: a press that stops before the end records
+  // them on the snapshot, so the next press exchanges the same ones.
+  const exchanged = snapshot.chosen ? [] : rest.flatMap((a) => (a.op === 'joinFromShip' ? a.ids : []));
   const partOf = (at: TableState, part: PileAction[], first: boolean, last: boolean): ResolveDilemmaAction => {
     const r = reconcile(part, { where: (id) => resolveWhereOf(at, id), snapshotIds: first ? untargeted : [] });
     return {
@@ -705,6 +744,7 @@ export function botResolveSplitOf(
       ...(first && whole.modifiers ? { modifiers: whole.modifiers } : {}),
       ...(first && whole.modifiersClause ? { modifiersClause: whole.modifiersClause } : {}),
       ...(first && whole.consumed ? { consumed: whole.consumed } : {}),
+      ...(first && exchanged.length ? { chosen: exchanged } : {}),
       ...(last ? end : {}),
       actions: part,
       total: whole.total,
@@ -943,22 +983,22 @@ function personnelRowOnTable(
   const target = modifierCardOf(card);
   const gained = [...skillsGainedOf(view, target, NO_OWN_GAINS), ...timedSkillsOf(view, card.id)];
   const printed = String(row.skills ?? '').trim();
-  // A personnel that lost all of its skills for a time (#2399, Stricken Dumb) has none, printed or gained.
-  const lost = timedSkillLossOf(view, card.id);
+  // A personnel that lost all of its skills for a time (#2399, Stricken Dumb) has none, printed or gained, save every
+  // level of each its losses keep (#3273, Forra Gegen's "except Honor").
+  const keptOnly = timedSkillsKeptOf(view, card.id);
   // A skill it lost by name for a time (#2610, Reconfigure) is gone at every level, printed and gained, listed or not.
   const named = timedLostSkillsOf(view, card.id);
   // A number of levels it lost for a time (#2984, Chang Gorkon's Chief of Staff's "lose 2 Treachery"), one each.
   const reduced = timedReducedSkillsOf(view, card.id);
   const kept = (text: string) =>
-    named.length || reduced.length
+    named.length || reduced.length || keptOnly
       ? withoutReducedLevels(
-          skillLevelsOf(text).filter((k) => !named.includes(k)),
+          skillLevelsOf(text).filter((k) => !named.includes(k) && (!keptOnly || keptOnly.includes(k))),
           reduced,
         ).join(' ')
       : text;
-  const skills = lost
-    ? { skills: '', listedSkills: '' }
-    : gained.length || named.length || reduced.length
+  const skills =
+    keptOnly || gained.length || named.length || reduced.length
       ? { skills: kept([printed, ...gained].filter(Boolean).join(' ')), listedSkills: kept(printed) }
       : {};
   const attributes = Object.fromEntries(PERSONNEL_QUANTITIES.map((q) => [q, attributeOf(view, target, q, NO_OWN_GAINS)]));
@@ -1103,6 +1143,17 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
   const botCommanded = (table.botCommanded ?? []).filter((c) => ownerOf(c) !== 'bot').map((c) => c.card);
   // The bot's captives (#3189): the player's personnel in the bot's brig. A card the bot owns there is no captive of its.
   const botBrig = (table.botBrig ?? []).filter((c) => ownerOf(c) === 'player').map((c) => ({ card: c.card, id: c.id }));
+  // At a planet attempt (#3310), the unstopped personnel aboard the ships at the mission, whom Alice in Wonderland may
+  // exchange for its selection. A space attempt's group is a crew itself.
+  const aboardShips = shipId
+    ? []
+    : (mission?.ships ?? [])
+        .map((s) => ({
+          id: s.id,
+          name: String(s.row?.originalName ?? ''),
+          crew: s.crew.filter((c) => c.type === 'personnel' && !c.stopped).map((c) => ({ card: c.row, id: c.id })),
+        }))
+        .filter((s) => s.crew.length);
   return {
     cards: attemptingViewCards(mission, shipId).map((c) => ({
       id: c.id,
@@ -1153,6 +1204,7 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
     // The cards the bot commands but does not own (#2460), read beside the view, which does not show the bot's hidden zone.
     ...(botCommanded.length ? { botCommanded } : {}),
     ...(botBrig.length ? { botBrig } : {}),
+    ...(aboardShips.length ? { aboardShips } : {}),
   };
 }
 
@@ -1465,6 +1517,8 @@ export interface BotRevealFixture {
   onMission?: string;
   /** A card of the player's hand, by title, that joins the attempted away team before the attempt starts (#2458). */
   joinsAwayTeam?: string;
+  /** Bilana System's crewed ship moves, with its crew, to the attempted away team's mission before the attempt (#3310). */
+  shipAtAwayTeam?: true;
 }
 
 // Each is a `?fixture=<key>` of the page, on the `?fixture=bot` table, in `'face'` with no search: the stack
@@ -1535,6 +1589,15 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // Distraction lies right under it (#2412): the player stops personnel until their costs total 4, which the bot
   // cannot choose, so a flip of it shows "Resolve by hand: …" and the reason in place of the preview and Resolve.
   'bot-resolve-jailbreak': { title: 'Jailbreak', collectorsInfo: '67V009', next: { title: 'Distraction', collectorsInfo: '13C008' } },
+  // Kobayashi Maru Scenario, a dual dilemma of 60S, at Bilana System's crew, with a Ritual event and two other events at
+  // the end of the core (#3309, `PRACTICE_BOT_KOBAYASHI_TSV`): its reveal offers to destroy any of them, and holds the
+  // Resolve until the player destroys or skips. The Resolve then asks for one personnel to be killed per non-Ritual event left.
+  'bot-kobayashi': { title: 'Kobayashi Maru Scenario', collectorsInfo: '67V011' },
+  // Alice in Wonderland, a planet dilemma of 60S that selects 3 at random, at Moab IV's away team, with Bilana System's
+  // crewed ship moved to Moab IV (#3310): the preview offers to exchange the three for three of its crew whose total cost
+  // is no higher ("Stops 3 (or select 3 personnel aboard … to exchange)"), the carousel holds those crew, and Resolve with
+  // none selected stops the three.
+  'bot-alice': { title: 'Alice in Wonderland', collectorsInfo: '67V001', awayTeamSlot: 0, shipAtAwayTeam: true },
   // Hard of Heart, a planet dilemma that selects 2 at random, at Moab IV's away team, with Let's Try That
   // Again in the core and Dessert Disaster in the hand (#1847, `PRACTICE_BOT_SELECT_AGAIN_TSV`), so the preview
   // shows the controls of the kept roll.
@@ -1708,7 +1771,10 @@ export function fixtureBotLabelAttempt(
   // The fixture's card of the hand that joins the attempted away team (#2458), if it has one, before the stops.
   const joinsTitle = awayTeamSlot !== undefined ? fixture?.joinsAwayTeam : undefined;
   const joins = joinsTitle ? table.hand.find((c) => c.card?.originalName?.includes(joinsTitle)) : undefined;
+  // The fixture's crewed ship at the attempted away team's mission (#3310), if it has one.
+  const ship = awayTeamSlot !== undefined && fixture?.shipAtAwayTeam ? table.missions[FIXTURE_SHIP_SLOT]?.ships[0] : undefined;
   const stops = [
+    ...(ship ? [{ type: 'move' as const, id: ship.id, to: { zone: 'shipRow' as const, missionIndex: awayTeamSlot! } }] : []),
     ...(joins
       ? [
           {

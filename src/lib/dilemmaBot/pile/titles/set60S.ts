@@ -26,15 +26,17 @@ const isHost = keywordIs('host');
 
 // ---- Random selections ----
 
+// "You may exchange them with an equal number of your personnel aboard your ship at this mission … If no personnel were
+// exchanged by this dilemma, the selected personnel are stopped." (#3310): the exchange is the player's, offered at the
+// table only; the search and the label see three stops.
 dilemma(
   'Alice in Wonderland',
   P,
   2,
   'random-select',
-  selectRandom(3, (s, sel) => s.stop(sel)),
-  {
-    gap: "the exchange with personnel aboard your ship is the player's, done by hand",
-  },
+  selectRandom(3, (s, sel) => {
+    if (!s.exchange(sel)) s.stop(sel);
+  }),
 );
 
 // No family fits: the bot chooses the parity of Cunning that stops more of the three, even on a tie.
@@ -133,16 +135,31 @@ dilemma('Face Your Fate', S, 2, 'unless', unless('Law', stopRandom(1)), {
   gap: 'the limit of seven counters acts past the attempt (#1478)',
 });
 
+// "When a card you own is about to prevent your personnel from being stopped by a dilemma, you must discard a card from
+// hand to prevent that stop." (#3289): in the core, each prevent of a stop costs one more card (`preventStopCost`). A
+// prevent of the whole dilemma (James T. Kirk Living Legend) is none: no stop is pending then.
 dilemma('Ki-ty-ha', P, 2, 'unless', unless('Telepathy', stopRandom(1)), {
   goesUnder: false,
   placement: 'core',
-  gap: 'its discard that prevents a stop acts past the attempt (#1478)',
+  preventStopCost: { kind: 'fromHand', count: 1, text: 'a card' },
 });
 
 dilemma('Unwinnable Duel', P, 2, 'unless', unless('Intelligence', stopRandom(1)), {
   goesUnder: false,
   placement: 'core',
-  gap: 'its return of a dilemma beneath your mission acts past the attempt (#1478)',
+  placed: {
+    // "When you place a dilemma beneath your mission (except during a mission attempt), the dilemma's owner returns
+    // another dilemma beneath your mission to their dilemma pile." (#3290). The bot owns the dilemma and chooses, by the
+    // owner's ruling on #3269: of the others beneath that mission, those of the titles with the most copies in its
+    // dilemma pile, then of those the highest cost, then at random.
+    'cards.placed': ({ others, pileCopies, pick }) => {
+      if (!others.length) return undefined;
+      const most = Math.max(...others.map((d) => pileCopies(d.title)));
+      const common = others.filter((d) => pileCopies(d.title) === most);
+      const highest = Math.max(...common.map((d) => d.cost));
+      return pick(common.filter((d) => d.cost === highest)).id;
+    },
+  },
 });
 
 // No family fits: with the skills, the personnel who use them are stopped, as Overwhelmed does.
@@ -251,7 +268,7 @@ dilemma(
   },
 );
 
-// The player destroys the events by hand before the Resolve, which reads the core as it stands.
+// The table offers the destroy at the reveal (#3309, `revealOffer`), and the Resolve reads the core as it stands after it.
 dilemma(
   'Kobayashi Maru Scenario',
   D,
@@ -261,9 +278,7 @@ dilemma(
     const n = s.attempt.table.coreNonRitualEvents ?? 0;
     if (n) s.kill(s.playerChooses(s.unstopped(), n));
   },
-  {
-    gap: 'you destroy any events of your core by hand before the Resolve, which reads the core as it stands',
-  },
+  { revealOffer: 'destroyCoreEvents' },
 );
 
 dilemma(

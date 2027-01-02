@@ -9,6 +9,7 @@ import { missions, personnel, type TableView, type ViewCard } from '../../../lib
 import { presentWithSource } from '../../../lib/triggers/titles/aboutTo';
 import {
   eventMissionIndex,
+  eventPerSubject,
   eventSubjects,
   namesEventSubject,
   onRevealedCard,
@@ -23,18 +24,12 @@ import {
   triggerRowsOf,
 } from '../../../lib/triggers';
 import type { GameEvent, GameEventKind, TriggerContext, TriggerRow } from '../../../lib/triggers';
-import { costAnchoredOnSubject, type CostStep } from '../../../lib/costSteps';
+import { costAnchoredOnSubject, costPickCount, type Cost, type CostStep, type HandPick } from '../../../lib/costSteps';
+import { modelOf, pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
 import {
-  aboutToDrawEventOf,
-  drawnDilemmasEventOf,
   aboutToEventOf,
-  aboutToFailEventOf,
   aboutToFaceEventOf,
-  aboutToOvercomeEventOf,
-  aboutToReturnEventOf,
   aboutToRevealEventOf,
-  checkingRequirementsEventOf,
-  inCombatEventOf,
   continuedEventsOf,
   dilemmaRevealedEventOf,
   facingDilemmaEventOf,
@@ -43,6 +38,10 @@ import {
 import { botResolveOf } from './attempt';
 import { gameReducer } from './game/gameReducer';
 import { eventModuleOf } from './game/events';
+import { aboutToFailEventOf, checkingRequirementsEventOf, randomInvolvedOf } from './game/events/attemptEnd';
+import { aboutToDrawEventOf, drawnDilemmasEventOf } from './game/events/attemptStart';
+import { inCombatEventOf } from './game/events/combat';
+import { aboutToOvercomeEventOf, aboutToReturnEventOf } from './game/events/dilemmaOvercome';
 import { effectSubjectOf, triggerPlayerSteps, type EffectSubject } from './game/pending';
 import { joinableEngagementOf, joinCandidatesOf, strengthCombatOf } from './game/combat';
 import type { GameState } from './game/state';
@@ -70,7 +69,7 @@ import { responseWindowOf, type ResponseWindow } from './responseWindow';
 import { chooseOnePayable, costCandidates, costPayable } from './orders';
 import { playPlacesOf } from './playPlaces';
 import { placedTurnEndActs, placedTurnEndDilemmasOf } from './placedTurnEnd';
-import { commanderInPlayOf } from './playRules';
+import { commanderInPlayOf, ownerOf } from './playRules';
 import { attemptingCards, findInstanceAnywhere, resolvingTop, type CardInstance, type TableAction, type TableState } from './tableReducer';
 import { resolvingPlayEntryOf, resolvingTopRecord } from './game/effectInProgress';
 import { tableViewOf, viewCardOf } from './tableView';
@@ -520,49 +519,20 @@ export const attemptRandomCandidatesOf = (table: TableState, step: CostStep, sou
   step.kind === 'discard' && step.of.kind === 'randomFromHand' ? randomDiscardsOf(table, sourceId) : [];
 
 /**
- * The personnel a cost step `place` of `randomInvolved` may roll (#2196, Archer IV): the involved of an `aboutToFail` event
- * still in the attempting row. None for any other event.
- */
-export function randomInvolvedOf(table: TableState, event: GameEvent): string[] {
-  const attempt = table.attempt;
-  if (event.kind !== 'aboutToFail' || !attempt) return [];
-  const row = new Set((attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? []).map((c) => c.id));
-  return event.involved.flatMap((c) => (c.id && row.has(c.id) ? [c.id] : []));
-}
-
-/**
  * The group a trigger's cost reads as present: that of the event's kind's module where it has one (#3257), such as the
- * crew of the moved ship of a `shipMoved` event (#2153); the personnel facing the dilemma of an
- * `aboutToReturn` event (#2621), Essential Regrets' "your personnel … is facing a dilemma …, stop that personnel"; the
- * away team or crew facing the dilemma of an `aboutTo` event (#2617); the away team or crew the source `sourceId` is in, of
- * the result of a combat or an engagement (#3069), Elim Garak Cold-Blooded Mastermind's "kill two of your non-[Car]
- * personnel present". None for any other event.
+ * crew of the moved ship of a `shipMoved` event (#2153), or the source's away team or crew of the result of a combat or an
+ * engagement (#3069, `game/events/combat.ts`), or the personnel facing the dilemma of an `aboutToReturn` event (#2621,
+ * `game/events/dilemmaOvercome.ts`); the away team or crew facing the dilemma of an `aboutTo` event (#2617). None for any other event.
  */
 export function triggerCostGroupOf(table: TableState, event: GameEvent, sourceId?: string): CardInstance[] | undefined {
   // A kind moved into a module (#3257) answers from its game half (`game/events/`).
   const moved = eventModuleOf(event.kind)?.costGroup;
   if (moved) return moved(table, event, sourceId);
-  if (event.kind === 'combatResult' || event.kind === 'engagementResult') {
-    // The offer opens after the end, which stopped the involved personnel; the win was before it, so each of them counts
-    // as unstopped, as at the win. One stopped before the engagement is not involved, and stays stopped: a source that
-    // is one is present with no one (Glossary › stopped, p. 20).
-    const involved = new Set(event.personnel.map((c) => c.id));
-    const group = table.missions
-      .flatMap((slot) => [slot.awayTeam, ...slot.ships.map((ship) => ship.crew ?? [])])
-      .find((g) => g.some((c) => c.id === sourceId))
-      ?.map((c) => (involved.has(c.id) ? { ...c, stopped: false } : c));
-    return group?.some((c) => c.id === sourceId && !c.stopped) ? group : undefined;
-  }
   // A dilemma's pending action (#2617, Brutal Experiments' "an equipment present"): the away team or crew facing it.
   if (event.kind === 'aboutTo') {
     const attempt = table.attempt;
     return attempt ? (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? undefined) : undefined;
   }
-  if (event.kind === 'aboutToReturn')
-    return event.personnel.flatMap((c) => {
-      const found = c.id ? findInstanceAnywhere(table, c.id)?.instance : undefined;
-      return found ? [found] : [];
-    });
   return undefined;
 }
 
@@ -580,6 +550,61 @@ export function triggerRandomCandidatesOf(table: TableState, step: CostStep, sou
   return [];
 }
 
+// The dilemmas of the core whose model adds to the cost of a prevent of a stop (#3289), each copy with its discard.
+const stopCostsInCore = (table: TableState): { card: CardInstance; pick: HandPick }[] =>
+  table.core.flatMap((card) => {
+    const pick =
+      card.card?.type === 'dilemma' && card.card.originalName ? modelOf(pileTitleOf(card.card.originalName))?.preventStopCost : undefined;
+    return pick ? [{ card, pick }] : [];
+  });
+
+/** The names of the dilemmas that ask for the extra discard of `preventStopCostOf`, each once, for the words of its pick. */
+export const preventStopCostNames = (table: TableState): string[] => [
+  ...new Set(stopCostsInCore(table).map(({ card }) => cardDisplayName(card.card))),
+];
+
+/**
+ * What the lasting effects of the bot's dilemmas in the player's core add to the use of `offer` (#3289, the pile model's
+ * `preventStopCost`, Ki-ty-ha's "When a card you own is about to prevent your personnel from being stopped by a dilemma,
+ * you must discard a card from hand to prevent that stop"): a discard from hand of one more card per copy in the core,
+ * as one step, in a bot game only ("Every dilemma on the table of a bot game is the bot's", #3191). Only for a prevent
+ * of a dilemma's pending stop, by a card the player owns: not of a kill, and not of a stop that an `instead` replaces,
+ * "'Instead' dilemma effects do not prevent the effect they replace … Only the word 'prevent' will prevent a dilemma
+ * effect" (Glossary › instead, p. 17). None for any other offer. The steps of every title that sets it are the same
+ * untested discard, so their counts add up.
+ */
+export function preventStopCostOf(offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState): CostStep[] {
+  const { row, event, source } = offer;
+  if (table.opponent !== 'bot' || !source || ownerOf(source) !== 'player') return [];
+  if (event.kind !== 'aboutTo' || event.op !== 'stop' || !event.byDilemma) return [];
+  if (responseOfRow(row).kind !== 'prevent' || row.instead) return [];
+  const picks = stopCostsInCore(table).map(({ pick }) => pick);
+  if (!picks.length) return [];
+  const count = picks.reduce((n, p) => n + p.count, 0);
+  return [{ kind: 'discard', of: { ...picks[0], count, text: count === 1 ? picks[0].text : 'a card' } }];
+}
+
+/**
+ * The use cost of `offer` as the table reads it (#3289): the steps `preventStopCostOf` adds, first, then the row's own
+ * `useCost`. The payment pays them in that order, so the extra discard and a discard of the row's own are two cards.
+ */
+export const triggerUseCostOf = (offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState): Cost => [
+  ...preventStopCostOf(offer, table),
+  ...(offer.row.useCost ?? []),
+];
+
+// The cards of the hand the row's own cost `cost` takes, at the least (#3289): what the hand must hold on top of an
+// extra discard of `preventStopCostOf`.
+const handCardsTakenBy = (cost: Cost): number =>
+  cost.reduce((n, step) => {
+    if (step.kind === 'discard' && step.of.kind === 'fromHand') return n + step.of.count;
+    if (step.kind === 'discard' && step.of.kind === 'randomFromHand') return n + 1;
+    if (step.kind === 'discard' && step.of.kind === 'fromHandChoice')
+      return n + Math.min(...step.of.options.map((o) => (o.drawDeckTop ? 0 : o.count)));
+    if (step.kind === 'place' && step.of.kind === 'fromHand') return n + step.of.count;
+    return n;
+  }, 0);
+
 /**
  * Whether the table can pay a trigger's use cost in full (#2341): the counts of its steps (`costPayable`). A cost read
  * from the personnel the use is for (#2621, `costAnchoredOnSubject`) is read for `subject`; with none named, it is
@@ -595,9 +620,19 @@ export function triggerCostPayable(offer: Pick<TriggerOffer, 'row' | 'event' | '
         randomOf: (step) => triggerRandomCandidatesOf(table, step, offer.source?.id, offer.event),
       },
       ...(subject !== undefined ? { targetId: subject } : {}),
-    }) && leadingChoicePayable(offer.row, table, offer.source?.id ?? '')
+    }) &&
+    leadingChoicePayable(offer.row, table, offer.source?.id ?? '') &&
+    extraPayable(offer, table, cost)
   );
 }
+
+// The extra discard of `preventStopCostOf` (#3289) needs its own cards of the hand, apart from those the row's own cost
+// `cost` takes and from the source, an interrupt played from the hand: "If you meet all the requirements and pay all the
+// costs for taking an action, you may take that action" (Glossary › actions › Effects, p. 15).
+const extraPayable = (offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState, cost: Cost): boolean =>
+  preventStopCostOf(offer, table).every(
+    (step) => costCandidates(table, step, offer.source?.id ?? '').length >= costPickCount(step) + handCardsTakenBy(cost),
+  );
 
 // A row that leads with a `chooseOne` whose options have costs (#2567) offers only while one of its options is payable:
 // with no option to choose, the use would do nothing.
@@ -628,7 +663,7 @@ export const triggerCostCandidates = (
  * unstopped personnel facing the dilemma of a `facingDilemma` event that passes the row's filter alone: Are You Brain
  * Dead?!'s "stop that personnel"; and each personnel a `killed` event killed that passes it alone (#2637), Shri-tal's
  * "that personnel's cost"; and each personnel a `dilemmaRevealed` event's random selections took that passes it alone (#2685),
- * Leap of Faith's "he or she"; and the card a `played` event played (#2950), Eleven of Eighteen's "that interrupt". For a row whose steps read the selector `presentSubject` (#2869), of any event, each
+ * Leap of Faith's "he or she"; and the card a `played` event played (#2950), Eleven of Eighteen's "that interrupt"; and each personnel involved in a `missionCompleted` event that passes it alone (#3276), Singular Purpose's "that named personnel". For a row whose steps read the selector `presentSubject` (#2869), of any event, each
  * unstopped personnel present with the source. Empty for an offer of any other event.
  */
 export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' | 'source' | 'usedOn'>, table: TableState): string[] {
@@ -668,10 +703,18 @@ export function preventableSubjectsOf(offer: Pick<TriggerOffer, 'row' | 'event' 
       c.id && eventPasses(row, { ...event, cards: [c] } as GameEvent, context, source?.id) ? [c.id] : [],
     );
   }
-  if (event.kind === 'played' && namesEventSubject(row)) {
-    // Eleven of Eighteen Augmentation Drone (#2950): "that interrupt", the played card, when the row's filter takes it.
+  if (event.kind === 'missionCompleted' && namesEventSubject(row)) {
+    // Singular Purpose (#3276): "that named personnel", each personnel involved in the completion whose event, with that
+    // personnel alone involved, passes the row's filter.
     const context: TriggerContext = { view: tableViewOf(table), source: source ? viewCardOf(source) : null };
-    return event.card.id && eventPasses(row, event, context, source?.id) ? [event.card.id] : [];
+    return event.involved.filter((id) => eventPasses(row, { ...event, involved: [id] }, context, source?.id));
+  }
+  // A kind whose spec gives its subjects one by one (#3296): each whose narrowed event the row's filter takes. Eleven of
+  // Eighteen Augmentation Drone (#2950): "that interrupt", the played card of a `played` event.
+  const perSubject = namesEventSubject(row) ? eventPerSubject(event) : undefined;
+  if (perSubject) {
+    const context: TriggerContext = { view: tableViewOf(table), source: source ? viewCardOf(source) : null };
+    return perSubject.flatMap((s) => (eventPasses(row, s.event, context, source?.id) ? [s.id] : []));
   }
   if (event.kind !== 'aboutTo') return [];
   const view = tableViewOf(table);

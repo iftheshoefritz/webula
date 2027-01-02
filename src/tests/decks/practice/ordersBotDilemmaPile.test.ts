@@ -5,7 +5,7 @@ import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/g
 import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { isRecordEntry, isPlayEffectRecord } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { shownEventsOf } from '../../../app/decks/practice/gameEvents';
+import { shownEventsOf } from '../../../app/decks/practice/game/events/cardVerbs';
 import { fromSavedGame, toSavedGame, toSavedHistory } from '../../../app/decks/practice/savedGame';
 import type { DeckList } from '../../../types';
 import { costPayable, orderCardsOf, revealedDilemmasOf } from '../../../app/decks/practice/orders';

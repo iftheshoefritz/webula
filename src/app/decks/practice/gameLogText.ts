@@ -207,6 +207,8 @@ const RESOLVE_OP_TEXT: Record<ResolveOp, string> = {
   returnToHand: 'returned to the hand',
   topOfDeck: 'put on top of the draw deck',
   join: "freed from the bot's brig",
+  aboard: 'placed aboard the ship',
+  joinFromShip: 'brought into the attempt from the ship',
 };
 
 // What a prevent of a dilemma's action did in its place (#2083, #2505): ", stopped instead", ", placed on Medical Teams
@@ -308,12 +310,18 @@ function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string
 }
 
 // The optional offers the step of an entry declined (#3138), in the words of a Pass, before the step's own text:
-// "Passed: <card>; <the step's text>".
+// "Passed: <card>; <the step's text>". The returns of the bot's dilemmas in the core after it (#3290) follow it.
 export function logEntryText(entry: RecordEntry): string {
   const declined = Array.isArray(entry.declined?.cards) ? entry.declined.cards.filter((c) => typeof c === 'string' && c) : [];
   const own = ownEntryText(entry);
-  return declined.length ? `Passed: ${declined.join(', ')}; ${own}` : own;
+  return `${declined.length ? `Passed: ${declined.join(', ')}; ${own}` : own}${botReturnedText(entry)}`;
 }
+
+// "; Unwinnable Duel returned Limited Welcome from beneath Bajor to the bottom of the dilemma pile".
+const botReturnedText = (entry: RecordEntry): string =>
+  (Array.isArray(entry.botReturned) ? entry.botReturned : [])
+    .map((r) => `; ${r.by} returned ${r.card} from beneath ${r.mission} to the bottom of the dilemma pile`)
+    .join('');
 
 function ownEntryText(entry: RecordEntry): string {
   switch (entry.kind) {
@@ -344,6 +352,10 @@ function ownEntryText(entry: RecordEntry): string {
       return `${entry.card}: ${entry.dilemma} selected again, and ${entry.card} went to the discard pile`;
     case 'pickReplaced':
       return `${entry.card}: replaced ${entry.from} with ${entry.to} in the selection of ${entry.dilemma}, and ${entry.card} went to the discard pile`;
+    case 'revealEventsDestroyed':
+      return entry.cards.length
+        ? `${entry.dilemma}: destroyed ${entry.cards.join(', ')}, to the discard pile`
+        : `${entry.dilemma}: destroyed no event`;
     case 'cardNamed':
       return `${entry.card}${typeof entry.on === 'string' ? ` on ${entry.on}` : ''} named ${entry.named}`;
     case 'flip': {
@@ -853,6 +865,7 @@ function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
     ...(cost.lostSkill && typeof cost.lostSkill === 'object' && typeof cost.lostSkill.skill === 'string' && isIndex(cost.lostSkill.level)
       ? [`lost ${cost.lostSkill.level === 1 ? '' : `${cost.lostSkill.level} `}${cost.lostSkill.skill}`]
       : []),
+    ...lostAllSkillsText(cost.lostAllSkills),
     // "revealed Data from the hand" (#2665, Discreet Inquiry).
     ...(isNames(cost.revealed) && cost.revealed.length ? [`revealed ${cardsText(cost.revealed)} from the hand`] : []),
     // "revealed the hand: 2 Androids" (#2555, Signs of Sentience).
@@ -939,7 +952,10 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   const lost = isNames(entry.lost) && entry.lost.length ? `lose ${cardsText(entry.lost)}` : '';
   // "Become a species of your choice" (#2945): "made itself become Romulan".
   const became = typeof entry.species === 'string' && entry.species ? `become ${entry.species}` : '';
-  const both = [changes, gain, entry.lostSkills === true ? 'lose all skills' : '', lost, became].filter(Boolean).join(' and ');
+  // With an exception (#3273): "made Data lose all skills except Acquisition".
+  const except = isNames(entry.keptSkills) && entry.keptSkills.length ? ` except ${cardsText(entry.keptSkills)}` : '';
+  const loseAll = entry.lostSkills === true ? `lose all skills${except}` : '';
+  const both = [changes, gain, loseAll, lost, became].filter(Boolean).join(' and ');
   // An `involved` change (#2401) names the personnel it went to, and a gain then names its own target; a gain whose target
   // is the card itself went to each of them too (#2564, Interlink Module's "each of your Borg").
   const gainedBy = isNames(entry.changed) && target === card && entry.changed.length ? cardsText(entry.changed) : who(target);
@@ -1028,6 +1044,10 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   return `${card}: ${done}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
 }
 
+// A cost's loss of all skills (#3273): "lost all skills except Honor", "lost all skills" with no exception.
+const lostAllSkillsText = (kept: unknown): string[] =>
+  isNames(kept) ? [`lost all skills${kept.length ? ` except ${cardsText(kept)}` : ''}`] : [];
+
 // "Distant Exploration: scored 5 points", "Hurried Departure: destroyed it, then scored 10 points" (#1904).
 function triggerUsedText(entry: TriggerUse): string {
   const card = typeof entry.card === 'string' && entry.card ? entry.card : 'a card';
@@ -1055,6 +1075,7 @@ function triggerUsedText(entry: TriggerUse): string {
     ...(isNames(cost.placedInDiscard) && cost.placedInDiscard.length
       ? [`placed ${cardsText(cost.placedInDiscard)} in the discard pile`]
       : []),
+    ...lostAllSkillsText(cost.lostAllSkills),
   ];
   const steps = isPlayEffectRecord(entry.effect) && entry.effect.steps.length ? playEffectText(entry.effect) : '';
   // A prevent of a dilemma's pending action (#2076): "prevented Data from being stopped".

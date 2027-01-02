@@ -13,7 +13,7 @@ import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/game/pending';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
-import { combatEventsOf } from '../../../app/decks/practice/gameEvents';
+import { combatEventsOf } from '../../../app/decks/practice/game/events/combat';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { stagesOf } from '../../../lib/effectSteps';
 import { orderModelOf } from '../../../lib/orderModels';

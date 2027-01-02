@@ -8,8 +8,7 @@
 // (`pendingTriggersOf` in `src/app/decks/practice/triggers.ts`). It imports no React and no reducer.
 
 import type { TimingEvent } from '../cards/model';
-import type { CardSelector, DiscardOf, Instruction, ExamineOf, ExchangePlace, PlaceTo, RemoveOf, TakeTo } from '../effectSteps';
-import type { CostTurnPlay } from '../costModels/model';
+import type { CardSelector, Instruction } from '../effectSteps';
 import type { Cost } from '../costSteps';
 import type { Condition, MissionQuery, TableView, ViewCard, ViewMission, ViewTableCard } from '../tableView';
 import type { UseLimit } from '../useLimit';
@@ -29,50 +28,12 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
 
 /**
  * One event of the game, with its subjects:
- * - `played`: a play of the player's: the card, its lowercased type, the traits a standing rule tests (absent in an
- *   entry from before #1703), and where it landed. An interrupt's play gives it too (#2520), in the resolving zone,
- *   whether it is played by an order, as a response from the hand or as an attempt ability: "Interrupts have no cost."
- *   (Types of Cards › Interrupt, p. 5);
- * - `aboutToPlay` (#2057): the play of a card that enters play (a personnel, a ship, an equipment, an event that plays in
- *   the core or on a card), pending (`TableState.heldPlay`): its cost is paid (step 4) and the card is not in play yet.
- *   It carries what `played` carries, the place the player dropped it on, so one filter reads both. The prevents of
- *   steps 5–6 answer it; Skip or Pass then lands the card (step 7), and its `played` event follows (steps 8–9). Only a
- *   play that a row of this kind answers is held, so with none every play lands at once, as before;
- * - `drew`: cards into the hand, from the draw deck (`opening` for Draw 7), by the manual Draw or by a card's verb draw
- *   (#2355, `drewEventsOf`). No row listens yet;
- * - `aboutToDrawCard` (#2439): the counter draw, "You may pay one counter to draw a card." (Play and Draw Cards, p. 8),
- *   held before its card moves (`TableState.heldDraw`) while a "When you spend 1 counter to draw a card" row listens: the
- *   held `draw` entry gives it in place of `drew`. A free draw (Draw 7, a card's verb draw) gives none. Not
- *   `aboutToDrawDilemmas`;
- * - `attemptStarted`: the mission slot, the ship at a space mission, the attempting personnel; `bot` in a bot game;
- * - `aboutToDrawDilemmas`: step 2.a of an attempt (#2151), "When . . . about to draw dilemmas", after the start and
- *   before any dilemma is drawn for it: the slot, the ship, the attempting personnel, the attempt's draw and spend as
- *   they stand now, and `bot` in a bot game. No entry gives it: the window is derived from the table
- *   (`aboutToDrawEventOf`), and a 2.a response's `changeDraw` or `changeSpend` changes the numbers the draw then uses;
- * - `missionCompleted`: the slot, its quadrant, its type and its requirements, and the personnel involved;
- * - `attemptFailed`: an attempt ended with its mission not completed (#2195), 5.c: "If he or she cannot, all of the
- *   personnel involved are stopped and all "When . . . fail a mission attempt" triggers and "When . . . mission attempt
- *   fails" triggers process." (Rulebook v4, Glossary › attempting missions, p. 16). The slot and the personnel
- *   involved, found by the instance ids the entry recorded wherever they are now. They are its subjects, so a `self`
- *   row reads "involving this personnel". A `stopped` (not by a dilemma) of the 5.c stop follows it;
- * - `aboutToFail`: the fail of the attempt in progress and its stop, pending (#2196), while the attempt is failing
- *   (`Attempt.failing`): the slot, `cards`, the personnel the stop of 5.c would stop, less those a prevent took out ("he
- *   is not stopped"), and `involved`, every unstopped personnel of the attempting row. The "When … about to fail a
- *   mission attempt" responses answer it, before the stop, and no `stopped` subscriber hears it. No entry gives it
- *   (`aboutToFailEventOf`);
- * - `checkingRequirements`: step 5.b of the attempt in progress (#2672), "b. "(When/While) . . . checking . . . mission
- *   requirements" triggers process and may be used until the end of the mission attempt." (Rulebook v4, Glossary ›
- *   attempting missions, p. 16): the stack of an attempt in `'face'` is empty, the attempt is not failing, its mission
- *   is not completed and some attempting personnel is unstopped. The slot, the ship at a space mission, the unstopped
- *   attempting personnel, its subjects, and `skills`, the skills the mission's requirements name as the cards in play
- *   and the subtractions of this attempt leave them. No entry gives it (`checkingRequirementsEventOf`);
- * - `dilemmasDrawn`: step 2.c, dilemmas drawn for an attempt: the bot's draw at Start (`bot`), or, in a solo game
- *   (#2657), the player's whole draw in the choice, once it is done and before 2.d forms the stack, with the slot and
- *   the dilemmas drawn. No entry gives the solo one: the window is derived from the table (`drawnDilemmasEventOf`);
- * - `dilemmasChosen`: step 2.e of an attempt (#2176), "When . . . (choose/chosen) dilemmas", once 2.d formed the stack
- *   and "places the rest face up on the bottom of the dilemma pile" (Rulebook v4, Glossary › attempting missions,
- *   p. 16): the slot, the chosen dilemmas (the stack) and the unchosen ones, found by the instance ids the entry
- *   recorded wherever they are now, and `bot` in a bot game. A solo game's move to facing gives it, and a bot's Start;
+ * - `played`, `aboutToPlay`: in their module, `events/play.ts` (#3296);
+ * - `drew`, `aboutToDrawCard`: in their module, `events/draw.ts` (#3296);
+ * - `attemptStarted`, `aboutToDrawDilemmas`, `dilemmasDrawn`, `dilemmasChosen`: in their module,
+ *   `events/attemptStart.ts` (#3298);
+ * - `missionCompleted`: in its module, `events/missionCompleted.ts` (#3298);
+ * - `checkingRequirements`, `aboutToFail`, `attemptFailed`: in their module, `events/attemptEnd.ts` (#3298);
  * - `dilemmaRevealed`: the top card of the facing stack turned face up, its type, the kept picks, its card title
  *   (`rowCardTitleOf`, lowercased) and the attempted mission's slot; in a bot attempt, `revealed`, the dilemmas the
  *   attempt revealed so far, in order, this one last (#2140), and `facing`, the personnel unstopped in its reveal
@@ -100,182 +61,25 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   mission slot and the action's index in the dilemma's list. The "When … is about to be …" responses wait for it, and
  *   no subscriber of `stopped`, `killed` or `brigged` hears it. "In the case of dilemmas, "prevent" response actions
  *   can be taken before or after any action of the dilemma" (Glossary › actions › Response actions, p. 15);
- * - `dilemmaOvercome`: a dilemma overcome (#2168, part A of #2087), once it is beneath the attempted mission: "4. Overcoming
- *   Dilemmas a. After all dilemma actions are processed, if the Active Player has not been instructed to place it
- *   somewhere, it is overcome." (Rulebook v4, Glossary › attempting missions, p. 16). The dilemma, the mission slot,
- *   `how` (`OvercomeHow`), `prevented`, the card that prevented it, and, for a bot's Resolve, the personnel its ops
- *   killed and stopped, by name. A dilemma placed anywhere else gives none;
- * - `aboutToOvercome`: the overcome of the faced dilemma, pending (#2170, part C of #2087): "When … about to be
- *   overcome" responses answer it, and one may place the dilemma elsewhere instead, so that it is not overcome. In a bot
- *   game, while the next action of the dilemma's Resolve is its `overcome`; in a solo game, while the attempt faces the
- *   face-up top dilemma of the stack, before the player moves it. The dilemma, the mission slot, `bot` in a bot game, and
- *   `action`, the index of the overcome in the dilemma's list (0 in a solo game). No entry gives it
- *   (`aboutToOvercomeEventOf`);
- * - `aboutToReturn`: the return of the faced dilemma to the dilemma pile, pending (#2491): "When a dilemma is about to be
- *   returned to a dilemma pile during a mission attempt in which it was faced", and a response may place it elsewhere
- *   instead. Only in a bot game, while the next action of the dilemma's Resolve is its own `return`: in a solo game the
- *   player moves the dilemma by hand. The dilemma, the mission slot, `action`, the index of the return in the
- *   dilemma's list, and `personnel`, the unstopped personnel facing it (#2621), as `facingDilemma` lists them. No entry
- *   gives it (`aboutToReturnEventOf`);
- * - `stopped`, `killed`, `brigged`: the personnel, and whether a dilemma did it. Only a dilemma Resolve's `kill` is a
- *   kill: a drag to the discard pile is not. One of a bot's Resolve names the dilemma (#2166), by the instance id its
- *   entry records; an entry of a save from before #2166 records none for a dilemma resolved at one press;
- * - `commandLost`: the player's personnel an opponent took command of (#2452), from a dilemma Resolve's `takeCommand`
- *   op alone: "It is possible for an opponent to take command of one of your cards during a game. … You remain the
- *   owner of a card for the entire game" (Play and Draw Cards › Important Game Terms, p. 9). The cards, the dilemma
- *   that did it, and `owner`, the side of the cause: `'bot'`, because a bot's Resolve plays the bot's pile. A stop is
- *   not a loss of command: "When your card is stopped, you do not "lose command" of that card." (Glossary › stopped,
- *   p. 19);
+ * - `dilemmaOvercome`, `aboutToOvercome`, `aboutToReturn`: in their module, `events/dilemmaOvercome.ts` (#3301);
+ * - `stopped`, `killed`, `brigged`, `commandLost`, `unstopped`: in their module, `events/personnelRemoved.ts` (#3297);
  * - `shipMoved`: in its module, `events/shipMoved.ts` (#3257);
- * - `combatBegan`, `combatResult`, `combatEnded`: a combat a card's text began (#2649, Other Important Rules › Combat,
- *   pp. 13–14), read back from the records of its effect (`combatEventsOf` in `gameEvents.ts`): the mission, the group's
- *   ship for a crew, and the personnel involved; the totals, who won and the begin's personnel, "When you win combat …"
- *   (#2651, Call to Arms and The Warrior's Anthem listen; Ja'chuq, #2734); and the involved personnel at the end, which a `stopped` of
- *   their stop follows;
- * - `engagementBegan`, `engagementResult`, `engagementEnded`: an engagement between ships a card's text began (#2650,
- *   Other Important Rules › Engagements, p. 14), read back from the same records: the mission, the involved ships and
- *   the personnel aboard; the totals, who won and the begin's ships and personnel (Call to Arms listens, #2651; Ja'chuq, #2734); and the
- *   involved ships and personnel at the end, which a `stopped` follows. A combat gives no engagement event, nor an
- *   engagement a combat event;
- * - `inCombat`: a combat a card's text began is in progress and has no result yet (#2655), "When your … personnel is in
- *   combat": the mission, the group's ship for a crew, and the personnel the begin involved still in play. No entry
- *   gives it: the window is derived from the table (`inCombatEventOf`), and a use there adds to the total the result
- *   reads, so it closes at the result;
- * - `exchanged`: an exchange of the verb `exchange` (#2303, Glossary › exchange, p. 17), once both cards moved: the
- *   original cards, from `originalPlace`, and their replacements, from `replacementPlace` (an `ExchangePlace` kind each),
- *   each with its instance id where the table still holds it at its new place. A replacement the record does not name,
- *   the top card of the draw deck taken into hand (as a draw names none), is absent. An exchanged card is not played
- *   (Glossary › play and place, p. 18), so it gives no `played`. The Trial Never Ended's overcome of the replacement
- *   (`dilemmaOvercome`, `how: 'exchanged'`) follows it;
- * - `placed`: a place of the verb `place` (#2316, Glossary › play and place, p. 18), once its cards moved: the cards,
- *   each with its instance id where the table still holds it at its new place, and the `PlaceTo` kind they went to,
- *   with the mission's slot for a place beneath a mission, aboard a ship there or on its ship row (#2347). The cards of
- *   the hand on the bottom of the draw deck (#2354) are the bottom cards of the deck, as many as the record counts. The
- *   cards of the discard pile into the draw deck or on its top (#2359) are in the draw deck. A placed card is not played, so it gives no `played`. No row
- *   listens yet;
- * - `taken`: a take of the verb `take` into the hand (#2360), read back from its record (`takenEventsOf` in
- *   `gameEvents.ts`): the cards, each with its instance id where the hand holds it. A card taken from the discard pile
- *   is revealed to all players (Glossary › discarding, p. 17), so the event names it. The hand is not in play, so it is
- *   not `placed`; the take into the draw deck (#2282) wrote the record of a place there, so it gives `placed`. A take of
- *   no card gives none. No row listens yet;
- * - `aboutToTake` (#2439): a take of the verb `take` from the discard pile into the hand, before its cards move, one
- *   event for each picked card of the discard pile, with its lowercased type (`aboutToTakePreventsOf` in `triggers.ts`). The take verb applies
- *   the prevents of its rows itself, as the take runs inside an effect, where no offer stands; no entry gives it;
- * - `cardsExamined`, `cardsRevealed`: a use of the verb `examine` or `reveal` (#2307, Glossary › examine, p. 17, and ›
- *   reveal, p. 19), once per use, read back from its record (`shownEventsOf` in `gameEvents.ts`): the selector's kind
- *   (`from`) and how many cards were shown. An examine is shown to the player alone, so its event carries a count and,
- *   where the record has them, ids, never a name of a bot's dilemma (#1561); a reveal is shown to all, and its event
- *   names the cards. Not the bot attempt's `dilemmaRevealed`, the flip of the dilemma stack (3.c). No row listens yet;
- * - `destroyed`, `discarded`: a use of the verb `destroy` or `discard` (#2329, Play and Draw Cards › Important Game
- *   Terms, p. 9), read back from its record (`destroyedEventsOf`, `discardedEventsOf` in `gameEvents.ts`): the cards
- *   destroyed, each with its instance id where the discard pile holds it, and the count of the cards discarded with
- *   the `DiscardOf` kind they came from, named where the record names them, for the top of the draw deck (#2958,
- *   Four of Twelve Standardization Drone, Tajor); or (#2353) from the `hand`, the player's pick,
- *   named as its record names them: Glossary › discarding (p. 17), "cards are discarded one at a time so all players
- *   can see what is being discarded". The kill of the verb `kill` is `killed`;
- * - `returned`: a use of the effect verb `return` (#2553), read back from its record (`returnedEventsOf` in
- *   `gameEvents.ts`): the events returned to their owner's hand, each with its instance id where the hand holds it. A
- *   cost's return gives none. No row listens yet;
- * - `removedFromGame`: a use of the verb `removeFromGame` (#2297, Glossary › remove from the game, p. 19), read back
- *   from its record (`removedFromGameEventsOf` in `gameEvents.ts`): the cards removed, each with its instance id where
- *   the discard pile holds it flagged, and the `RemoveOf` kind they came from, or `instead` for a prevent's
- *   removal in a dilemma's place (#2868), or `dilemma` for a dilemma's own removal (#2974). A card removed from the game is placed in no discard pile, so it gives no
- *   `discarded`. No row listens yet;
- * - `damageRemoved`: a use of the verb `removeDamage` (#2297, Other Important Rules › Damage, p. 14), read back from its
- *   record (`damageRemovedEventsOf`): the Damage card, with its instance id where the discard pile or the dilemma pile
- *   holds it, the ship it left, and where it went. A removal that took no card gives none. No row listens yet;
- * - `downloaded`: a use of the verb `download` (#2357, Play and Draw Cards › Important Game Terms, p. 9: "you may search
- *   your deck for that card and put that card into play (or, if stated, into your hand)"), read back from its record
- *   (`downloadedEventsOf` in `gameEvents.ts`): the cards, each with its instance id where the place holds it, and where
- *   they went (`DownloadedTo`, #2358). A download with `play` gives `played` as well, from the move of its play;
- * - `shuffled`: a use of the verb `shuffle` (#2356, Setting Up the Game, p. 6: "Shuffle your dilemma pile … Shuffle your
- *   deck"), read back from its record (`shuffledEventsOf` in `gameEvents.ts`): the pile shuffled, and whether the hand
- *   joined the draw deck before it. No row listens yet;
- * - `skillGained`: a use of the verb `gain` of an attempt ability (#2331, Play and Draw Cards › Skills, p. 9), read
- *   back from its `attemptAbilityUsed` entry: the personnel, with its instance id where the table still holds it, and
- *   the skill it gained, and whether it had the skill already (`alreadyHad`, #2974);
- * - `unstopped`: a use of the verb `unstop` (#2347, Glossary › stopped, p. 19), read back from its record
- *   (`stoppedEventsOf` in `gameEvents.ts`): the personnel unstopped, each with its instance id where the table still
- *   holds it. Not the unstop of every stopped card at the end of the turn. No row listens yet;
- * - `turnStarted` (the first turn too, at Draw 7), `segmentStarted`, `segmentEnded`;
- * - `turnEnding`: the turn `turn` came to its discard segment, where "at the end of this turn" actions are done
- *   before the turn ends and stopped cards unstop (#1946; rulebook v4, "3. Discard Excess Cards", p. 13).
+ * - `combatBegan`, `inCombat`, `combatResult`, `combatEnded`, `engagementBegan`, `engagementResult`, `engagementEnded`:
+ *   in their module, `events/combat.ts` (#3295);
+ * - `exchanged`, `placed`, `taken`, `aboutToTake`, `cardsExamined`, `cardsRevealed`, `destroyed`, `discarded`,
+ *   `returned`, `removedFromGame`, `damageRemoved`, `downloaded`, `shuffled`, `skillGained`: in their module,
+ *   `events/cardVerbs.ts` (#3302);
+ * - `turnStarted`, `segmentStarted`, `segmentEnded`, `turnEnding`: in their module, `events/turn.ts` (#3303).
  */
 export type GameEvent = GameEventBody & {
   /** The step of the rulebook's timing sequences the event is (#2005); `gameEventsOf` sets it, `stepOfEvent` gives it. */
   step?: TimingEvent;
 };
 
-/**
- * Where a download put its cards (#2357, #2358): the hand, the top of the draw deck, the away team of a mission's spend,
- * a ship's crew (with or without `play`), the core, the discard pile, on a card, present with a card, or beneath a
- * mission (#2538).
- */
-export type DownloadedTo =
-  'hand' | 'drawDeckTop' | 'awayTeam' | 'aboard' | 'core' | 'discardPile' | 'on' | 'presentWith' | 'beneathMission';
-
 // The kinds moved into modules come from the type map `EventBodyOf` (`events/index.ts`); each batch of #3184 adds its
 // kinds there and takes their members out of this union.
 type GameEventBody =
   | EventBodyOf[keyof EventBodyOf]
-  | {
-      kind: 'played';
-      card: GameEventCard;
-      type: string;
-      traits?: CostTurnPlay;
-      place: PlayedPlace;
-      missionIndex?: number;
-      shipId?: string;
-      // `attempt` (#2950): the attempt in progress at the play, as a stop's (#2643), so a row hears a play "if this
-      // personnel is attempting a mission" (K'rad). Absent outside an attempt.
-      attempt?: { missionIndex: number; shipId?: string };
-    }
-  | {
-      kind: 'aboutToPlay';
-      card: GameEventCard;
-      type: string;
-      traits?: CostTurnPlay;
-      place: PlayedPlace;
-      missionIndex?: number;
-      shipId?: string;
-    }
-  | { kind: 'drew'; count: number; opening?: true }
-  | { kind: 'aboutToDrawCard'; count: number }
-  | { kind: 'attemptStarted'; missionIndex: number; shipId?: string; personnel: string[]; bot?: true }
-  | {
-      kind: 'aboutToDrawDilemmas';
-      missionIndex: number;
-      shipId?: string;
-      personnel: GameEventCard[];
-      draw: number;
-      spend: number;
-      bot?: true;
-    }
-  | {
-      kind: 'missionCompleted';
-      missionIndex: number;
-      quadrant: string;
-      type: string;
-      requirements: string;
-      involved: string[];
-      // The cover of the completion (#2262): who used which skills to meet the requirements, and the index of the met
-      // branch among `parseRequirementBranches(requirements)` when there is more than one. Absent: an entry from before.
-      usedSkills?: SkillUse[];
-      branch?: number;
-      // (#2643) A completion during an attempt there: how many unstopped personnel the attempt began with (1.b of
-      // Glossary › attempting missions, p. 16). Absent: no attempt, or an entry from before.
-      began?: number;
-      // (#2671) A completion during an attempt there: the ids of the player's personnel who became stopped during that
-      // attempt, stopped at its end and not as it began. Absent: no attempt, or an entry from before.
-      stoppedDuring?: string[];
-    }
-  // `began` (#2643) and `stoppedDuring` (#2671): as the completion's. A fail's are read after the stop of 5.c, so they
-  // hold the personnel it stopped.
-  | { kind: 'attemptFailed'; missionIndex: number; involved: GameEventCard[]; began?: number; stoppedDuring?: string[] }
-  | { kind: 'checkingRequirements'; missionIndex: number; shipId?: string; personnel: GameEventCard[]; skills: string[] }
-  | { kind: 'aboutToFail'; missionIndex: number; cards: GameEventCard[]; involved: GameEventCard[] }
-  | { kind: 'dilemmasDrawn'; count: number; bot?: true; missionIndex?: number; dilemmas?: GameEventCard[] }
-  | { kind: 'dilemmasChosen'; missionIndex: number; chosen: GameEventCard[]; unchosen: GameEventCard[]; bot?: true }
   | {
       kind: 'dilemmaRevealed';
       dilemma: GameEventCard;
@@ -301,25 +105,6 @@ type GameEventBody =
   | { kind: 'dilemmaResolved'; dilemma: GameEventCard }
   | { kind: 'facingDilemma'; dilemma: GameEventCard; missionIndex: number; personnel: GameEventCard[] }
   | {
-      kind: 'dilemmaOvercome';
-      dilemma: GameEventCard;
-      missionIndex: number;
-      how: OvercomeHow;
-      prevented?: string;
-      killed?: string[];
-      stopped?: string[];
-    }
-  | { kind: 'aboutToOvercome'; dilemma: GameEventCard; missionIndex: number; action: number; bot?: true }
-  | { kind: 'aboutToReturn'; dilemma: GameEventCard; missionIndex: number; action: number; personnel: GameEventCard[] }
-  // `attempt` (#2643): the attempt in progress at the stop, its slot and its ship, so a row hears a stop "while
-  // attempting a mission". Absent outside an attempt, and on the stop of a fail (5.c), which comes after it ended.
-  | (PersonnelRemovedEvent<'stopped'> & { attempt?: { missionIndex: number; shipId?: string } })
-  // `attempt` (#2882, #2866): as a stop's, the attempt the dilemma's kill came from, so a row reads "present" there (William T.
-  // Riker Skilled Commander, Laavros Kreetassan Civil Servant), the killed personnel being in the discard pile by then.
-  | (PersonnelRemovedEvent<'killed'> & { attempt?: { missionIndex: number; shipId?: string } })
-  | PersonnelRemovedEvent<'brigged'>
-  | (PersonnelRemovedEvent<'commandLost'> & { owner: 'player' | 'bot' })
-  | {
       kind: 'aboutTo';
       op: AboutToOp;
       cards: GameEventCard[];
@@ -335,60 +120,7 @@ type GameEventBody =
        * Absent outside a bot attempt, where no row that reads it qualifies.
        */
       readonly dilemmaRequiresSkill?: boolean;
-    }
-  | { kind: 'combatBegan'; missionIndex: number; shipId?: string; personnel: GameEventCard[] }
-  | { kind: 'inCombat'; missionIndex: number; shipId?: string; personnel: GameEventCard[] }
-  | {
-      kind: 'combatResult';
-      missionIndex: number;
-      result: 'won' | 'lost' | 'tied' | 'prevented';
-      total: number;
-      opponent: number;
-      personnel: GameEventCard[];
-    }
-  | { kind: 'combatEnded'; missionIndex: number; personnel: GameEventCard[] }
-  | { kind: 'engagementBegan'; missionIndex: number; ships: GameEventCard[]; personnel: GameEventCard[] }
-  | {
-      kind: 'engagementResult';
-      missionIndex: number;
-      result: 'won' | 'lost' | 'tied' | 'prevented';
-      total: number;
-      opponent: number;
-      ships: GameEventCard[];
-      personnel: GameEventCard[];
-    }
-  | { kind: 'engagementEnded'; missionIndex: number; ships: GameEventCard[]; personnel: GameEventCard[] }
-  | {
-      kind: 'exchanged';
-      original: GameEventCard[];
-      replacement: GameEventCard[];
-      originalPlace: ExchangePlace['kind'];
-      replacementPlace: ExchangePlace['kind'];
-    }
-  | { kind: 'placed'; cards: GameEventCard[]; to: PlaceTo['kind']; missionIndex?: number }
-  | { kind: 'taken'; cards: GameEventCard[]; to: TakeTo['kind'] }
-  | { kind: 'aboutToTake'; cards: GameEventCard[]; types: string[]; from: 'discardPile'; to: TakeTo['kind'] }
-  | { kind: 'cardsExamined'; from: ExamineOf['kind']; count: number; ids?: string[] }
-  | { kind: 'cardsRevealed'; from: ExamineOf['kind']; cards: GameEventCard[] }
-  // `placedOn` (#2959): the cards that were placed on each destroyed card, in the order of `cards`, found in the discard
-  // pile where the destroy sent them; absent when none had any.
-  | { kind: 'destroyed'; cards: GameEventCard[]; placedOn?: GameEventCard[][] }
-  | { kind: 'returned'; cards: GameEventCard[]; to: 'hand' }
-  // `cards` (#2958): the cards of a discard of the top of the draw deck, where its record names them, so a row reads the
-  // discarded card (Four of Twelve Standardization Drone, Tajor).
-  | { kind: 'discarded'; from: Exclude<DiscardOf['kind'], 'fromHand'>; count: number; cards?: GameEventCard[] }
-  | { kind: 'discarded'; from: 'hand'; cards: GameEventCard[]; count: number }
-  | { kind: 'removedFromGame'; from: RemoveOf['kind'] | 'instead' | 'dilemma'; cards: GameEventCard[] }
-  | { kind: 'damageRemoved'; cards: GameEventCard[]; ship?: GameEventCard; to: 'discard' | 'dilemmaPileBottom' }
-  | { kind: 'downloaded'; cards: GameEventCard[]; to: DownloadedTo }
-  | { kind: 'shuffled'; pile: 'drawDeck' | 'dilemmaPile'; withHand: boolean }
-  // `alreadyHad` (#2974): the personnel had the skill before the gain, read as more levels of it on the table after the
-  // gain than the gain gave; absent, it did not, Synergy Drone's "a skill he does not already have".
-  | { kind: 'skillGained'; cards: GameEventCard[]; skill: string; alreadyHad?: true }
-  | { kind: 'unstopped'; cards: GameEventCard[] }
-  | { kind: 'turnStarted'; turn: number; first?: true }
-  | { kind: 'turnEnding'; turn: number }
-  | { kind: 'segmentStarted' | 'segmentEnded'; segment: GameEventSegment };
+    };
 
 /**
  * A personnel who used skills to meet a requirement (#2262): its instance id and the skills it provided ("Science").
@@ -398,14 +130,6 @@ export interface SkillUse {
   id: string;
   skills: string[];
 }
-
-// One member for each kind, so `GameEventOf<'stopped'>` finds it (#2166).
-type PersonnelRemovedEvent<K extends 'stopped' | 'killed' | 'brigged' | 'commandLost'> = {
-  kind: K;
-  cards: GameEventCard[];
-  byDilemma: boolean;
-  dilemma?: GameEventCard;
-};
 
 export type GameEventKind = GameEvent['kind'];
 
@@ -427,16 +151,7 @@ export interface RevealedDilemmaFacts {
   readonly requirementsUnmet: boolean;
 }
 
-/**
- * How a dilemma was overcome (#2087): `faced`, after all its actions (4.a); or not faced, as "2. Execute Orders" ›
- * "Facing Dilemmas" lists (p. 12): `noOneLeft`, "If all the personnel you have attempting a mission are killed,
- * stopped, or otherwise removed … the remaining dilemmas in your opponent's dilemma stack are overcome"; `copy`, a
- * second copy of a dilemma in the stack; `wrongType`, a dilemma of the wrong mission type; `overCost`, a dilemma whose
- * cost takes the total past what may be spent, "along with any remaining dilemmas". The table gives no `copy` or
- * `wrongType` yet: it never pulls those from a stack on its own. `exchanged` (#2170): the dilemma a "When … about to
- * be overcome" response exchanged for the faced one, The Trial Never Ended's "(The new dilemma is overcome.)".
- */
-export type OvercomeHow = 'faced' | 'noOneLeft' | 'copy' | 'wrongType' | 'overCost' | 'exchanged';
+export type { OvercomeHow } from './events/dilemmaOvercome';
 
 /** The op of a pending action of a dilemma (#2076), as the Resolve names it. */
 export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'holdInCore' | 'returnToHand' | 'topOfDeck';
@@ -468,6 +183,13 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
 
 /** The mission slot an event is at, where it has one: its kind's `missionIndex` (`EVENT_SPECS`), such as a moved ship's destination. */
 export const eventMissionIndex = (event: GameEvent): number | undefined => specOfEvent(event)?.missionIndex?.(event);
+
+/**
+ * The subjects a row that names its use's subject may be used on, each with the event narrowed to it, where the kind
+ * gives them (its spec's `perSubject`, #3296); undefined for a kind with none, or one the code does not know.
+ */
+export const eventPerSubject = <E extends GameEvent>(event: E): { id: string; event: E }[] | undefined =>
+  specOfEvent(event)?.perSubject?.(event);
 
 /**
  * Where the source card must be for its row to listen:
@@ -732,6 +454,8 @@ export const namesEventSubject = (row: TriggerRow): boolean =>
       (s.kind === 'modify' && (s.of.kind === 'presentSubject' || s.gainsSkillOf?.kind === 'presentSubject')) ||
       // The personnel the use named, back to the hand or into the deck (#2880, Phlox Damaged Doctor, Katherine Pulaski).
       (s.kind === 'return' && s.of.kind === 'eventSubject') ||
+      // Or a removal of that personnel from the game (#3276, Singular Purpose).
+      (s.kind === 'removeFromGame' && s.of.kind === 'eventSubject') ||
       (s.kind === 'forbid' && 'of' in s && (s.of.kind === 'eventSubject' || s.of.kind === 'presentSubject')) ||
       (s.kind === 'draw' && typeof s.count === 'object' && s.count.kind === 'selectedCost' && s.count.of.kind === 'eventSubject') ||
       // A download of the named personnel's affiliation (#2866, Laavros Kreetassan Civil Servant).
@@ -755,25 +479,5 @@ export const presentSubjectOf = (row: TriggerRow): Extract<CardSelector, { kind:
  */
 export const subjectCountOf = (row: TriggerRow): number => preventCountOf(row) || (namesEventSubject(row) && !row.preventsEach ? 1 : 0);
 
-/** A row with no title, which `defineCard` stamps: it waits for `event` of `kind` while its card is in `source`. */
-export function triggerRow<K extends GameEventKind>(
-  text: string,
-  source: TriggerSource,
-  event: TriggerEvent<K>,
-  steps: TriggerInstruction[],
-  extra: TriggerExtra = {},
-): Omit<TriggerRow, 'title'> {
-  return { text, source, event: event as unknown as TriggerEvent, steps, may: false, ...extra };
-}
-
-/** A row of `title` that waits for `event` of `kind` while its card is in `source`. */
-export function trigger<K extends GameEventKind>(
-  title: string,
-  text: string,
-  source: TriggerSource,
-  event: TriggerEvent<K>,
-  steps: TriggerInstruction[],
-  extra: TriggerExtra = {},
-): TriggerRow {
-  return { title, ...triggerRow(text, source, event, steps, extra) };
-}
+// The builders of a row, in a file of their own so that a data half of `events/` may import them (#3298).
+export { trigger, triggerRow } from './rows';

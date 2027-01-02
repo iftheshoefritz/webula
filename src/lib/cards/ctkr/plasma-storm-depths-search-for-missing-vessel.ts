@@ -2,7 +2,7 @@ import { defineCard } from '../model';
 import { download, shuffle } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
 import { triggered } from '../actionAbilities';
-import { firstTurn } from '../../triggers/titles/turnStart';
+import { firstTurn } from '../../triggers/events/turn';
 import { eachOtherMissionNonHeadquartersIn } from '../../tableView';
 
 export default defineCard('Plasma Storm Depths Search for Missing Vessel', [
