@@ -18,4 +18,10 @@ export interface EventSpec<E extends GameEvent> {
    * offers no such subject by this field.
    */
   perSubject?: (e: E) => { id: string; event: E }[];
+  /**
+   * Whether an event of the kind that a later effect entry gives, one that follows an action in the log (a played
+   * card's stages, or a trigger's), joins the action's list of events (`offersAt`, `laterEffectJoinsAction`). A kind
+   * with none does not: the other events of these entries open no row yet.
+   */
+  joinsActionFromLaterEffect?: (e: E) => boolean;
 }

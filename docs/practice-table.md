@@ -344,85 +344,90 @@ keeps each half to its imports.
 
 #### The event modules
 
-An event kind of the trigger rows (`GameEvent`) moves into two files (#3184, #3257), as the instruction kinds did. Its
+An event kind of the trigger rows (`GameEvent`) lives in two files (#3184, #3257), as the instruction kinds do. Its
 data half, in `src/lib/triggers/events/`, holds the event's shape, its spec (the step, the subjects, the mission) and
 the filters the card definitions pass as `where`. Its game half, in `src/app/decks/practice/game/events/`, holds the
-reader that finds the events in one entry of the log (`fromEntry`, and `fromRecord` for an effect record) and, where the
-kind has one, the group a trigger's cost reads as present (`costGroup`). `shipMoved` is the first kind moved:
-`events/shipMoved.ts` in each folder. The combat family (#3295), the seven kinds of a combat or an engagement, is the
-second: `events/combat.ts` in each folder, whose game half holds the window `inCombatEventOf` too. The turn family
-(#3303), `turnStarted`, `segmentStarted`, `segmentEnded` and `turnEnding`, is the third: `events/turn.ts` in each
-folder, with the filters of the "At the start of …" and "At the end of your turn" rows. The play family (`played`,
-`aboutToPlay`) and the draw family (`drew`, `aboutToDrawCard`) (#3296) are the fourth and fifth: `events/play.ts` and
-`events/draw.ts` in each folder. One filter of the play half (`playedPersonnel`) reads both play kinds, and the
-`played` spec's `perSubject` gives the played card to a row that names its use's subject (`preventableSubjectsOf`).
-`withAttemptInProgress`, which stamps the attempt on a `played`, a `stopped` and a `killed`, is in the contract
-(`game/events/shared.ts`). The card verbs (#3302), the
-fourteen kinds of a verb that moves, shows or changes cards (`exchanged`, `placed`, `discarded`, `downloaded`, …), are
-the sixth: `events/cardVerbs.ts` in each folder. A family which gives another family's event, as combat's end gives a
-`stopped`, builds it with a builder from the contract (`stoppedByPlayer` in `game/events/shared.ts`) or of that
-family's game half (`insteadRemoved`, `dilemmaRemoved` of the card verbs). The readers of `cardVerbs` give the verb
-kill's `killed` too, from the records of an effect, since `discardPileEventsOf` gives several kinds and stays whole.
-The start of an attempt (`attemptStarted`, `aboutToDrawDilemmas`, `dilemmasDrawn`, `dilemmasChosen`), the completion
-of a mission (`missionCompleted`) and the end of an attempt (`checkingRequirements`, `aboutToFail`, `attemptFailed`)
-(#3298) are the seventh to the ninth: `events/attemptStart.ts`, `events/missionCompleted.ts` and `events/attemptEnd.ts`
-in each folder. Their game halves hold the windows no entry gives (`aboutToDrawEventOf`, `drawnDilemmasEventOf`,
-`checkingRequirementsEventOf`, `aboutToFailEventOf`), and the fail's reader gives its `stopped`. The completion's data
-half holds its filters and its row builders (`scoreOnCompletion`, `onThisCompleted`), which build with `triggerRow` of
-`src/lib/triggers/rows.ts`, a file of types alone that `model.ts` re-exports, since a data half imports no value of
-`model.ts`. The completion's module is first in the game registry, because the timing reads the step of an entry's last
-event and Ba'ku Planet's kill follows its completion.
-The family `personnelRemoved` (#3297), `stopped`, `killed`, `brigged`, `commandLost` and `unstopped`, is the tenth:
-`events/personnelRemoved.ts` in each folder, with the filters of the "When your <personnel> is killed" rows. Its game
-half holds `stoppedEventsOf`, whole, and the builders of a cost's kill and of a prevent's stop or kill instead.
-`partEvents` of the facing of a dilemma calls them, and so do the `orderUsed` and `triggerUsed` of
-`unmoved`, before the effect's records, until batch 10 (#3304) deletes `unmoved`.
-The overcome of a dilemma (#3301), `dilemmaOvercome`, `aboutToOvercome` and `aboutToReturn`, is the eleventh:
-`events/dilemmaOvercome.ts` in each folder. Its game half holds the windows `aboutToOvercomeEventOf` and
-`aboutToReturnEventOf`, the cost group of a return, and `underUnfacedOf`, which the facing's game half imports. It
-stands after the facing's module in the game registry, so the overcomes of a Resolve follow it and its parts, and the
-overcomes of Attempt done come before the fail.
-The reveal of a dilemma (`dilemmaRevealed`, `aboutToRevealDilemma`) and the facing of a dilemma (`aboutToFaceDilemma`,
-`facingDilemma`, `dilemmaResolved`, and `aboutTo` since #3300) (#3299) are the twelfth and thirteenth: `events/dilemmaRevealed.ts` and
-`events/dilemmaFacing.ts` in each folder. The reveal's data half holds the filters of the reveal rows (`namedHere`,
-`replacePickRow`, …) and `presentWithSource`, which `titles/aboutTo.ts` re-exports; its game half holds the window
-`aboutToRevealEventOf`. The facing's game half holds the windows `facingDilemmaEventOf` and `aboutToFaceEventOf`, and
-`resolvedEvents`, `continuedEventsOf` and `partEvents` whole, so a Resolve's parts follow the Resolve. It holds the
-window of a dilemma's pending action, `aboutToEventOf`, too, and the cost group of an `aboutTo`; no entry gives one. The
-facing's data half holds the `aboutTo` filter `takesAllFacing`. The builder of its prevents, `preventAboutTo`, stays in
-`titles/aboutTo.ts` with the "present" helpers: it imports the value `triggerRow` of `model.ts`, which a data half may
-not. Both stand right after `unmoved` in the game registry.
+readers that find the events in one entry of the log (`beforeRecords`, `fromEntry`, and `fromRecord` for an effect
+record) and, where the kind has one, the group a trigger's cost reads as present (`costGroup`). A family of kinds shares
+one file in each folder:
+
+- `shipMoved.ts`: `shipMoved`.
+- `combat.ts` (#3295): the seven kinds of a combat or an engagement; its game half holds the window `inCombatEventOf`.
+- `turn.ts` (#3303): `turnStarted`, `segmentStarted`, `segmentEnded` and `turnEnding`, with the filters of the "At the
+  start of …" and "At the end of your turn" rows.
+- `play.ts` and `draw.ts` (#3296): `played` and `aboutToPlay`, `drew` and `aboutToDrawCard`. One filter of the play half
+  (`playedPersonnel`) reads both play kinds, and the `played` spec's `perSubject` gives the played card to a row that
+  names its use's subject (`preventableSubjectsOf`). `withAttemptInProgress`, which stamps the attempt on a `played`, a
+  `stopped` and a `killed`, is in the contract (`game/events/shared.ts`).
+- `cardVerbs.ts` (#3302): the fourteen kinds of a verb that moves, shows or changes cards (`exchanged`, `placed`,
+  `discarded`, `downloaded`, …). Its readers give the verb kill's `killed` too, from the records of an effect, since
+  `discardPileEventsOf` gives several kinds and stays whole. The specs of `downloaded` and `discarded` say which of
+  their events, given by a later effect entry, join the action it follows (`joinsActionFromLaterEffect`, read by
+  `offersAt` through `laterEffectJoinsAction`): a download, and a discard of the top of the draw deck (#2863, #2958).
+- `attemptStart.ts`, `missionCompleted.ts` and `attemptEnd.ts` (#3298): the start of an attempt (`attemptStarted`,
+  `aboutToDrawDilemmas`, `dilemmasDrawn`, `dilemmasChosen`), the completion of a mission and the end of an attempt
+  (`checkingRequirements`, `aboutToFail`, `attemptFailed`). Their game halves hold the windows no entry gives
+  (`aboutToDrawEventOf`, `drawnDilemmasEventOf`, `checkingRequirementsEventOf`, `aboutToFailEventOf`), and the fail's
+  reader gives its `stopped`. The completion's data half holds its filters and its row builders (`scoreOnCompletion`,
+  `onThisCompleted`), which build with `triggerRow` of `src/lib/triggers/rows.ts`, a file of types alone that
+  `model.ts` re-exports, since a data half imports no value of `model.ts`.
+- `personnelRemoved.ts` (#3297): `stopped`, `killed`, `brigged`, `commandLost` and `unstopped`, with the filters of the
+  "When your <personnel> is killed" rows. Its game half holds `stoppedEventsOf`, whole, and the builders of a cost's
+  kill and of a prevent's stop or kill instead, which the facing of a dilemma calls too.
+- `dilemmaOvercome.ts` (#3301): `dilemmaOvercome`, `aboutToOvercome` and `aboutToReturn`. Its game half holds the windows
+  `aboutToOvercomeEventOf` and `aboutToReturnEventOf`, the cost group of a return, and `underUnfacedOf`, which the
+  facing's game half imports.
+- `dilemmaRevealed.ts` and `dilemmaFacing.ts` (#3299, #3300): `dilemmaRevealed` and `aboutToRevealDilemma`;
+  `aboutToFaceDilemma`, `facingDilemma`, `dilemmaResolved` and `aboutTo`. The reveal's data half holds the filters of
+  the reveal rows (`namedHere`, `replacePickRow`, …) and `presentWithSource`, which `titles/aboutTo.ts` re-exports; its
+  game half holds the window `aboutToRevealEventOf`. The facing's game half holds the windows `facingDilemmaEventOf`,
+  `aboutToFaceEventOf` and `aboutToEventOf` (a dilemma's pending action, which no entry gives), the cost group of an
+  `aboutTo`, and `resolvedEvents`, `continuedEventsOf` and `partEvents` whole, so a Resolve's parts follow the Resolve.
+  The facing's data half holds the `aboutTo` filter `takesAllFacing`. The builder of its prevents, `preventAboutTo`,
+  stays in `titles/aboutTo.ts` with the "present" helpers: it imports the value `triggerRow` of `model.ts`, which a
+  data half may not.
+
+A family which gives another family's event, as combat's end gives a `stopped`, builds it with a builder from the
+contract (`stoppedByPlayer` in `game/events/shared.ts`) or of that family's game half (`insteadRemoved`,
+`dilemmaRemoved` of the card verbs, `costKills` of `personnelRemoved`).
 
 There are two registries. The data registry, `src/lib/triggers/events/index.ts`, holds `EVENT_SPECS`, one spec for
 every kind, and the type map `EventBodyOf`, a kind → shape map whose union is `GameEventBody` of `model.ts`.
-The game registry, `game/events/index.ts`, holds one entry per kind and the
-temporary entry `unmoved`; its list of modules holds each module once, apart from the lookup by kind, so a module of
-several kinds gives its events once. Every kind has moved (#3300): `unmoved` holds no kind, only the `switch` over the
-entries no module owns, which reads their effect records through `recordEvents`, and the two exceptions that batch 10
-(#3304) moves before it deletes `unmoved`.
+The game registry, `game/events/index.ts`, holds one entry per kind; its list of modules holds each module once, apart
+from the lookup by kind, so a module of several kinds gives its events once.
 
-`gameEventsOf` calls `entryEvents`, which loops over the game registry: it calls each entry's `fromEntry` with the
-entry, the table and a context, joins the results in the registry's order, then wraps them with
-`withAttemptInProgress` and stamps each event's step. The context holds `previous`, the entry before, and
-`recordEvents`, every entry's `fromRecord` joined. A module reads the effect records an entry holds through
-`recordEvents`, because a game half may not import the registry. `entryEvents` names no kind and no reader.
-`triggerCostGroupOf` asks the registry entry of the event's kind for its `costGroup` first.
+`gameEventsOf` calls `entryEvents`, which loops over the game registry in three parts, each in the registry's order:
+
+1. every module's `beforeRecords`: what came before the effect, the stops, kills and removal of an order's or a
+   trigger's cost and of a prevent's instead (`personnelRemoved`, then the card verbs);
+2. the events of each effect record the entry holds, one record after the other: every module's `fromRecord`.
+   `effectRecordsOf` of `game/record/entries.ts` names the records of each entry kind (a move's "when you play"
+   records and its `effectOf`, with the cards it played from the draw deck; the `effect` of an order, a trigger and
+   their effects; an `effectStep`'s step), so the loop names no entry kind;
+3. every module's `fromEntry`, with the entry, the table and a context: `previous`, the entry before, and
+   `recordEvents`, every module's `fromRecord` joined, for a module that builds a record of its own (a revealed
+   dilemma's destroy of events).
+
+It then wraps the events with `withAttemptInProgress` and stamps each event's step. `entryEvents` names no kind and no
+reader. `triggerCostGroupOf` asks the registry entry of the event's kind for its `costGroup` first.
 
 The registry is built inside a function, never at a module's top level. A game half imports the game (`attempt.ts`
-imports `triggers.ts`), which loads `gameEvents.ts` and the registry, so the modules load in a cycle. `unmoved` comes before
-every module but the completion's, so every kind not moved yet keeps its place among the others, and a moved kind's
-events come after them (the play and the draw before the turn's, as before their move). `personnelRemoved` stands after
-`unmoved` and the attempt's start and end: a completion's kills then follow the completion and a reveal's stops the reveal, so the entry's step stays `killed` or `stopped`, and an
-effect's stops come before combat's `stopped` in the same effect, as before the move. The order across
+imports `triggers.ts`), which loads `gameEvents.ts` and the registry, so the modules load in a cycle. The timing reads
+the step of an entry's last event, so the registry's order keeps each entry's step. The completion's module is first, so
+Ba'ku Planet's kill follows its completion. The facing and the reveal come next, then the overcomes, so the overcomes of
+a Resolve follow it and its parts, and the overcomes of Attempt done come before the fail. `personnelRemoved` stands
+after the attempt's start and end: a completion's kills follow the completion and a reveal's stops the reveal, so the
+entry's step stays `killed` or `stopped`, and an effect's stops come before combat's `stopped` in the same effect. The
+play and the draw come before the turn's events. The order across
 kinds does not matter to a save: an offer's address is `{ kind, n }`, the n-th event of its kind among the entry's
-events (#3260). A move of a kind to its module keeps the order within that kind, so no address changes. The frozen
+events (#3260). A change to the registry keeps the order within each kind, so no address changes. The frozen
 `legacyGameEventsOf` of `savedTargetMigration.ts` converts the saves from before #3260, and it never changes. The
 timing step of an entry (`stepOfEvents` in `timing.ts`) does not read the place of the turn events either: it is
 `turn.end` when the entry gives `turnEnding`, else the step of its last event that is no change of segment and no
-`turn.start`, and `turn.start` only when the entry gives nothing else. So the opening hand, whose draw now comes before
-its turn events, is still at `cards.drawn`.
+`turn.start`, and `turn.start` only when the entry gives nothing else. So the opening hand, whose draw comes before
+its turn events, is at `cards.drawn`.
 
-To move a kind (or to add one), write its data half and add its shape to `EventBodyOf` and its spec to `EVENT_SPECS`.
+To add a kind, write its data half and add its shape to `EventBodyOf` and its spec to `EVENT_SPECS`.
 Then write its game half and add it to the game registry. A new filter changes the data half and the card definition that uses it. A new fact on the event changes its
 shape in the data half and its reader in the game half. `src/tests/eventBoundary.test.ts` keeps each half to its
 imports. A data half imports nothing from `src/app` and no value from `model.ts` or `index.ts`. A game half imports

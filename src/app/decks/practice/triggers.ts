@@ -11,6 +11,7 @@ import {
   eventMissionIndex,
   eventPerSubject,
   eventSubjects,
+  laterEffectJoinsAction,
   namesEventSubject,
   onRevealedCard,
   presentSubjectOf,
@@ -837,15 +838,10 @@ function offersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffe
         : []),
       ...after.flatMap((e, i) => {
         if (e.kind === 'orderEffect' && e.target === at) return gameEventsOf(e, table, log[at + i]);
-        // The downloads of the effects that follow the action (#2863): a played card's stages, or a trigger's, and their
-        // discards of the top of the draw deck (#2958, Four of Twelve Standardization Drone, Tajor). Only these kinds; the
-        // other events of these entries open no row yet. In the order of the log, so a later entry never moves the index
-        // an offer already holds.
-        return EFFECT_ENTRIES.includes(e.kind)
-          ? gameEventsOf(e, table, log[at + i]).filter(
-              (g) => g.kind === 'downloaded' || (g.kind === 'discarded' && g.from === 'drawDeckTop'),
-            )
-          : [];
+        // The events of the effects that follow the action, a played card's stages or a trigger's, whose kind's spec says
+        // they join it (`laterEffectJoinsAction`: a download, a discard of the top of the draw deck). In the order of the
+        // log, so a later entry never moves the index an offer already holds.
+        return EFFECT_ENTRIES.includes(e.kind) ? gameEventsOf(e, table, log[at + i]).filter(laterEffectJoinsAction) : [];
       }),
     ];
     const records = recordsIn(after);

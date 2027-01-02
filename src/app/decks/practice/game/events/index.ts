@@ -1,8 +1,7 @@
-// The registry of the game halves of the event kinds (#3257, batch 1 of #3184). A kind moved into a module has its data
-// half in `src/lib/triggers/events/` and its game half in this folder, with one entry in each registry. `entryEvents` of
+// The registry of the game halves of the event kinds (#3257, #3184). Each kind has its data half in
+// `src/lib/triggers/events/` and its game half in this folder, with one entry in each registry. `entryEvents` of
 // `gameEvents.ts` asks every entry here for its events of a log entry and joins them, in this order; `triggerCostGroupOf`
-// asks the entry of an event's kind for its cost group. Every kind has moved (#3300): the temporary entry `unmoved` holds
-// no kind, only the entries no module owns, and goes with the last batch (#3304).
+// asks the entry of an event's kind for its cost group.
 //
 // The registry is built only inside a function, never at the top level: the modules import the game (`tableReducer.ts`,
 // `attempt.ts`), which loads the loop of `gameEvents.ts` and this file in a cycle, so a read at load time could run
@@ -23,34 +22,34 @@ import { personnelRemovedModule } from './personnelRemoved';
 import { playModule } from './play';
 import { shipMovedModule } from './shipMoved';
 import { turnModule } from './turn';
-import { unmovedEvents } from './unmoved';
 
 export type { EntryEventsContext, GameEventModule } from './shared';
 
 type MovedModules = { [K in GameEventKind]?: GameEventModule<GameEventOf<K>> };
 
 /**
- * The entries, in the order their events join. `unmoved` is near the front, so that each kind not moved yet keeps its
- * place among the others; a moved kind's events follow. The completion of a mission (#3298) comes before it, and so
- * before the kills of the completion (Ba'ku Planet), because the timing reads the step of an entry's last event
- * (`stepOfEvents`). The facing and the reveal of a dilemma (#3299) come right after it: a Resolve and its parts before
-its overcomes, and a reveal before the stops of its placed dilemmas' hooks, where they stood in it. The overcomes of a
-dilemma (#3301) come next, where they stood in it: after a Resolve
- * and its parts, and after an exchange's records and before the kills of its placed dilemma. The start and the end of
- * an attempt (#3298) come next: the fail after the overcomes of Attempt done, and the start before the turn's events of an attempt begun in play
- * and draw. The stops and kills (#3297) come next: a reveal's stops follow the reveal, so the entry's step stays theirs,
- * and an effect's stops come before combat's, as `unmoved` gave them before their move. The plays and the draws (#3296)
- * come before the turn's events, as they did before their move, so a play or a draw that changes the segment still
- * comes first. An event's address in a save is its kind and its count among the events of that kind (#3260), so the
- * order across kinds moves no address. Each module is listed once: a module of several kinds (combat's seven, #3295;
- * the turn's four, #3303; the play's two and the draw's two, #3296; the card verbs' fourteen, #3302; the attempt's
- * start's four and its end's three, #3298; the five of `personnelRemoved`, #3297; the overcome's three, #3301; the reveal's two and the facing's four, #3299 and #3300) would give its events twice if the
- * list were the lookup by kind.
+ * The entries, in the order their events join. The loop reads an entry in three parts, each in this order: every
+ * module's `beforeRecords` (a cost's or an instead's stops, kills and removal), then the events of the entry's effect
+ * records (every module's `fromRecord`, one record after the other), then every module's `fromEntry`.
+ *
+ * The timing reads the step of an entry's last event (`stepOfEvents`), so the order of `fromEntry` keeps each entry's
+ * step:
+ * - The completion of a mission comes first, before the kills of the completion (Ba'ku Planet, `personnelRemoved`).
+ * - The facing and the reveal of a dilemma come before the overcomes: a Resolve and its parts, then its overcomes; a
+ *   reveal before the stops of its placed dilemmas' hooks.
+ * - The overcomes come after an exchange's records and before the kills of its placed dilemma, and before the fail of
+ *   the attempt (Attempt done); the start of an attempt comes before the turn's events of an attempt begun in play and
+ *   draw.
+ * - The stops and kills follow the reveal and the completion, so the step of the entry stays theirs.
+ * - The plays and the draws come before the turn's events, so a play or a draw that changes the segment comes first.
+ *
+ * An event's address in a save is its kind and its count among the events of that kind (#3260), so the order across
+ * kinds moves no address. Each module is listed once: a module of several kinds would give its events twice if the list
+ * were the lookup by kind.
  */
 const modules = (): GameEventModule[] =>
   [
     missionCompletedModule,
-    unmovedEvents,
     dilemmaFacingModule,
     dilemmaRevealedModule,
     dilemmaOvercomeModule,

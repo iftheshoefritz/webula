@@ -4,13 +4,13 @@
 // `pendingPlayEffectOf`. Most entries name cards by display name; the table finds the instance again where it
 // still holds it, and an event keeps the name alone where it does not.
 //
-// `entryEvents` asks the registry of the game halves of the event kinds (`game/events/`, #3257) and names no kind: a
-// kind moved into a module reads its events there, and the rest are behind the registry's temporary entry `unmoved`.
-// The readers of one entry are in the game halves, which `savedTargetMigration.ts` imports too (#3260): its frozen copy
-// of `entryEvents` calls them in the order of version 6, to convert an old save's addresses.
+// `entryEvents` asks the registry of the game halves of the event kinds (`game/events/`, #3257) and names no kind and no
+// entry kind: each kind reads its events in its module. The readers of one entry are in the game halves, which
+// `savedTargetMigration.ts` imports too (#3260): its frozen copy of `entryEvents` calls them in the order of version 6,
+// to convert an old save's addresses.
 
 import { STEP_OF_EVENT, type GameEvent } from '../../../lib/triggers/model';
-import type { PlayEffectRecord, RecordEntry } from './game/record/entries';
+import { effectRecordsOf, type PlayEffectRecord, type RecordEntry } from './game/record/entries';
 import type { TableState } from './tableReducer';
 import { eventModules, type EntryEventsContext } from './game/events';
 import { withAttemptInProgress } from './game/events/shared';
@@ -30,11 +30,17 @@ export function gameEventsOf(entry: RecordEntry, table: TableState, previous?: R
   return withAttemptInProgress(table, entryEvents(entry, table, previous)).map((e) => ({ ...e, step: STEP_OF_EVENT[e.kind] }));
 }
 
-// The events of the entry (#3257): each module of the registry's (`game/events/index.ts`), in its order, joined. A
-// module reads the records of an effect the entry holds through `recordEvents`, every module's `fromRecord` joined.
+// The events of the entry (#3257), in three parts, each the modules of the registry (`game/events/index.ts`) in its
+// order: what came before the effect (`beforeRecords`, a cost's or an instead's), then the events of each effect record
+// the entry holds (`effectRecordsOf`), one record after the other, then the events of the entry itself (`fromEntry`).
 function entryEvents(entry: RecordEntry, table: TableState, previous?: RecordEntry): GameEvent[] {
+  const modules = eventModules();
   const context: EntryEventsContext = { previous, recordEvents: (effect, played) => effectRecordEventsOf(table, effect, played) };
-  return eventModules().flatMap((m) => m.fromEntry(entry, table, context));
+  return [
+    ...modules.flatMap((m) => m.beforeRecords?.(entry, table) ?? []),
+    ...effectRecordsOf(entry).flatMap(({ effect, played }) => effectRecordEventsOf(table, effect, played)),
+    ...modules.flatMap((m) => m.fromEntry(entry, table, context)),
+  ];
 }
 
 /** The events of an effect's records: each module's `fromRecord`, in the registry's order, joined. */

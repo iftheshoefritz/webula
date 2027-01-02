@@ -120,10 +120,13 @@ export const cardVerbsSpecs: { [K in CardVerbKind]: EventSpec<GameEventOf<K>> } 
   destroyed: { step: 'cards.destroyed', subjects: cards },
   returned: { step: 'cards.returned', subjects: cards },
   // The discarded cards (#2958), "When you discard this personnel from the top of your deck".
-  discarded: { step: 'cards.discarded', subjects: (e) => e.cards ?? [] },
+  // A discard of the top of the draw deck joins the action a later effect entry follows (#2958, Four of Twelve
+  // Standardization Drone, Tajor).
+  discarded: { step: 'cards.discarded', subjects: (e) => e.cards ?? [], joinsActionFromLaterEffect: (e) => e.from === 'drawDeckTop' },
   removedFromGame: { step: 'cards.removedFromGame', subjects: cards },
   damageRemoved: { step: 'damage.removed', subjects: cards },
-  downloaded: { step: 'cards.downloaded', subjects: none },
+  // A download joins the action a later effect entry follows (#2863).
+  downloaded: { step: 'cards.downloaded', subjects: none, joinsActionFromLaterEffect: () => true },
   shuffled: { step: 'cards.shuffled', subjects: none },
   skillGained: { step: 'skill.gained', subjects: cards },
 };

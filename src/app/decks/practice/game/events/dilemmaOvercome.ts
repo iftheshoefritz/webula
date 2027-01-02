@@ -216,7 +216,7 @@ export function endedOvercomeEvents(table: TableState, entry: Extract<RecordEntr
   return underMissionRun(table, missionIndex, moved).map((dilemma) => overcomeEvent(dilemma, missionIndex, 'noOneLeft'));
 }
 
-// The overcomes of an entry, in the order `unmoved` gave them before their move.
+// The overcomes of an entry.
 function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
   switch (entry.kind) {
     case 'move':

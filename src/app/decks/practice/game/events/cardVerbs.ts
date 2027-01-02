@@ -4,9 +4,9 @@
 //
 // The readers of an effect's records are `fromRecord`; `shownEventsOf` and `discardPileEventsOf` give several kinds in
 // the order of the records, so each stays whole, and `discardPileEventsOf` gives the verb kill's `killed` too. The
-// events of the entry itself, the discards of a cost and an attempt ability's examine and gain, are `fromEntry`. They
-// come after the events of `unmoved`, as the discards of a cost did already; the order within one kind holds (#3260).
-// A family that gives one of these kinds builds it with a builder of this file (`insteadRemoved`, `dilemmaRemoved`).
+// events of the entry itself, the discards of a cost and an attempt ability's examine and gain, are `fromEntry`, after
+// the records. A prevent's removal instead (`insteadRemoved`) came before the effect, so it is `beforeRecords`. A family
+// that gives one of these kinds builds it with a builder of this file (`insteadRemoved`, `dilemmaRemoved`).
 
 import type { ExchangePlace, RemoveOf } from '../../../../../lib/effectSteps';
 import type { GameEvent, GameEventCard, GameEventOf } from '../../../../../lib/triggers/model';
@@ -737,8 +737,8 @@ export const dilemmaRemoved = (table: TableState, cards: string[]): GameEvent[] 
 /**
  * The events of an effect's records: its exchanges (#2303), its examines and reveals (#2307), its places (#2316), its
  * takes into the hand (#2360), its destroys, discards and kills (#2329), its returns to the hand (#2553), its gains
- * (#2956), its removals from the game and of damage (#2297), its downloads (#2357), then its shuffles (#2356), in the
- * order `unmoved` read them. `played` names the cards the entry played from the draw deck, a download with `play`.
+ * (#2956), its removals from the game and of damage (#2297), its downloads (#2357), then its shuffles (#2356), in that
+ * order. `played` names the cards the entry played from the draw deck, a download with `play`.
  */
 const recordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined, played?: ReadonlySet<string>): GameEvent[] => [
   ...exchangedEventsOf(table, effect),
@@ -792,6 +792,8 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
 }
 
 export const cardVerbsModule: GameEventModule = {
+  // A prevent's removal from the game instead (#2083), before the trigger's effect.
+  beforeRecords: (entry, table) => (entry.kind === 'triggerUsed' ? insteadRemoved(table, entry.prevented) : []),
   fromEntry: (entry, table, { recordEvents }) =>
     // A revealed dilemma's destroy of events (#3309): heard as any destroy, Medical Teams' "When this event is destroyed".
     entry.kind === 'revealEventsDestroyed'

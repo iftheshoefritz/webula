@@ -13,7 +13,6 @@ import { personnelRemovedModule } from '../../../app/decks/practice/game/events/
 import { playModule } from '../../../app/decks/practice/game/events/play';
 import { shipMovedModule } from '../../../app/decks/practice/game/events/shipMoved';
 import { turnModule } from '../../../app/decks/practice/game/events/turn';
-import { unmovedEvents } from '../../../app/decks/practice/game/events/unmoved';
 import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { triggerCostGroupOf } from '../../../app/decks/practice/triggers';
@@ -90,10 +89,9 @@ describe('the game half of shipMoved (#3257)', () => {
 });
 
 describe('the registry of the game halves of the event kinds (#3257)', () => {
-  it('holds the completion first, then unmoved, then the moved kinds', () => {
+  it('holds the completion first, then the other modules', () => {
     expect(eventModules()).toEqual([
       missionCompletedModule,
-      unmovedEvents,
       dilemmaFacingModule,
       dilemmaRevealedModule,
       dilemmaOvercomeModule,
@@ -109,7 +107,7 @@ describe('the registry of the game halves of the event kinds (#3257)', () => {
     ]);
   });
 
-  // No kind is left unmoved since #3300, so only a name that is no kind has no module.
+  // Every kind has a module, so only a name that is no kind has none.
   it('gives no module for a name that is no kind', () => {
     expect(eventModuleOf('toString' as 'shipMoved')).toBeUndefined();
   });
