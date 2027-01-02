@@ -1,5 +1,5 @@
 import { preventRevealed } from '../../triggers/titles/aboutTo';
-import { sourceFacesRevealed } from '../../triggers/titles/reveal';
+import { sourceFacesRevealed } from '../../triggers/events/dilemmaRevealed';
 import { defineCard } from '../model';
 
 export default defineCard('Donatra Honorable Commander', [

@@ -12,6 +12,7 @@ import { triggered } from '../../cards/actionAbilities';
 import { attemptedMissionOf, cannotBeStoppedOf, facedImmunitiesOf, facedPasses, missionPasses, partnersMeet } from '../../dilemmaBot/gains';
 import { partnerTraitsOf } from '../../dilemmaBot/simulator';
 import type { AbilityInput } from '../../cards/model';
+import { presentWithSource, unstoppedPersonnel } from '../events/dilemmaRevealed';
 import {
   triggerRow,
   type AboutToOp,
@@ -22,21 +23,8 @@ import {
   type TriggerInstruction,
 } from '../model';
 
-/** The unstopped personnel `id` on the table, or null when it is stopped or not on the table. */
-export const unstoppedPersonnel = (view: TableView, id: string | undefined): ViewTableCard | null =>
-  id === undefined ? null : (personnel(view, { unstopped: true }).find((p) => p.id === id) ?? null);
-
-/**
- * Whether the personnel `id` is present with the source card: both unstopped, in one away team or one crew at one
- * mission. The Glossary has no entry "present"; the project reads it as `docs/ubiquitous-language.md` › "present with"
- * does, "a stopped personnel is not present". A dilemma acts on the attempting group, so a personnel of its action
- * present with the source puts the source in that group too.
- */
-export function presentWithSource(view: TableView, source: TriggerContext['source'], id: string | undefined): boolean {
-  const self = unstoppedPersonnel(view, source?.id);
-  const other = unstoppedPersonnel(view, id);
-  return !!self && !!other && self.missionIndex === other.missionIndex && self.shipId === other.shipId;
-}
+// In the data half of the reveal (#3299), which may not import this file: it imports the value `triggerRow` of `../model`.
+export { presentWithSource, unstoppedPersonnel };
 
 /**
  * The personnel of the attempt `at` an event names (#2950, a `played` or a `stopped` event's `attempt`): those unstopped

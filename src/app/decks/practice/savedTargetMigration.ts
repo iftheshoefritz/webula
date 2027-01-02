@@ -14,7 +14,8 @@
 import { triggerRowsOf } from '../../../lib/triggers';
 import { STEP_OF_EVENT, type GameEvent, type GameEventSegment } from '../../../lib/triggers/model';
 import { cardDisplayName } from '../../../lib/cardCount';
-import { continuedEventsOf, resolvedEvents, revealedEvent } from './gameEvents';
+import { continuedEventsOf, resolvedEvents } from './game/events/dilemmaFacing';
+import { revealedEvent } from './game/events/dilemmaRevealed';
 import {
   endedOvercomeEvents,
   exchangedOvercomeEvents,

@@ -2,7 +2,7 @@ import { fromDiscardToHand } from '../../effectSteps';
 import { defineCard } from '../model';
 import { triggered } from '../actionAbilities';
 import { triggerRow } from '../../triggers/model';
-import { sourcePicked } from '../../triggers/titles/reveal';
+import { sourcePicked } from '../../triggers/events/dilemmaRevealed';
 
 export default defineCard('Beverly Crusher Principled Physician', [
   // (#2916) An offer of the personnel on the table when the revealed dilemma's kept random selections take her

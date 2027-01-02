@@ -2,7 +2,7 @@ import { defineCard } from '../model';
 import { triggered } from '../actionAbilities';
 import { hasAffiliation } from '../../modifiers/words';
 import { triggerRow } from '../../triggers/model';
-import { replacePickRow } from '../../triggers/titles/reveal';
+import { replacePickRow } from '../../triggers/events/dilemmaRevealed';
 
 // Jack Crusher Beloved Father's swap (#2917): a picked [Fed] personnel present, for himself.
 const JACK_CRUSHER_REPLACES = replacePickRow({ replaced: (p) => hasAffiliation(p, 'federation'), replacement: 'thisCard' });

@@ -1,6 +1,6 @@
 import { ONCE_EACH_TURN } from '../../useLimit';
 import { preventRevealed } from '../../triggers/titles/aboutTo';
-import { firstRevealedHere } from '../../triggers/titles/reveal';
+import { firstRevealedHere } from '../../triggers/events/dilemmaRevealed';
 import { defineCard } from '../model';
 
 // A mandatory prevent of the whole dilemma (#2140): in a bot game, the Resolve of the first revealed dilemma of the

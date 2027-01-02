@@ -2,7 +2,7 @@ import { hasAffiliation } from '../../modifiers/words';
 import { defineCard } from '../model';
 import { triggered, PERSONNEL_PLUS } from '../actionAbilities';
 import { triggerRow } from '../../triggers/model';
-import { pickedPresent } from '../../triggers/titles/reveal';
+import { pickedPresent } from '../../triggers/events/dilemmaRevealed';
 
 export default defineCard('Rom Younger Brother', [
   // (#2975) An offer of the personnel on the table when the revealed dilemma's kept random selections take a [Fer]

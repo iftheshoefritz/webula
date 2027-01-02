@@ -3,12 +3,12 @@ import { defineCard } from '../model';
 import { mustCommand } from '../modifierAbilities';
 import { triggerRow } from '../../triggers/model';
 import { triggered } from '../actionAbilities';
-import { rolled } from '../../triggers/titles/reveal';
+import { rolled } from '../../triggers/events/dilemmaRevealed';
 
 export default defineCard('Change of Heart', [
   mustCommand('interrupt', 3, '[Rom]'),
   // (#2611) The `selectAgain` step of Let's Try That Again, from the hand and on any dilemma whose roll is kept, so it
-  // is taken on the revealed card's own button (`titles/reveal.ts`) before the dilemma's first action, and its use
+  // is taken on the revealed card's own button (`events/dilemmaRevealed.ts`) before the dilemma's first action, and its use
   // sends the interrupt to the discard pile. The row's condition is the play requirement, which the button reads. "A
   // random selection", singular: a dilemma that makes two random selections rolls both again, as Let's Try That Again
   // does.

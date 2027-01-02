@@ -3,7 +3,7 @@ import { whenPlayed } from '../effectAbilities';
 import { triggered } from '../actionAbilities';
 import { nameCard } from '../../effectSteps';
 import { triggerRow } from '../../triggers/model';
-import { namedHere } from '../../triggers/titles/reveal';
+import { namedHere } from '../../triggers/events/dilemmaRevealed';
 
 // "Plays on your non-headquarters mission (limit one per mission). When you play this event, name a dilemma or an
 // event. The named event cannot be played on this mission. When the named dilemma is revealed here, return it to its

@@ -8,7 +8,8 @@
 // no reveal snapshot. The cards of the acceptance, each with its real card data: James T. Kirk Original Thinker,
 // Benjamin Sisko Corporeal Intercessor and Jean-Luc Picard Bearer of Ill Tidings, in the crew of the bot attempt at
 // Bilana System of `?fixture=bot-resolve-becalmed`, with its top card turned face down again.
-import { aboutToRevealEventOf, gameEventsOf } from '../../../app/decks/practice/gameEvents';
+import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
+import { aboutToRevealEventOf } from '../../../app/decks/practice/game/events/dilemmaRevealed';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';

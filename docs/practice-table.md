@@ -375,12 +375,20 @@ event and Ba'ku Planet's kill follows its completion.
 The family `personnelRemoved` (#3297), `stopped`, `killed`, `brigged`, `commandLost` and `unstopped`, is the tenth:
 `events/personnelRemoved.ts` in each folder, with the filters of the "When your <personnel> is killed" rows. Its game
 half holds `stoppedEventsOf`, whole, and the builders of a cost's kill and of a prevent's stop or kill instead.
-`partEvents` of `gameEvents.ts`, the facing of a dilemma, calls them, and so do the `orderUsed` and `triggerUsed` of
+`partEvents` of the facing of a dilemma calls them, and so do the `orderUsed` and `triggerUsed` of
 `unmoved`, before the effect's records, until batch 10 (#3304) deletes `unmoved`.
 The overcome of a dilemma (#3301), `dilemmaOvercome`, `aboutToOvercome` and `aboutToReturn`, is the eleventh:
 `events/dilemmaOvercome.ts` in each folder. Its game half holds the windows `aboutToOvercomeEventOf` and
-`aboutToReturnEventOf`, the cost group of a return, and `underUnfacedOf` until the facing family moves (#3299). It
-stands right after `unmoved` in the game registry, so the overcomes of Attempt done come before the fail.
+`aboutToReturnEventOf`, the cost group of a return, and `underUnfacedOf`, which the facing's game half imports. It
+stands after the facing's module in the game registry, so the overcomes of a Resolve follow it and its parts, and the
+overcomes of Attempt done come before the fail.
+The reveal of a dilemma (`dilemmaRevealed`, `aboutToRevealDilemma`) and the facing of a dilemma (`aboutToFaceDilemma`,
+`facingDilemma`, `dilemmaResolved`) (#3299) are the twelfth and thirteenth: `events/dilemmaRevealed.ts` and
+`events/dilemmaFacing.ts` in each folder. The reveal's data half holds the filters of the reveal rows (`namedHere`,
+`replacePickRow`, …) and `presentWithSource`, which `titles/aboutTo.ts` re-exports; its game half holds the window
+`aboutToRevealEventOf`. The facing's game half holds the windows `facingDilemmaEventOf` and `aboutToFaceEventOf`, and
+`resolvedEvents`, `continuedEventsOf` and `partEvents` whole, so a Resolve's parts follow the Resolve. Both stand right
+after `unmoved` in the game registry.
 
 There are two registries. The data registry, `src/lib/triggers/events/index.ts`, holds `EVENT_SPECS`, one spec for
 every kind, and the type map `EventBodyOf`, a kind → shape map that `GameEventBody` of `model.ts` joins to the union
@@ -398,8 +406,8 @@ entry, the table and a context, joins the results in the registry's order, then 
 `recordEvents`, because a game half may not import the registry. `entryEvents` names no kind and no reader.
 `triggerCostGroupOf` asks the registry entry of the event's kind for its `costGroup` first.
 
-The registry is built inside a function, never at a module's top level. `unmoved.ts` imports the readers of
-`gameEvents.ts`, which imports the registry, so the modules load in a cycle. `unmoved` comes before
+The registry is built inside a function, never at a module's top level. A game half imports the game (`attempt.ts`
+imports `triggers.ts`), which loads `gameEvents.ts` and the registry, so the modules load in a cycle. `unmoved` comes before
 every module but the completion's, so every kind not moved yet keeps its place among the others, and a moved kind's
 events come after them (the play and the draw before the turn's, as before their move). `personnelRemoved` stands after
 `unmoved` and the attempt's start and end: a completion's kills then follow the completion and a reveal's stops the reveal, so the entry's step stays `killed` or `stopped`, and an
@@ -865,7 +873,7 @@ prevent the action for the one personnel the use names (`useTrigger`'s `subject`
 A `returnRevealedDilemma` step (#2114) returns the revealed dilemma of a bot attempt to the bottom of the dilemma
 pile with no effect: its row is no offer chip (`onRevealedCard`), and the bot's Resolve reads it
 (`revealedDilemmaReturnOf` in `triggers.ts`) and the bot's search its names (`returnedNamesAt`).
-`namedHere` (`titles/reveal.ts`) is its condition, "the named dilemma is revealed here": the source, placed on the
+`namedHere` (`events/dilemmaRevealed.ts`) is its condition, "the named dilemma is revealed here": the source, placed on the
 attempted mission's card, named the dilemma's card title. A play's `nameCard` step of the `cardTitle` kind, of dilemmas and events,
 sets that name when the card is played on a mission card, and the card's badge in the panel renames it.
 Shran In Archer's Debt's place (#2166, #2316) reads the dilemma that the row's `stopped`, `killed` or

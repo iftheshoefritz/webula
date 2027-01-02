@@ -1,11 +1,11 @@
 import { defineCard } from '../model';
 import { triggerRow } from '../../triggers/model';
-import { rolled } from '../../triggers/titles/reveal';
+import { rolled } from '../../triggers/events/dilemmaRevealed';
 import { triggered } from '../actionAbilities';
 
 export default defineCard("Let's Try That Again, Shall We?", [
   // "Plays in your core." The dilemma's own kind is planet (`dilemmatype` `p`), never dual. Taken on the revealed
-  // card's own button (`titles/reveal.ts`).
+  // card's own button (`events/dilemmaRevealed.ts`).
   triggered(
     { when: 'dilemma.revealed' },
     triggerRow(
