@@ -29,8 +29,6 @@ import { modelOf, pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
 import {
   aboutToEventOf,
   aboutToFaceEventOf,
-  aboutToOvercomeEventOf,
-  aboutToReturnEventOf,
   aboutToRevealEventOf,
   continuedEventsOf,
   dilemmaRevealedEventOf,
@@ -43,6 +41,7 @@ import { eventModuleOf } from './game/events';
 import { aboutToFailEventOf, checkingRequirementsEventOf, randomInvolvedOf } from './game/events/attemptEnd';
 import { aboutToDrawEventOf, drawnDilemmasEventOf } from './game/events/attemptStart';
 import { inCombatEventOf } from './game/events/combat';
+import { aboutToOvercomeEventOf, aboutToReturnEventOf } from './game/events/dilemmaOvercome';
 import { effectSubjectOf, triggerPlayerSteps, type EffectSubject } from './game/pending';
 import { joinableEngagementOf, joinCandidatesOf, strengthCombatOf } from './game/combat';
 import type { GameState } from './game/state';
@@ -522,9 +521,8 @@ export const attemptRandomCandidatesOf = (table: TableState, step: CostStep, sou
 /**
  * The group a trigger's cost reads as present: that of the event's kind's module where it has one (#3257), such as the
  * crew of the moved ship of a `shipMoved` event (#2153), or the source's away team or crew of the result of a combat or an
- * engagement (#3069, `game/events/combat.ts`); the personnel facing the dilemma of an
- * `aboutToReturn` event (#2621), Essential Regrets' "your personnel … is facing a dilemma …, stop that personnel"; the
- * away team or crew facing the dilemma of an `aboutTo` event (#2617). None for any other event.
+ * engagement (#3069, `game/events/combat.ts`), or the personnel facing the dilemma of an `aboutToReturn` event (#2621,
+ * `game/events/dilemmaOvercome.ts`); the away team or crew facing the dilemma of an `aboutTo` event (#2617). None for any other event.
  */
 export function triggerCostGroupOf(table: TableState, event: GameEvent, sourceId?: string): CardInstance[] | undefined {
   // A kind moved into a module (#3257) answers from its game half (`game/events/`).
@@ -535,11 +533,6 @@ export function triggerCostGroupOf(table: TableState, event: GameEvent, sourceId
     const attempt = table.attempt;
     return attempt ? (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? undefined) : undefined;
   }
-  if (event.kind === 'aboutToReturn')
-    return event.personnel.flatMap((c) => {
-      const found = c.id ? findInstanceAnywhere(table, c.id)?.instance : undefined;
-      return found ? [found] : [];
-    });
   return undefined;
 }
 

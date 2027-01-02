@@ -377,6 +377,10 @@ The family `personnelRemoved` (#3297), `stopped`, `killed`, `brigged`, `commandL
 half holds `stoppedEventsOf`, whole, and the builders of a cost's kill and of a prevent's stop or kill instead.
 `partEvents` of `gameEvents.ts`, the facing of a dilemma, calls them, and so do the `orderUsed` and `triggerUsed` of
 `unmoved`, before the effect's records, until batch 10 (#3304) deletes `unmoved`.
+The overcome of a dilemma (#3301), `dilemmaOvercome`, `aboutToOvercome` and `aboutToReturn`, is the eleventh:
+`events/dilemmaOvercome.ts` in each folder. Its game half holds the windows `aboutToOvercomeEventOf` and
+`aboutToReturnEventOf`, the cost group of a return, and `underUnfacedOf` until the facing family moves (#3299). It
+stands right after `unmoved` in the game registry, so the overcomes of Attempt done come before the fail.
 
 There are two registries. The data registry, `src/lib/triggers/events/index.ts`, holds `EVENT_SPECS`, one spec for
 every kind, and the type map `EventBodyOf`, a kind → shape map that `GameEventBody` of `model.ts` joins to the union

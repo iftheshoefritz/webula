@@ -2,8 +2,9 @@
 // event kind not moved into a module yet, read as before the modules. Its `fromEntry` gives the events of the entry
 // itself (the `switch` that was `entryEvents`); the turn events of the entry are the turn module's (#3303), its plays
 // the play module's and its draws the draw module's (#3296), the card verbs' are theirs (#3302), the start of an
-// attempt, the completion of a mission and the fail of an attempt are in their modules (#3298), and the stops, kills
-// and unstops are the `personnelRemoved` module's (#3297). Two exceptions keep their events before the effect's
+// attempt, the completion of a mission and the fail of an attempt are in their modules (#3298), the stops, kills
+// and unstops are the `personnelRemoved` module's (#3297), and the overcomes of a dilemma and their windows are the
+// `dilemmaOvercome` module's (#3301). Two exceptions keep their events before the effect's
 // records until batch 10 (#3304) moves them: the call of `insteadRemoved` in `triggerUsed`, and the calls of the cost
 // and instead builders of `personnelRemoved` in `orderUsed` and `triggerUsed`. The effect's records are read through
 // `recordEvents`, every module's `fromRecord`; this entry has none. A reader that gives several kinds stays whole here
@@ -16,15 +17,7 @@
 import type { GameEvent } from '../../../../../lib/triggers/model';
 import { costRecordStopped, moveEffects, type RecordEntry } from '../record/entries';
 import type { TableState } from '../../tableReducer';
-import {
-  endedOvercomeEvents,
-  exchangedOvercomeEvents,
-  movedOvercomeEvents,
-  resolvedEvents,
-  resolvedOvercomeEvents,
-  revealedEvent,
-  unrevealedOvercomeEvents,
-} from '../../gameEvents';
+import { resolvedEvents, revealedEvent } from '../../gameEvents';
 import { insteadRemoved } from './cardVerbs';
 import { costKills, insteadKilled, insteadStopped } from './personnelRemoved';
 import { names, stoppedByPlayer, type EntryEventsContext, type GameEventModule } from './shared';
@@ -39,11 +32,8 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
       // The cards the entry played from the draw deck: a download with `play` (#1811).
       const fromDeck = new Set(moves.flatMap((m) => (m?.from?.kind === 'drawDeck' ? names(m.cards) : [])));
       return [
-        ...moves.flatMap((m) => [
-          ...movedOvercomeEvents(table, m),
-          // A "when you play" effect's exchange (#2303), examine or reveal (#2307).
-          ...(Array.isArray(m?.cards) ? moveEffects(m) : []).flatMap((e) => recordEvents(e, fromDeck)),
-        ]),
+        // A "when you play" effect's exchange (#2303), examine or reveal (#2307).
+        ...moves.flatMap((m) => (Array.isArray(m?.cards) ? moveEffects(m) : []).flatMap((e) => recordEvents(e, fromDeck))),
         // A resolve's step that is one entry with the play after it (#2303).
         ...recordEvents(entry.effectOf?.effect, fromDeck),
       ];
@@ -54,10 +44,8 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
       return event ? [event] : [];
     }
     case 'dilemmaResolved':
-      return [...resolvedEvents(table, entry), ...resolvedOvercomeEvents(table, entry)];
-    case 'attemptEnded':
-      // The fail and its stop follow, in the module of the attempt's end (`attemptEnd.ts`, #3298).
-      return endedOvercomeEvents(table, entry);
+      // Its overcomes follow, in the module of the overcome (`dilemmaOvercome.ts`, #3301).
+      return resolvedEvents(table, entry);
     case 'orderUsed':
       return [
         ...costKills(table, entry.cost?.killedPersonnel),
@@ -78,10 +66,9 @@ function entryEvents(entry: RecordEntry, table: TableState, { recordEvents }: En
         ...stoppedByPlayer(table, insteadStopped(entry.prevented)),
         ...costKills(table, insteadKilled(entry.prevented)),
         ...insteadRemoved(table, entry.prevented),
-        // The exchange, then the overcome it transferred (#2303); an examine or a reveal (#2307).
+        // The exchange (#2303), an examine or a reveal (#2307); the overcome it transferred follows, in the module of the
+        // overcome (`dilemmaOvercome.ts`, #3301).
         ...recordEvents(entry.effect),
-        ...exchangedOvercomeEvents(table, entry),
-        ...unrevealedOvercomeEvents(table, entry),
         // Its placed dilemma's kills are the `personnelRemoved` module's, after this entry in the registry (#3297).
       ];
     default:

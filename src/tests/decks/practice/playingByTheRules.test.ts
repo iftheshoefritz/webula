@@ -8,7 +8,8 @@
 // Ostensible Malfunction, a no-effect dilemma that returns to the dilemma pile, is revealed at Bilana System.
 import { BOT_REVEAL_FIXTURES, botResolveOf } from '../../../app/decks/practice/attempt';
 import { practiceFixtureOf } from '../../../app/decks/practice/practiceFixtures';
-import { aboutToReturnEventOf, gameEventsOf } from '../../../app/decks/practice/gameEvents';
+import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
+import { aboutToReturnEventOf } from '../../../app/decks/practice/game/events/dilemmaOvercome';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';

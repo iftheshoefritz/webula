@@ -4,6 +4,7 @@ import { attemptEndModule } from '../../../app/decks/practice/game/events/attemp
 import { attemptStartModule } from '../../../app/decks/practice/game/events/attemptStart';
 import { cardVerbsModule } from '../../../app/decks/practice/game/events/cardVerbs';
 import { combatModule } from '../../../app/decks/practice/game/events/combat';
+import { dilemmaOvercomeModule } from '../../../app/decks/practice/game/events/dilemmaOvercome';
 import { drawModule } from '../../../app/decks/practice/game/events/draw';
 import { missionCompletedModule } from '../../../app/decks/practice/game/events/missionCompleted';
 import { personnelRemovedModule } from '../../../app/decks/practice/game/events/personnelRemoved';
@@ -91,6 +92,7 @@ describe('the registry of the game halves of the event kinds (#3257)', () => {
     expect(eventModules()).toEqual([
       missionCompletedModule,
       unmovedEvents,
+      dilemmaOvercomeModule,
       attemptStartModule,
       attemptEndModule,
       personnelRemovedModule,

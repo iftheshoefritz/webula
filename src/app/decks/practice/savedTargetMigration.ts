@@ -14,16 +14,14 @@
 import { triggerRowsOf } from '../../../lib/triggers';
 import { STEP_OF_EVENT, type GameEvent, type GameEventSegment } from '../../../lib/triggers/model';
 import { cardDisplayName } from '../../../lib/cardCount';
+import { continuedEventsOf, resolvedEvents, revealedEvent } from './gameEvents';
 import {
-  continuedEventsOf,
   endedOvercomeEvents,
   exchangedOvercomeEvents,
   movedOvercomeEvents,
-  resolvedEvents,
   resolvedOvercomeEvents,
-  revealedEvent,
   unrevealedOvercomeEvents,
-} from './gameEvents';
+} from './game/events/dilemmaOvercome';
 import {
   costHandDiscards,
   costTopDiscards,

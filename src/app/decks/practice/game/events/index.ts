@@ -13,6 +13,7 @@ import { attemptEndModule } from './attemptEnd';
 import { attemptStartModule } from './attemptStart';
 import { cardVerbsModule } from './cardVerbs';
 import { combatModule } from './combat';
+import { dilemmaOvercomeModule } from './dilemmaOvercome';
 import { drawModule } from './draw';
 import { missionCompletedModule } from './missionCompleted';
 import { personnelRemovedModule } from './personnelRemoved';
@@ -29,21 +30,23 @@ type MovedModules = { [K in GameEventKind]?: GameEventModule<GameEventOf<K>> };
  * The entries, in the order their events join. `unmoved` is near the front, so that each kind not moved yet keeps its
  * place among the others; a moved kind's events follow. The completion of a mission (#3298) comes before it, and so
  * before the kills of the completion (Ba'ku Planet), because the timing reads the step of an entry's last event
- * (`stepOfEvents`). The start and the end of an attempt (#3298) come right after it, where their events stood in
- * it: the fail after the overcomes of Attempt done, and the start before the turn's events of an attempt begun in play
+ * (`stepOfEvents`). The overcomes of a dilemma (#3301) come right after it, where they stood in it: after a Resolve
+ * and its parts, and after an exchange's records and before the kills of its placed dilemma. The start and the end of
+ * an attempt (#3298) come next: the fail after the overcomes of Attempt done, and the start before the turn's events of an attempt begun in play
  * and draw. The stops and kills (#3297) come next: a reveal's stops follow the reveal, so the entry's step stays theirs,
  * and an effect's stops come before combat's, as `unmoved` gave them before their move. The plays and the draws (#3296)
  * come before the turn's events, as they did before their move, so a play or a draw that changes the segment still
  * comes first. An event's address in a save is its kind and its count among the events of that kind (#3260), so the
  * order across kinds moves no address. Each module is listed once: a module of several kinds (combat's seven, #3295;
  * the turn's four, #3303; the play's two and the draw's two, #3296; the card verbs' fourteen, #3302; the attempt's
- * start's four and its end's three, #3298; the five of `personnelRemoved`, #3297) would give its events twice if the
+ * start's four and its end's three, #3298; the five of `personnelRemoved`, #3297; the overcome's three, #3301) would give its events twice if the
  * list were the lookup by kind.
  */
 const modules = (): GameEventModule[] =>
   [
     missionCompletedModule,
     unmovedEvents,
+    dilemmaOvercomeModule,
     attemptStartModule,
     attemptEndModule,
     personnelRemovedModule,
@@ -100,6 +103,9 @@ const modulesByKind = (): MovedModules => ({
   brigged: personnelRemovedModule,
   commandLost: personnelRemovedModule,
   unstopped: personnelRemovedModule,
+  dilemmaOvercome: dilemmaOvercomeModule,
+  aboutToOvercome: dilemmaOvercomeModule,
+  aboutToReturn: dilemmaOvercomeModule,
 });
 
 /** The entries of the registry, in order. */
