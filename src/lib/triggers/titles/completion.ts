@@ -3,7 +3,7 @@
 
 import { downloadTakes, score, type DownloadTest, type Instruction } from '../../effectSteps';
 import { SKILL_INDEX } from '../../dilemmaBot/requirements';
-import { personnel } from '../../tableView';
+import { personnel, viewCardTitleOf } from '../../tableView';
 import type { TableView, ViewMission, ViewShip, ViewTableCard } from '../../tableView';
 import { triggered } from '../../cards/actionAbilities';
 import type { AbilityInput } from '../../cards/model';
@@ -69,6 +69,16 @@ export const completedHaving =
     personnel(context.view, { unstopped: false })
       .filter((p) => event.involved.includes(p.id))
       .reduce((n, p) => n + (p.skills?.[SKILL_INDEX[skill]] ?? 0), 0) >= count;
+
+/**
+ * "When a player completes a mission involving that named personnel" (#3276, Singular Purpose): a personnel involved has
+ * the card title the source named (`ViewCard.named`), in any case (Glossary › naming cards, p. 18), at any mission. A
+ * source that named nothing matches nothing.
+ */
+export const completedInvolvingNamed: NonNullable<TriggerEvent<'missionCompleted'>['where']> = (event, { view, source }) => {
+  const named = source?.named?.toLowerCase();
+  return !!named && personnel(view, { unstopped: false }).some((p) => event.involved.includes(p.id) && viewCardTitleOf(p) === named);
+};
 
 /**
  * "…, if this ship is at that mission and …" (#2942): the source is a ship of the completed mission's ship row whose

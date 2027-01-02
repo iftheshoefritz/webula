@@ -910,6 +910,8 @@ const ENGAGEMENT_WIN_BENEATH_SINCE = ['Delta Pavonis Secure Expansion', 'Nine of
 const OVERCOME_ON_COMPLETION_SINCE = ['Crossroads'];
 // A prevent of his own kill with a cost of all his skills save Honor (#3273): `forraGegen.test.ts`.
 const LOSE_ALL_SKILLS_COST_SINCE = ['Forra Gegen Unorthodox Theorist'];
+// A removal from the game of the personnel a completion's use named (#3276): `singularPurpose.test.ts`.
+const REMOVE_NAMED_SINCE = ['Singular Purpose'];
 
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
   it('the trigger rows', () => {
@@ -933,6 +935,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...ENGAGEMENT_WIN_BENEATH_SINCE,
             ...OVERCOME_ON_COMPLETION_SINCE,
             ...LOSE_ALL_SKILLS_COST_SINCE,
+            ...REMOVE_NAMED_SINCE,
             ...ABOUT_TO_FACE_SINCE,
             ...ABOUT_TO_REVEAL_SINCE,
             ...FAILED_SINCE,
@@ -1154,6 +1157,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'Distant Exploration',
         // A bot dilemma on the mission, overcome as it is completed (#3267), mandatory: 60S.
         'Crossroads',
+        // The named personnel involved (#3276), mandatory: 60S.
+        'Singular Purpose',
         // A user of the cover (#2264), mandatory: ALPU.
         'Paul Mayweather Burdened with Command',
         // A user of the cover (#2284), mandatory: BoT.

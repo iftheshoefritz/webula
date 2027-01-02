@@ -1337,6 +1337,17 @@ export function allConditions(...conditions: Condition[]): Condition {
   };
 }
 
+/**
+ * One of the conditions holds (#3276): Singular Purpose's "you must command three [Car] personnel or six Holograms". The
+ * words join theirs with "or".
+ */
+export function anyCondition(...conditions: Condition[]): Condition {
+  return {
+    holds: (reader, at) => conditions.some((c) => c.holds(reader, at)),
+    text: (reader, at) => conditions.map((c) => c.text(reader, at)).join(' or '),
+  };
+}
+
 /** "This mission is complete" (#2149): the mission of the slot `at.missionIndex` is completed. */
 export function thisMissionComplete(options: ConditionOptions = {}): Condition {
   return condition(
