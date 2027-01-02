@@ -25,7 +25,6 @@ import { defaultCoverOf } from '../../attempt';
 import { CostDestination } from '../../../../../lib/playCost';
 import { firstTurnGrantsOf } from '../../../../../lib/costModels/registry';
 import { costFactsOf, slotQuadrantOf, turnPlayOf } from '../../costFacts';
-import { placedOnNames } from '../instructions/destroy';
 import type { CompletionRecord, RecordEntry, RecordMove, RecordPlace } from './entries';
 
 // The draw and the spend an attempt started with (#1759), and the cards a draw instruction drew into the hand.
@@ -80,6 +79,18 @@ function wentText(state: TableState, to: MoveTarget, position?: 'top' | 'bottom'
 export const cardName = (state: TableState, id: string): string => {
   const found = findInstanceAnywhere(state, id);
   return found ? cardDisplayName(found.instance.card) : 'a card';
+};
+
+/**
+ * The names of the cards placed on each card of `ids` (#2959), which the move sends to the discard pile with it, the crew
+ * of a placed ship too, in the order of `ids`; none when no card had any. Medical Teams' "When this event is destroyed,
+ * you may place each personnel here at your headquarters mission" reads them from the `destroyed` event.
+ */
+export const placedOnNames = (table: TableState, ids: string[]): { placedOn?: string[][] } => {
+  const on = ids.map((id) =>
+    (findInstanceAnywhere(table, id)?.instance.placedOn ?? []).flatMap((c) => [c, ...(c.crew ?? [])]).map((c) => cardName(table, c.id)),
+  );
+  return on.some((names) => names.length) ? { placedOn: on } : {};
 };
 
 // The place of a card or a move target, read from the table before the action.

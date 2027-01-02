@@ -16,7 +16,7 @@ import { cardsText } from '../../logWords';
 import { moveCards } from '../move';
 import { abilityCardOf, costRecordBound } from '../pending';
 import { isNames } from '../record/entries';
-import { cardName } from '../record/entryFor';
+import { cardName, placedOnNames } from '../record/entryFor';
 import { type DestroyPick, toDiscardPile } from '../toDiscardPile';
 import type { EffectStepInput } from '../state';
 import type { InstructionRunner, PromptContext, StageRun } from './stage';
@@ -29,18 +29,6 @@ import type { InstructionRunner, PromptContext, StageRun } from './stage';
  * so the record names no card.
  */
 export type DestroyRecord = { step: 'destroy'; cards: string[]; placedOn?: string[][] } | { step: 'destroy'; thisEvent: true };
-
-/**
- * The names of the cards placed on each card of `ids` (#2959), which the move sends to the discard pile with it, the crew
- * of a placed ship too, in the order of `ids`; none when no card had any. Medical Teams' "When this event is destroyed,
- * you may place each personnel here at your headquarters mission" reads them from the `destroyed` event.
- */
-export const placedOnNames = (table: TableState, ids: string[]): { placedOn?: string[][] } => {
-  const on = ids.map((id) =>
-    (findInstanceAnywhere(table, id)?.instance.placedOn ?? []).flatMap((c) => [c, ...(c.crew ?? [])]).map((c) => cardName(table, c.id)),
-  );
-  return on.some((names) => names.length) ? { placedOn: on } : {};
-};
 
 /**
  * Destroys the cards of the instruction's selector, or null when the stage does not fit:
