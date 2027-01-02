@@ -110,7 +110,8 @@ export type GameAction =
   // A spend of counters a mission allows (#1754, #2098), one entry that one undo takes back: the instructions of the
   // `spend` row of the mission at `slot`, `ids` the card a download of it picks, and `order` the shuffle of the
   // draw deck, which `withShuffleOrders` chooses.
-  | { type: 'missionSpend'; slot: number; ids?: string[]; order?: string[] }
+  // `card`: the spend of a card placed on a ship (#3284), by its id, in place of the mission's at `slot`.
+  | { type: 'missionSpend'; slot: number; card?: string; ids?: string[]; order?: string[] }
   // A restore of the saved game (#1400) that brings its log back too, and its undo and redo
   // histories (#1401).
   | { type: 'restore'; state: TableState; log?: RecordEntry[]; undo?: TableState[]; redo?: RedoStep[] };

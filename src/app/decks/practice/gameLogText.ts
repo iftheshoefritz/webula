@@ -40,6 +40,7 @@ import {
   isRevealedCard,
   isUsedCard,
   missionSpendRecords,
+  placedSpendOf,
   moveCosts,
   playCostsOf,
   moveEffects,
@@ -545,7 +546,11 @@ function ownEntryText(entry: RecordEntry): string {
     case 'missionSpend': {
       // "Spent 1 counter at Invented Planet, and drew 2 cards", "Spent 3 counters at Invented Planet, and downloaded
       // Korrd Obsolete Consul into its away team".
-      const spent = `Spent ${countersText(isIndex(entry.cost) ? entry.cost : 0)} at ${entry.mission}`;
+      // A placed card's (#3284): "Spent 4 counters on Chaotic Space on Invented Ship, and removed Chaotic Space from the
+      // game".
+      const placed = placedSpendOf(entry);
+      const where = placed ? `on ${placed.card} on ${placed.ship}` : `at ${entry.mission}`;
+      const spent = `Spent ${countersText(isIndex(entry.cost) ? entry.cost : 0)} ${where}`;
       const clauses = missionSpendRecords(entry).flatMap(missionSpendClauses);
       return clauses.length ? `${spent}, and ${clauses.join(', and ')}` : spent;
     }

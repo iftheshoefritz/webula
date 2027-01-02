@@ -10,6 +10,7 @@ import { discardFromHandOf, handHasNoneFor, stagesOf } from '../../../../lib/eff
 import { sameTriggerTarget } from '../triggers';
 import { playPasses, type PlayTest } from '../../../../lib/tableView';
 import { missionModelsWith, type MissionSpendModel } from '../../../../lib/missionModels';
+import { cardSpendOf } from '../../../../lib/cardSpends';
 import { commandsMissionTitled, slotsTitled, spendCandidatesOf, spendChoiceStep, type SpendCandidate } from '../missionSpends';
 import {
   type EffectStepRecord,
@@ -24,13 +25,14 @@ import {
   moveEffects,
   sameTarget,
 } from './record/entries';
-import { missionName, moveEntry } from './record/entryFor';
+import { cardName, missionName, moveEntry } from './record/entryFor';
 import { abilityUsable, effectiveRecord } from './record/facts';
 import type { EffectStepInput, GameState } from './state';
 import {
   type PendingOrder,
   type PendingPlayEffect,
   type PendingTrigger,
+  countersLeftOf,
   effectSubjectOf,
   isOrderUsed,
   isTriggerUsed,
@@ -109,15 +111,26 @@ export function effectStepState(state: GameState, input: EffectStepInput): GameS
 /**
  * An offer of a mission's spend of counters (#1754, #2098): the slot of the mission, its name, its `spend` row, the
  * entries of this turn's plays that enabled it (for the charge chip; none for another condition), and, when an instruction
- * needs the player's choice, the cards it may pick.
+ * needs the player's choice, the cards it may pick. A card placed on a ship (#3284, `cardSpends.ts`) offers its spend
+ * too: `placed` is that card and its ship, and `slot` and `mission` those of the ship's mission.
  */
 export interface SpendOffer {
   slot: number;
   mission: string;
-  spend: MissionSpendModel;
+  spend: SpendOfferModel;
   entries: number[];
   candidates?: SpendCandidate[];
+  placed?: { id: string; card: string; ship: string };
 }
+
+/** The spend of an offer: a mission's row, or a placed card's, whose condition is that it is placed on a ship. */
+export type SpendOfferModel = Omit<MissionSpendModel, 'condition'> & {
+  condition: MissionSpendModel['condition'] | { kind: 'placedOnShip' };
+};
+
+/** Whether the offer `offer` is the one an action names: a placed card by its id, a mission by its slot. */
+export const isSpendOfferFor = (offer: SpendOffer, action: { slot: number; card?: string }): boolean =>
+  action.card !== undefined ? offer.placed?.id === action.card : !offer.placed && offer.slot === action.slot;
 
 // The entries of this turn's plays of a card that passes `play` into the away team of the mission `mission` or onto
 // its mission card, never into a crew there, in the effective log `log`, so a cancelled play enables nothing.
@@ -146,7 +159,7 @@ function playsHereThisTurn(table: TableState, log: RecordEntry[], mission: strin
 export function missionSpendOffersOf(table: TableState, log: RecordEntry[]): SpendOffer[] {
   if (table.segment !== 'playAndDraw') return [];
   const effective = effectiveRecord(log);
-  return missionModelsWith('spend').flatMap(({ model, ability: { spend } }) => {
+  const missionOffers = missionModelsWith('spend').flatMap(({ model, ability: { spend } }) => {
     const slot = slotsTitled(table, model.title)[0];
     if (slot === undefined) return [];
     const mission = missionName(table, slot);
@@ -160,18 +173,52 @@ export function missionSpendOffersOf(table: TableState, log: RecordEntry[]): Spe
     if (candidates && !candidates.length) return [];
     return [{ slot, mission, spend, entries, ...(candidates ? { candidates } : {}) }];
   });
+  return [...missionOffers, ...placedSpendOffersOf(table, log)];
 }
 
-// A mission's spend (#1754, #2098), checked again against `missionSpendOffersOf`, so a stale dispatch changes
+// The spends of the cards placed on the player's ships (#3284, Chaotic Space's "You may spend four counters to remove
+// this card from the game."): one offer for each copy, while the turn has the counters left. Rulebook v4, 1. Play and
+// Draw Cards (p. 8): "so long as you do not spend more than seven counters per turn."
+function placedSpendOffersOf(table: TableState, log: RecordEntry[]): SpendOffer[] {
+  const rows = table.missions.flatMap((m, slot) =>
+    m.ships.flatMap((ship) =>
+      (ship.placedOn ?? []).flatMap((c) => {
+        const row = cardSpendOf(c.card?.originalName ?? c.card?.name);
+        return row?.source === 'placedOnShip' ? [{ slot, ship, card: c, row }] : [];
+      }),
+    ),
+  );
+  if (!rows.length) return [];
+  const left = countersLeftOf({ table, log });
+  return rows.flatMap(({ slot, ship, card, row }): SpendOffer[] =>
+    row.counters > left
+      ? []
+      : [
+          {
+            slot,
+            mission: missionName(table, slot),
+            spend: { counters: row.counters, condition: { kind: 'placedOnShip' }, steps: row.steps },
+            entries: [],
+            placed: { id: card.id, card: cardName(table, card.id), ship: cardName(table, ship.id) },
+          },
+        ],
+  );
+}
+
+// A mission's spend (#1754, #2098), or a placed card's (#3284, `placed` on its entry), checked again against `missionSpendOffersOf`, so a stale dispatch changes
 // nothing: the stages of its `spend` row, each run by `runStage` with the action as its input. One entry, the table
 // before it its undo.
-export function missionSpendState(state: GameState, action: { slot: number; ids?: string[]; order?: string[] }): GameState {
-  const offer = missionSpendOffersOf(state.table, state.log).find((o) => o.slot === action.slot);
+export function missionSpendState(state: GameState, action: { slot: number; card?: string; ids?: string[]; order?: string[] }): GameState {
+  const offer = missionSpendOffersOf(state.table, state.log).find((o) => isSpendOfferFor(o, action));
   if (!offer) return state;
   let table = state.table;
   const steps: EffectStepRecord[] = [];
   for (const stage of stagesOf(offer.spend.steps)) {
-    const ran = runStage({ ...state, table }, { kind: 'spend', slot: offer.slot, stage }, { ids: action.ids, order: action.order });
+    const ran = runStage(
+      { ...state, table },
+      { kind: 'spend', slot: offer.slot, ...(offer.placed ? { id: offer.placed.id } : {}), stage },
+      { ids: action.ids, order: action.order },
+    );
     if (!ran) return state;
     table = ran.table;
     steps.push(ran.record);
@@ -182,6 +229,7 @@ export function missionSpendState(state: GameState, action: { slot: number; ids?
     mission: offer.mission,
     cost: offer.spend.counters,
     steps,
+    ...(offer.placed ? { placed: { card: offer.placed.card, ship: offer.placed.ship } } : {}),
     turn: table.turn,
     segment: table.segment,
   };

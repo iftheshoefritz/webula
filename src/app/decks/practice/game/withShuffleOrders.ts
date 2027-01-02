@@ -38,7 +38,7 @@ import { completionOf, costDestination, tableZoneKey } from './record/entryFor';
 import { gameCompletionsOf, pendingDiscountsOf, turnPlaysOf, spendPlayAsIfInHand } from './record/facts';
 import type { GameAction } from './state';
 import { availableOrdersOf, effectSubjectOf } from './pending';
-import { missionSpendOffersOf } from './effectSteps';
+import { isSpendOfferFor, missionSpendOffersOf } from './effectSteps';
 import { gameReducer } from './gameReducer';
 import { stageRolls } from './instructions';
 import { hostUsedOf, playedAffiliationOf } from '../playPlaces';
@@ -362,7 +362,7 @@ export function withShuffleOrders(table: TableState, action: GameAction, log: Re
   }
   if (action.type === 'missionSpend') {
     // A spend whose instructions shuffle the draw deck gets the order of the cards that stay in it.
-    const offer = missionSpendOffersOf(table, log).find((o) => o.slot === action.slot);
+    const offer = missionSpendOffersOf(table, log).find((o) => isSpendOfferFor(o, action));
     if (action.order || !offer?.spend.steps.some((s) => s.kind === 'shuffle')) return action;
     const leaving = action.ids ?? [];
     return { ...action, order: shuffledIds(table.drawDeck.filter((c) => !leaving.includes(c.id))) };

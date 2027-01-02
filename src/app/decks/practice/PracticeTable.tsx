@@ -1069,6 +1069,20 @@ function PracticeDrawContent() {
   const spendOffers = missionSpendOffersOf(game.table, game.log);
   const missionSpendOffers = new Map<number, MissionSpendOffer>();
   for (const offer of spendOffers) {
+    // A card placed on a ship (#3284, Chaotic Space) shows its spend on itself, in the list of the ship's cards: the
+    // amber icon of a use, with the counters it costs.
+    if (offer.placed) {
+      const card = offer.placed.id;
+      addCardUses(card, [
+        {
+          label: `${offer.placed.card} on ${offer.placed.ship}: spend ${offer.spend.counters} counters to remove it from the game`,
+          short: `Spend ${offer.spend.counters}`,
+          counters: offer.spend.counters,
+          onUse: () => dispatch({ type: 'missionSpend', slot: offer.slot, card }),
+        },
+      ]);
+      continue;
+    }
     missionSpendOffers.set(offer.slot, {
       label: `${cardDisplayName(missions[offer.slot].mission!.card)}: ${spendLabelOf(offer.spend)}`,
       short: spendShortOf(offer.spend),
@@ -1076,7 +1090,8 @@ function PracticeDrawContent() {
       onPress: () => (offer.candidates ? setSpendPickerSlot(offer.slot) : dispatch({ type: 'missionSpend', slot: offer.slot })),
     });
   }
-  const spendPicker = spendPickerSlot !== null ? spendOffers.find((o) => o.slot === spendPickerSlot && o.candidates) : undefined;
+  const spendPicker =
+    spendPickerSlot !== null ? spendOffers.find((o) => !o.placed && o.slot === spendPickerSlot && o.candidates) : undefined;
   // The offer that a play the charge chip shows enabled, which the chip offers too.
   const chipSpend = chargeChip ? spendOffers.find((o) => o.entries.includes(chargeChip.entry)) : undefined;
   const chipSpendOffer = chipSpend ? missionSpendOffers.get(chipSpend.slot) : undefined;
