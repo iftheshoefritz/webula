@@ -30,11 +30,13 @@ import {
   offerInWindow,
   offerSkippable,
   preventableSubjectsOf,
+  preventStopCostOf,
   insteadKillCandidatesOf,
   preventerOf,
   preventsRevealedDilemma,
   triggerCostGroupOf,
   triggerRandomCandidatesOf,
+  triggerUseCostOf,
   triggerWindowOf,
   attemptRandomCandidatesOf,
   stepHeldBy,
@@ -265,6 +267,7 @@ export function triggerUseState(
     option?: number;
     order?: string[];
     insteadId?: string;
+    extraIds?: string[];
   },
 ): GameState {
   const offer = offerInWindow(state, action.target);
@@ -314,7 +317,9 @@ export function triggerUseState(
         offer.event.kind === 'combatResult' || offer.event.kind === 'engagementResult' ? involvedIdsOf(offer.event) : undefined,
       )
     : undefined;
-  const useCost = offer.row.useCost ?? [];
+  // The row's own cost after the extra discard of a prevent of a stop (#3289, `preventStopCostOf`), picked in `extraIds`.
+  const extra = preventStopCostOf(offer, start);
+  const useCost = triggerUseCostOf(offer, start);
   if (useCost.length) {
     // The steps of the cost (#2341), paid in order, all or nothing, as an order's: the pick is `ids` (a choice of
     // discards, #2152, pays the option the action names), or for a random step the id the page rolled. A trigger's
@@ -326,7 +331,14 @@ export function triggerUseState(
       sourceId,
       offer.source ? cardName(start, sourceId) : '',
       (t) => triggerCostGroupOf(t, offer.event, offer.source?.id),
-      { ...(action.ids !== undefined ? { ids: action.ids } : {}), ...(action.option !== undefined ? { option: action.option } : {}) },
+      {
+        ...(extra.length
+          ? { picks: [action.extraIds ?? [], ...(action.ids !== undefined ? [action.ids] : [])] }
+          : action.ids !== undefined
+            ? { ids: action.ids }
+            : {}),
+        ...(action.option !== undefined ? { option: action.option } : {}),
+      },
       {
         randomOf: (t, step) => triggerRandomCandidatesOf(t, step, offer.source?.id, offer.event),
         loseAtZero: true,

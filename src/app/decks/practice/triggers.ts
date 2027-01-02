@@ -23,7 +23,8 @@ import {
   triggerRowsOf,
 } from '../../../lib/triggers';
 import type { GameEvent, GameEventKind, TriggerContext, TriggerRow } from '../../../lib/triggers';
-import { costAnchoredOnSubject, type CostStep } from '../../../lib/costSteps';
+import { costAnchoredOnSubject, costPickCount, type Cost, type CostStep, type HandPick } from '../../../lib/costSteps';
+import { modelOf, pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
 import {
   aboutToDrawEventOf,
   drawnDilemmasEventOf,
@@ -70,7 +71,7 @@ import { responseWindowOf, type ResponseWindow } from './responseWindow';
 import { chooseOnePayable, costCandidates, costPayable } from './orders';
 import { playPlacesOf } from './playPlaces';
 import { placedTurnEndActs, placedTurnEndDilemmasOf } from './placedTurnEnd';
-import { commanderInPlayOf } from './playRules';
+import { commanderInPlayOf, ownerOf } from './playRules';
 import { attemptingCards, findInstanceAnywhere, resolvingTop, type CardInstance, type TableAction, type TableState } from './tableReducer';
 import { resolvingPlayEntryOf, resolvingTopRecord } from './game/effectInProgress';
 import { tableViewOf, viewCardOf } from './tableView';
@@ -568,6 +569,61 @@ export function triggerRandomCandidatesOf(table: TableState, step: CostStep, sou
   return [];
 }
 
+// The dilemmas of the core whose model adds to the cost of a prevent of a stop (#3289), each copy with its discard.
+const stopCostsInCore = (table: TableState): { card: CardInstance; pick: HandPick }[] =>
+  table.core.flatMap((card) => {
+    const pick =
+      card.card?.type === 'dilemma' && card.card.originalName ? modelOf(pileTitleOf(card.card.originalName))?.preventStopCost : undefined;
+    return pick ? [{ card, pick }] : [];
+  });
+
+/** The names of the dilemmas that ask for the extra discard of `preventStopCostOf`, each once, for the words of its pick. */
+export const preventStopCostNames = (table: TableState): string[] => [
+  ...new Set(stopCostsInCore(table).map(({ card }) => cardDisplayName(card.card))),
+];
+
+/**
+ * What the lasting effects of the bot's dilemmas in the player's core add to the use of `offer` (#3289, the pile model's
+ * `preventStopCost`, Ki-ty-ha's "When a card you own is about to prevent your personnel from being stopped by a dilemma,
+ * you must discard a card from hand to prevent that stop"): a discard from hand of one more card per copy in the core,
+ * as one step, in a bot game only ("Every dilemma on the table of a bot game is the bot's", #3191). Only for a prevent
+ * of a dilemma's pending stop, by a card the player owns: not of a kill, and not of a stop that an `instead` replaces,
+ * "'Instead' dilemma effects do not prevent the effect they replace … Only the word 'prevent' will prevent a dilemma
+ * effect" (Glossary › instead, p. 17). None for any other offer. The steps of every title that sets it are the same
+ * untested discard, so their counts add up.
+ */
+export function preventStopCostOf(offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState): CostStep[] {
+  const { row, event, source } = offer;
+  if (table.opponent !== 'bot' || !source || ownerOf(source) !== 'player') return [];
+  if (event.kind !== 'aboutTo' || event.op !== 'stop' || !event.byDilemma) return [];
+  if (responseOfRow(row).kind !== 'prevent' || row.instead) return [];
+  const picks = stopCostsInCore(table).map(({ pick }) => pick);
+  if (!picks.length) return [];
+  const count = picks.reduce((n, p) => n + p.count, 0);
+  return [{ kind: 'discard', of: { ...picks[0], count, text: count === 1 ? picks[0].text : 'a card' } }];
+}
+
+/**
+ * The use cost of `offer` as the table reads it (#3289): the steps `preventStopCostOf` adds, first, then the row's own
+ * `useCost`. The payment pays them in that order, so the extra discard and a discard of the row's own are two cards.
+ */
+export const triggerUseCostOf = (offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState): Cost => [
+  ...preventStopCostOf(offer, table),
+  ...(offer.row.useCost ?? []),
+];
+
+// The cards of the hand the row's own cost `cost` takes, at the least (#3289): what the hand must hold on top of an
+// extra discard of `preventStopCostOf`.
+const handCardsTakenBy = (cost: Cost): number =>
+  cost.reduce((n, step) => {
+    if (step.kind === 'discard' && step.of.kind === 'fromHand') return n + step.of.count;
+    if (step.kind === 'discard' && step.of.kind === 'randomFromHand') return n + 1;
+    if (step.kind === 'discard' && step.of.kind === 'fromHandChoice')
+      return n + Math.min(...step.of.options.map((o) => (o.drawDeckTop ? 0 : o.count)));
+    if (step.kind === 'place' && step.of.kind === 'fromHand') return n + step.of.count;
+    return n;
+  }, 0);
+
 /**
  * Whether the table can pay a trigger's use cost in full (#2341): the counts of its steps (`costPayable`). A cost read
  * from the personnel the use is for (#2621, `costAnchoredOnSubject`) is read for `subject`; with none named, it is
@@ -583,9 +639,19 @@ export function triggerCostPayable(offer: Pick<TriggerOffer, 'row' | 'event' | '
         randomOf: (step) => triggerRandomCandidatesOf(table, step, offer.source?.id, offer.event),
       },
       ...(subject !== undefined ? { targetId: subject } : {}),
-    }) && leadingChoicePayable(offer.row, table, offer.source?.id ?? '')
+    }) &&
+    leadingChoicePayable(offer.row, table, offer.source?.id ?? '') &&
+    extraPayable(offer, table, cost)
   );
 }
+
+// The extra discard of `preventStopCostOf` (#3289) needs its own cards of the hand, apart from those the row's own cost
+// `cost` takes and from the source, an interrupt played from the hand: "If you meet all the requirements and pay all the
+// costs for taking an action, you may take that action" (Glossary › actions › Effects, p. 15).
+const extraPayable = (offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState, cost: Cost): boolean =>
+  preventStopCostOf(offer, table).every(
+    (step) => costCandidates(table, step, offer.source?.id ?? '').length >= costPickCount(step) + handCardsTakenBy(cost),
+  );
 
 // A row that leads with a `chooseOne` whose options have costs (#2567) offers only while one of its options is payable:
 // with no option to choose, the use would do nothing.

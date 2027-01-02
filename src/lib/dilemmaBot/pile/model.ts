@@ -2,6 +2,7 @@ import { RequirementBranch } from '../requirements';
 import { BotPersonnel, LivePartnerProfile, PlayerChoice, Profile, Rand } from '../simulator';
 import type { DilemmaImmunity, FacedImmunityWhen } from '../gains';
 import type { TimingEvent } from '../../cards/model';
+import type { HandPick } from '../../costSteps';
 
 // The model of a dilemma pile for the dilemma bot (#1320). It models any title as an entry of a registry,
 // so the bot can play the Chula pile of #1282 and the Championship piles.
@@ -636,6 +637,14 @@ export interface DilemmaModel {
    * The bot's search and its label read the core as it is and do not predict the destroy.
    */
   revealOffer?: 'destroyCoreEvents';
+  /**
+   * While it lies in the player's core in a bot game, what each use of a prevent of a dilemma's pending stop by a card
+   * the player owns costs on top of its own cost (#3289, Ki-ty-ha's "you must discard a card from hand to prevent that
+   * stop"): a discard of these cards from hand. Each copy in the core adds its own. A field and not a hook, as
+   * `raisesRequirements` is: the table reads it where it reads an offer's use cost (`triggerUseCostOf`), where no
+   * `PlayState` exists.
+   */
+  preventStopCost?: HandPick;
   play: (state: import('./play').PlayState) => void;
 }
 

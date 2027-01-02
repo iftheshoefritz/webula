@@ -133,10 +133,13 @@ dilemma('Face Your Fate', S, 2, 'unless', unless('Law', stopRandom(1)), {
   gap: 'the limit of seven counters acts past the attempt (#1478)',
 });
 
+// "When a card you own is about to prevent your personnel from being stopped by a dilemma, you must discard a card from
+// hand to prevent that stop." (#3289): in the core, each prevent of a stop costs one more card (`preventStopCost`). A
+// prevent of the whole dilemma (James T. Kirk Living Legend) is none: no stop is pending then.
 dilemma('Ki-ty-ha', P, 2, 'unless', unless('Telepathy', stopRandom(1)), {
   goesUnder: false,
   placement: 'core',
-  gap: 'its discard that prevents a stop acts past the attempt (#1478)',
+  preventStopCost: { kind: 'fromHand', count: 1, text: 'a card' },
 });
 
 dilemma('Unwinnable Duel', P, 2, 'unless', unless('Intelligence', stopRandom(1)), {
